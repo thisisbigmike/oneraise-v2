@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS campaigns (
   summary_short TEXT NOT NULL,
   story TEXT NOT NULL DEFAULT '[]',
   hero_caption TEXT NOT NULL,
+  image_data TEXT,
   currency TEXT NOT NULL DEFAULT 'USD',
   goal BIGINT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('draft', 'live', 'paused', 'refunded', 'failed', 'taken_down')),
@@ -422,6 +423,7 @@ async function prepare(): Promise<void> {
     const seeded = await once("SELECT 1 FROM meta WHERE key = 'seeded_at'");
     if (seeded.rowCount) {
       await once("ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_details TEXT");
+      await once("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
       return;
     }
   } catch (error) {
@@ -435,6 +437,7 @@ async function prepare(): Promise<void> {
     await client.query("SELECT pg_advisory_xact_lock(7240113)");
     await client.query(SCHEMA);
     await client.query("ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_details TEXT");
+    await client.query("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
     const seeded = await client.query("SELECT 1 FROM meta WHERE key = 'seeded_at'");
     if (!seeded.rowCount) {
       await writeSeed(client);

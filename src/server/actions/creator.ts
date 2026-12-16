@@ -366,6 +366,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   const category = text(formData.get("category"));
   const location = text(formData.get("location"));
   const summary = text(formData.get("summary"));
+  const imageData = text(formData.get("imageData"));
   const goal = Math.round(Number(formData.get("goal")));
   const currency = text(formData.get("currency"));
   const duration = Math.round(Number(formData.get("duration")));
@@ -384,6 +385,13 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   }
 
   const problems: string[] = [];
+  if (!imageData) {
+    problems.push("a campaign image");
+  } else {
+    const encodedImage = imageData.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/)?.[1];
+    const imageSize = encodedImage ? Math.floor((encodedImage.length * 3) / 4) : Infinity;
+    if (!encodedImage || imageSize > 850 * 1024) problems.push("a valid campaign image under 850 KB");
+  }
   if (title.length < 6 || title.length > 120) problems.push("a title of 6–120 characters");
   if (!CAMPAIGN_CATEGORIES.includes(category)) problems.push("a category");
   if (location.length < 2) problems.push("a location");
@@ -423,8 +431,8 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     if (creator.barred_at) throw new Refusal("This creator account is barred from publishing campaigns.");
     const campaignId = (await run(
       `INSERT INTO campaigns (slug, creator_id, title, short_title, category, location, summary, summary_short, story,
-         hero_caption, currency, goal, status, duration_days, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?) RETURNING id`,
+         hero_caption, image_data, currency, goal, status, duration_days, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?) RETURNING id`,
       slug,
       id,
       title,
@@ -435,6 +443,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
       summary.length > 140 ? `${summary.slice(0, 138).trimEnd()}…` : summary,
       JSON.stringify([summary]),
       `${category} · 16:10`,
+      imageData || null,
       currency,
       goal,
       duration,

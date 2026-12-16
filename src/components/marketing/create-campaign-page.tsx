@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { FormError, SubmitButton } from "@/components/ui/form-status";
 import { createCampaign } from "@/server/actions/creator";
 import { Select } from "@/components/ui/select";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
 
 type Step = 1 | 2 | 3 | 4;
@@ -65,6 +66,44 @@ function Field({
   );
 }
 
+async function prepareCampaignImage(file: File): Promise<string> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Choose a JPG, PNG, or WebP image.");
+  }
+  if (file.size > 12 * 1024 * 1024) throw new Error("Choose an image smaller than 12 MB.");
+
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("This image could not be prepared. Try another image.");
+  }
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => result ? resolve(result) : reject(new Error("This image could not be prepared. Try another image.")),
+      "image/jpeg",
+      0.82,
+    );
+  });
+  if (blob.size > 800 * 1024) throw new Error("This image is still too large after resizing. Choose a smaller image.");
+
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("This image could not be read."));
+    reader.onerror = () => reject(new Error("This image could not be read."));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export function CreateCampaignPage() {
   const [step, setStep] = useState<Step>(1);
   const [state, saveAction] = useActionState(createCampaign, {});
@@ -74,6 +113,8 @@ export function CreateCampaignPage() {
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [summary, setSummary] = useState("");
+  const [imageData, setImageData] = useState("");
+  const [imageError, setImageError] = useState("");
 
   const [goal, setGoal] = useState("");
   const [currency, setCurrency] = useState(CAMPAIGN_CURRENCIES[0]);
@@ -109,7 +150,8 @@ export function CreateCampaignPage() {
     title.trim().length > 0 &&
     category !== "" &&
     location.trim().length > 0 &&
-    summary.trim().length > 0;
+    summary.trim().length > 0 &&
+    imageData.length > 0;
   const canContinueStep2 = goalNum > 0;
   const canContinueStep3 = stages.every(
     (m) => m.label.trim() && Number(m.amount) > 0,
@@ -308,6 +350,33 @@ export function CreateCampaignPage() {
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
                   />
+                </Field>
+                <Field label="Campaign image (required)" htmlFor="cc-image">
+                  <input
+                    id="cc-image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="ms-input"
+                    onChange={async (event) => {
+                      const file = event.currentTarget.files?.[0];
+                      setImageError("");
+                      if (!file) {
+                        setImageData("");
+                        return;
+                      }
+                      try {
+                        setImageData(await prepareCampaignImage(file));
+                      } catch (error) {
+                        setImageData("");
+                        setImageError(error instanceof Error ? error.message : "This image could not be prepared.");
+                      }
+                    }}
+                  />
+                  <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+                    Add a JPG, PNG, or WebP image. It will be resized before saving.
+                  </span>
+                  {imageError && <span role="alert" style={{ fontSize: 12, color: "hsl(var(--destructive))" }}>{imageError}</span>}
+                  {imageData && <CampaignArtwork imageUrl={imageData} caption="Campaign image preview" style={{ width: "100%", aspectRatio: "16 / 10", borderRadius: "var(--radius-md)" }} />}
                 </Field>
               </>
             )}
@@ -694,6 +763,7 @@ export function CreateCampaignPage() {
                 <input type="hidden" name="category" value={category} />
                 <input type="hidden" name="location" value={location} />
                 <input type="hidden" name="summary" value={summary} />
+                <input type="hidden" name="imageData" value={imageData} />
                 <input type="hidden" name="goal" value={goal} />
                 <input type="hidden" name="currency" value={currency} />
                 <input type="hidden" name="duration" value={duration} />

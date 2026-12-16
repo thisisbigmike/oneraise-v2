@@ -57,6 +57,7 @@ export interface CampaignCard {
   daysLeft: number;
   timeLeftLabel: string;
   heroCaption: string;
+  imageUrl: string | null;
 }
 
 export interface LandingStats {
@@ -146,6 +147,7 @@ export interface CampaignDetail {
   tiers: Tier[];
   defaultTierIndex: number;
   heroPlaceholder: string;
+  imageUrl: string | null;
 }
 
 /** What the signed-in visitor has to do with this campaign. */

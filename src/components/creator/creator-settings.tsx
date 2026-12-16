@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-status";
+import { Select } from "@/components/ui/select";
 import { Card, NotificationsForm, SecurityCard } from "@/components/account/account-forms";
 import { CreatorShell } from "@/components/creator/creator-shell";
 import { addPayoutAccount, submitIdentityDocuments, updateStudio } from "@/server/actions/creator";
@@ -150,10 +151,13 @@ function PayoutCard({ data }: { data: CreatorSettingsData }) {
         <form action={submit} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14, borderBottom: "1px solid hsl(var(--border))" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <label htmlFor="payout-kind" style={{ fontSize: 14, fontWeight: 500 }}>Payout method</label>
-            <select id="payout-kind" name="kind" className="ms-input" value={kind} onChange={(event) => setKind(event.target.value as "local" | "crypto")}>
-              <option value="local">Local bank account</option>
-              <option value="crypto">Crypto wallet</option>
-            </select>
+            <Select
+              id="payout-kind"
+              options={["Local bank account", "Crypto wallet"]}
+              value={kind === "local" ? "Local bank account" : "Crypto wallet"}
+              onChange={(value) => setKind(value === "Crypto wallet" ? "crypto" : "local")}
+            />
+            <input type="hidden" name="kind" value={kind} />
             <FieldError message={state.fieldErrors?.kind} />
           </div>
           {kind === "local" ? (
@@ -181,9 +185,7 @@ function PayoutCard({ data }: { data: CreatorSettingsData }) {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <label htmlFor="payout-currency" style={{ fontSize: 14, fontWeight: 500 }}>Account currency</label>
-                  <select id="payout-currency" name="currency" className="ms-input" defaultValue="USD">
-                    <option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="NGN">NGN</option>
-                  </select>
+                  <Select id="payout-currency" name="currency" options={["USD", "GBP", "EUR", "NGN"]} defaultValue="USD" />
                   <FieldError message={state.fieldErrors?.currency} />
                 </div>
               </div>

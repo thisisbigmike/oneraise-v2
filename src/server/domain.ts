@@ -38,6 +38,7 @@ export interface CampaignRow {
   summary_short: string;
   story: string;
   hero_caption: string;
+  image_data: string | null;
   currency: string;
   goal: number;
   status: CampaignDbStatus;

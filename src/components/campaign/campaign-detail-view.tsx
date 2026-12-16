@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { BackerStack } from "@/components/campaign/backer-stack";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { FieldError, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { createPledge, toggleFollow } from "@/server/actions/public";
@@ -936,7 +937,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 36, minWidth: 0 }}>
-              <ImagePlaceholder caption={detail.heroPlaceholder} style={{ width: "100%", aspectRatio: "792 / 495", borderRadius: 12 }} />
+              <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", aspectRatio: "792 / 495", borderRadius: 12 }} />
 
               <div
                 style={{
@@ -1182,7 +1183,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           end={<ShareButton compact />}
         />
 
-        <ImagePlaceholder caption={detail.heroPlaceholder} style={{ width: "100%", height: 244 }} />
+        <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", height: 244 }} />
 
         <div style={{ padding: "20px 20px 176px", display: "flex", flexDirection: "column", gap: 24 }}>
           {pledgedMessage && <FormSuccess message={pledgedMessage} />}

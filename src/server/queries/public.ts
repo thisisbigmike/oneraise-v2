@@ -65,6 +65,7 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
     timeLeftLabel: timeLeft(c.ends_at, now),
     heroCaption: c.hero_caption,
+    imageUrl: c.image_data ? `/campaign-image/${encodeURIComponent(c.slug)}` : null,
   };
 }
 
@@ -324,6 +325,7 @@ export async function getCampaignPage(
     }),
     defaultTierIndex: tiers.length > 1 ? 1 : 0,
     heroPlaceholder: c.hero_caption,
+    imageUrl: c.image_data ? `/campaign-image/${encodeURIComponent(c.slug)}` : null,
   };
 
   let viewerState: CampaignViewerState = {
