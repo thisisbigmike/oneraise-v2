@@ -79,9 +79,7 @@ export function CreateCampaignPage() {
   const [currency, setCurrency] = useState(CAMPAIGN_CURRENCIES[0]);
   const [duration, setDuration] = useState("30");
 
-  const [milestones, setMilestones] = useState<MilestoneDraft[]>([
-    { label: "", amount: "", note: "" },
-  ]);
+  const [milestones, setMilestones] = useState<MilestoneDraft[]>([]);
 
   // Stages are optional: a row left completely blank is not a stage, and a
   // campaign with none is held as one stage for the whole goal.
@@ -326,12 +324,12 @@ export function CreateCampaignPage() {
                   <Field label="Funding goal" htmlFor="cc-goal">
                     <input
                       id="cc-goal"
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="numeric"
                       className="ms-input"
                       placeholder="60000"
-                      value={goal}
-                      onChange={(e) => setGoal(e.target.value)}
+                      value={goal ? Number(goal).toLocaleString("en-US") : ""}
+                      onChange={(e) => setGoal(e.target.value.replace(/\D/g, ""))}
                     />
                   </Field>
                   <Field label="Currency" htmlFor="cc-currency">
