@@ -4,7 +4,7 @@ import styles from "@/styles/responsive.module.css";
 
 /**
  * The auth flow's constant shell: task on the left, live campaign or
- * security context on the right (desktop only — mobile is a single
+ * security context on the right (desktop only, mobile is a single
  * column). `topBarRight` fills the header's right slot on both sizes.
  */
 export function AuthShell({

@@ -1,13 +1,13 @@
 @import "../styles/ds/ds.css";
 
 /*
- * Text links take the brand hover colour — but only where the author has not
+ * Text links take the brand hover colour, but only where the author has not
  * chosen one. `:where()` contributes no specificity, so this sits at (0,0,1)
  * and any class-based colour wins over it.
  *
  * As a plain `a:hover` this was (0,1,1), which outranks a single class. Every
- * anchor styled as a filled button — .ms-btn--primary, the nav's Sign up, the
- * hero's pills — had its label repainted to --primary-hover on hover, i.e. to
+ * anchor styled as a filled button, .ms-btn--primary, the nav's Sign up, the
+ * hero's pills, had its label repainted to --primary-hover on hover, i.e. to
  * the same green as its own background. The label disappeared at 1:1 contrast.
  */
 a:where(:hover) {

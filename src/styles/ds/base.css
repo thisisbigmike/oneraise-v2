@@ -1,5 +1,5 @@
 /* ============================================================================
-   base.css — element defaults. One focus treatment, one selection colour.
+   base.css, element defaults. One focus treatment, one selection colour.
    ========================================================================= */
 
 :root {
@@ -42,7 +42,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Checkboxes, radios, range thumbs, spinners — anything the UA paints. */
+/* Checkboxes, radios, range thumbs, spinners, anything the UA paints. */
 :root,
 .dark {
   accent-color: hsl(var(--primary));

@@ -1,5 +1,5 @@
 /* ============================================================================
-   elevation.css — cast in --shadow-color (near-black in both themes).
+   elevation.css, cast in --shadow-color (near-black in both themes).
    Never green, never a glow. Kept shallow on purpose: this system separates
    surfaces with the hairline border first and shadow second.
    ========================================================================= */

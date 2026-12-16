@@ -1,4 +1,4 @@
-/* Milestone design system — global entry point. Import list only. */
+/* Milestone design system, global entry point. Import list only. */
 @import "./colors.css";
 @import "./typography.css";
 @import "./spacing.css";

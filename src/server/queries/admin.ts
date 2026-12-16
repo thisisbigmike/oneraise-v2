@@ -328,7 +328,7 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
     const live = await campaignsWhere("c.creator_id = ? AND c.status IN ('live', 'paused')", ic.creator_id);
     const heldLive = live.reduce((s, c) => s + available(c), 0);
     if (draft) blockedDrafts++;
-    const blocking = blockedRelease ? usd(blockedRelease.amount) : draft ? "Campaign draft" : "—";
+    const blocking = blockedRelease ? usd(blockedRelease.amount) : draft ? "Campaign draft" : "Not available";
     const missing = items.filter((i) => !i.submitted).map((i) => i.label.toLowerCase());
     const options: DecisionOption[] = [
       {
@@ -466,7 +466,7 @@ export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]
       campaignSlug: c.slug,
       campaign: c.title,
       campaignMeta: `${verified ? "Verified creator" : "Unverified creator"} · ${milestones ? plural(milestones, "milestone") : "no milestones defined"}`,
-      topReason: reasons[0]?.reason ?? "—",
+      topReason: reasons[0]?.reason ?? "Not available",
       reports: g.n,
       raised: usd(c.raised),
       oldest: span(now - g.oldest),
@@ -720,7 +720,7 @@ export async function getAuditLog(limit = 300): Promise<AuditEntry[]> {
     action: e.action as AuditActionType,
     target: e.target,
     reason: e.reason,
-    amount: e.amount != null ? usd(e.amount) : "—",
+    amount: e.amount != null ? usd(e.amount) : "Not available",
     source: e.source,
     filterTag: FILTER_FOR[e.action] ?? "account-changes",
   }));
@@ -860,7 +860,7 @@ export async function getAdminOverview(): Promise<AdminOverviewData> {
       time: dateTime(a.at, now),
       moderator: a.actor_name,
       action: `${verb[a.action] ?? a.action} ${a.target}`,
-      amount: a.amount != null ? usd(a.amount) : "—",
+      amount: a.amount != null ? usd(a.amount) : "Not available",
     })),
     triage: {
       banner: breaching.length

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode, SVGProps } from "react";
 
 /**
- * Lucide glyphs, inline — ported 1:1 from the design system's Icon component
+ * Lucide glyphs, inline, ported 1:1 from the design system's Icon component
  * (components/core/Icon.jsx), which itself inlines lucide-react path data at
  * the same 24x24 / stroke-2 / round-cap geometry so the kit needs no npm
  * package. Add a glyph by pasting its Lucide `d` attribute into GLYPHS.

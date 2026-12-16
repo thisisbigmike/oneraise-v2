@@ -73,7 +73,7 @@ async function cardsFor(rows: CampaignRow[], now: number): Promise<CampaignCard[
   return rows.map((c) => toCard(c, milestones.get(c.id) ?? [], now));
 }
 
-/** Start of the current month and year, in UTC — close enough for "this month" figures. */
+/** Start of the current month and year, in UTC, close enough for "this month" figures. */
 function periodStarts(now: number) {
   const d = new Date(now);
   return {
@@ -290,7 +290,7 @@ export async function getCampaignPage(
             value: usd(next.amount),
             meta: `${next.label} · ${PHASE_LABEL[phaseOf(next, disputes.has(next.id), now)].toLowerCase()}`,
           }
-        : { label: "Next release", value: "—", meta: "Every stage has settled" },
+        : { label: "Next release", value: "Not available", meta: "Every stage has settled" },
     ],
     raised: usd(c.raised),
     goalLabel: goalLabel(c),
@@ -353,7 +353,7 @@ export async function getCampaignPage(
 }
 
 /**
- * The campaign card the auth screens show — the one the visitor came from if
+ * The campaign card the auth screens show, the one the visitor came from if
  * we know it, otherwise the most-backed campaign still open.
  */
 export async function getContextCampaign(slug?: string | null): Promise<ContextCampaign | null> {

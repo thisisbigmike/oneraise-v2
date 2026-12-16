@@ -1,7 +1,7 @@
 /**
  * Static marketing copy for the landing page. Everything numeric the landing
  * page shows (escrow held, live campaigns, donors) comes from the database via
- * src/server/queries/public.ts — only the explanatory copy lives here.
+ * src/server/queries/public.ts, only the explanatory copy lives here.
  */
 
 export const howItWorksSteps = [

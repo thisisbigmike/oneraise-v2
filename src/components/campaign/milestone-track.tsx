@@ -1,7 +1,7 @@
 import { Icon } from "@/components/ui/icon";
 import type { Milestone } from "@/lib/types";
 
-/** Horizontal N-stage rail — the desktop milestone tracker used throughout
+/** Horizontal N-stage rail, the desktop milestone tracker used throughout
  *  campaign detail, auth context panels, and both dashboards. */
 export function MilestoneTrack({ milestones }: { milestones: Milestone[] }) {
   return (

@@ -185,7 +185,7 @@ function DesktopOnlyNotice({ title }: { title: string }) {
           }}
         >
           Admin is a work surface built for a wide screen. This queue is easiest
-          to review on a desktop — from your phone, check{" "}
+          to review on a desktop, from your phone, check{" "}
           <Link href="/admin" style={{ fontSize: 13 }}>
             Triage
           </Link>{" "}

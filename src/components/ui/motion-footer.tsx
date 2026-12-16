@@ -127,7 +127,7 @@ export interface FooterColumn {
 }
 
 export interface CinematicFooterProps {
-  /** Oversized background wordmark. Kept short — it renders at 26vw. */
+  /** Oversized background wordmark. Kept short, it renders at 26vw. */
   wordmark?: string;
   /** The closing call to action. */
   heading?: string;
@@ -291,7 +291,7 @@ export function CinematicFooter({
 
   return (
     <div ref={wrapperRef} className={styles.wrapper}>
-      {/* Stays put while the page above slides off it — see the module CSS. */}
+      {/* Stays put while the page above slides off it, see the module CSS. */}
       <footer className={styles.footer}>
         <div className={styles.aurora} />
         <div className={styles.grid} />

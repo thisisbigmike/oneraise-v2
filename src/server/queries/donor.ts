@@ -284,7 +284,7 @@ export async function getDonorRefunds(viewer: Viewer): Promise<{ figure: DonorFi
     const failed = lines.find((l) => l.status === "failed");
     const queued = lines.find((l) => l.status === "queued");
     const statusLabel = failed
-      ? `Refund failed · ${failed.failure_reason?.toLowerCase() ?? "card declined"} — support will contact you`
+      ? `Refund failed · ${failed.failure_reason?.toLowerCase() ?? "card declined"}, support will contact you`
       : queued
         ? `Refund queued in batch ${queued.code} on ${longDate(queued.created_at)}`
         : `Refunded ${longDate(lines[0]?.paid_at ?? lines[0]?.created_at ?? p.now)}`;
@@ -405,7 +405,7 @@ export async function getDonorSettings(viewer: Viewer): Promise<DonorSettingsDat
     emailVerified: u.email_verified_at != null,
     country: u.country,
     currencyLabel: currencyFor(u.country),
-    card: u.card_label ? { label: u.card_label, meta: `Expires ${u.card_expiry ?? "—"} · used for ${plural(cardPledges, "donation")}` } : null,
+    card: u.card_label ? { label: u.card_label, meta: `Expires ${u.card_expiry ?? "Not available"} · used for ${plural(cardPledges, "donation")}` } : null,
     passwordChanged: `Last changed ${longDate(u.password_changed_at)}`,
     twoFactor: u.two_factor === 1,
     sessionsCount: sessions.count,

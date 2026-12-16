@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-/** Sage-fill initials circle — the system's stand-in for a photo, used for
+/** Sage-fill initials circle, the system's stand-in for a photo, used for
  *  donors, creators and account chips throughout. */
 export function Avatar({
   initials,

@@ -78,7 +78,7 @@ export default function TwoFactorPage() {
           heading="A second step, because money moves"
           body="Two-factor is required on accounts holding escrow or drawing it down. It cannot be turned off while a campaign is live."
           rows={[
-            { left: "This device", right: "New — Lagos, Nigeria" },
+            { left: "This device", right: "New, Lagos, Nigeria" },
             { left: "Last sign-in", right: "28 Aug 2026 · Kano" },
             { left: "Held in escrow", right: "$250" },
           ]}

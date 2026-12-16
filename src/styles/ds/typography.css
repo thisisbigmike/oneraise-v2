@@ -1,5 +1,5 @@
 /* ============================================================================
-   typography.css — Fraunces (display) + Inter (sans).
+   typography.css, Fraunces (display) + Inter (sans).
    Faces are self-hosted variable woff2, split latin / latin-ext so the common
    case is one 48-67KB request. Both are weight-variable 400-700.
    ========================================================================= */
@@ -50,7 +50,7 @@
 }
 
 /* Metric-matched fallbacks. These hold the line box the real face will occupy,
-   so `swap` costs zero layout shift. Values are measured, not guessed —
+   so `swap` costs zero layout shift. Values are measured, not guessed,
    Fraunces' were taken by measuring the rendered face against Georgia at 40px,
    because its hmtx holds a wght-900 default instance and opsz makes width
    size-dependent, so no tool-derived single value is exact. */
@@ -88,7 +88,7 @@
   /* Fraunces ships four axes. WONK swaps in the flared, off-kilter alternates
      (g, y, w) that give the face its voice; SOFT 30 of 100 rounds the terminals
      without going mushy. opsz is deliberately unset so font-optical-sizing:auto
-     stays in charge — a 24px h3 gets a sturdier cut than a 64px display. */
+     stays in charge, a 24px h3 gets a sturdier cut than a 64px display. */
   --font-display-variation: "SOFT" 30, "WONK" 1; /* @kind other */
 
   /* --- Scale ------------------------------------------------------------- */
@@ -128,7 +128,7 @@
   --text-caption--line-height: 1.4;
   --text-caption--letter-spacing: 0.02em;
 
-  /* Uppercase eyebrows need far more tracking than sentence case — without it
+  /* Uppercase eyebrows need far more tracking than sentence case, without it
      capitals sit too tight to read as a label. */
   --tracking-eyebrow: 0.08em; /* @kind other */
 }

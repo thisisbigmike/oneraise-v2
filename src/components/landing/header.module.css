@@ -1,5 +1,5 @@
 /*
- * header.module.css — what the landing/marketing header puts *inside* the
+ * header.module.css, what the landing/marketing header puts *inside* the
  * pill. The pill chrome itself lives in ui/pill-nav.module.css, shared with
  * every other top bar in the app.
  *
@@ -101,7 +101,7 @@
   opacity: 0.75;
 }
 
-/* Cream fill, green label — the same inversion the hero's lead action uses. */
+/* Cream fill, green label, the same inversion the hero's lead action uses. */
 .signUpOnPhoto {
   background-color: hsl(var(--canvas));
   color: hsl(var(--primary));

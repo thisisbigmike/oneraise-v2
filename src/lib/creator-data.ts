@@ -87,9 +87,9 @@ export const stageDraft = {
   dueLabel: "Due 18 Sep 2026 · 15 days from now",
   note: "Thirty-one pits relined with laterite and potash mortar. The two shown are pits 14 and 15, cured eleven days. Remaining forty-seven follow in stage three once the roof is up.",
   requirements: [
-    { label: "Thirty pits relined — 31 done", met: true },
+    { label: "Thirty pits relined, 31 done", met: true },
     { label: "Materials receipt attached", met: true },
-    { label: "Before photographs — none attached yet", met: false },
+    { label: "Before photographs, none attached yet", met: false },
   ],
   termsNote:
     "Thirty pits relined and cured, photographed before and after, with a materials receipt. Agreed at launch on 4 Jul 2026.",
@@ -270,7 +270,7 @@ export const campaignUpdates: CampaignUpdate[] = [
     id: "update-3",
     title: "Pit relining evidence submitted",
     date: "1 Sep 2026",
-    body: "Thirty-one of thirty pits are relined with laterite and potash mortar. Photos and the materials receipt are up for review — the dispute window closes in 72 hours.",
+    body: "Thirty-one of thirty pits are relined with laterite and potash mortar. Photos and the materials receipt are up for review, the dispute window closes in 72 hours.",
   },
   {
     id: "update-2",

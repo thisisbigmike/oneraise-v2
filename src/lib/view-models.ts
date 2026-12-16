@@ -17,7 +17,7 @@ export interface Viewer {
   role: Role;
   roleLabel: string;
   creatorId: number | null;
-  /** The name shown on the account chip — the studio name for creators. */
+  /** The name shown on the account chip, the studio name for creators. */
   displayName: string;
   emailVerified: boolean;
 }
@@ -386,6 +386,7 @@ export interface CreatorSettingsData {
   kycLabel: string;
   documentsMeta: string;
   payoutAccount: string;
+  payoutAccountAdded: boolean;
   payoutCurrency: string;
   nextPayoutNote: string;
   passwordChanged: string;
@@ -600,7 +601,7 @@ export interface AdminOverviewData {
 
 export interface EscrowLedgerData {
   totalHeld: string;
-  /** Secondary figures shown beside the total — what is owed out of it next. */
+  /** Secondary figures shown beside the total, what is owed out of it next. */
   summary: { label: string; value: string }[];
   reconciledAt: string;
   byState: { label: string; value: string; pct: number; color: "accent" | "primary" | "destructive" | "warning" }[];

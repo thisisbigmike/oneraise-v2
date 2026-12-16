@@ -41,7 +41,7 @@ function Actions({ profile, isSelf }: { profile: UserProfileData; isSelf: boolea
     <Panel title="Actions">
       <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
         {isSelf && (
-          <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>This is your own account — change it from your own settings.</span>
+          <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>This is your own account, change it from your own settings.</span>
         )}
         <form action={reset}>
           <input type="hidden" name="user" value={profile.id} />
@@ -74,7 +74,7 @@ function Actions({ profile, isSelf }: { profile: UserProfileData; isSelf: boolea
         {last && <ActionMessage state={last} />}
         {resetState.link && (
           <Link href={resetState.link} style={{ fontSize: 12 }}>
-            No mail is sent in development — the reset link →
+            No mail is sent in development, the reset link →
           </Link>
         )}
         <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>

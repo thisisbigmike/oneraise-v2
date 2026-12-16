@@ -145,8 +145,8 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
                   className="numeric"
                   style={{
                     fontSize: 13,
-                    fontWeight: row.amount === "—" ? 400 : 600,
-                    color: row.amount === "—" ? "hsl(var(--muted-foreground))" : undefined,
+                    fontWeight: row.amount === "Not available" ? 400 : 600,
+                    color: row.amount === "Not available" ? "hsl(var(--muted-foreground))" : undefined,
                   }}
                 >
                   {row.amount}

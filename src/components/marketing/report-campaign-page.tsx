@@ -120,7 +120,7 @@ export function ReportCampaignPage({ initialCampaign }: { initialCampaign: strin
                     color: "hsl(var(--muted-foreground))",
                   }}
                 >
-                  Thanks — this is now in a moderator&apos;s queue. We
+                  Thanks, this is now in a moderator&apos;s queue. We
                   don&apos;t share who filed a report with the campaign&apos;s
                   creator.
                 </span>

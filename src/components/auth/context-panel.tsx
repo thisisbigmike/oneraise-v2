@@ -4,7 +4,7 @@ import { FundingProgress } from "@/components/campaign/funding-progress";
 import { MilestoneTrack } from "@/components/campaign/milestone-track";
 import type { ContextCampaign } from "@/lib/view-models";
 
-/** "You were viewing" / "Waiting for you" — the campaign card auth carries
+/** "You were viewing" / "Waiting for you", the campaign card auth carries
  *  through sign in, sign up and welcome so the flow never loses context. */
 export function CampaignContextPanel({
   eyebrow,

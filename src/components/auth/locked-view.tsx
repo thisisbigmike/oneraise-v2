@@ -34,7 +34,7 @@ export function LockedView({
           eyebrow="Attempt log"
           heading="Nothing in escrow was touched"
           body="A lock stops sign-in only. Donations, milestone approvals and payouts continue under their own rules."
-          rows={attempts.length ? attempts : [{ left: "No recent attempts", right: "—" }]}
+          rows={attempts.length ? attempts : [{ left: "No recent attempts", right: "Not available" }]}
         />
       }
     >
@@ -86,7 +86,7 @@ export function LockedView({
                 {state.link && (
                   // A route handler, not a page: a plain anchor so the browser follows its redirect.
                   <a href={state.link} style={{ fontSize: 13 }}>
-                    No mail is sent in development — open the unlock link →
+                    No mail is sent in development, open the unlock link →
                   </a>
                 )}
               </FormSuccess>

@@ -58,7 +58,7 @@ export async function decideDispute(_prev: ActionState, formData: FormData): Pro
     const actor = await staff();
     const option = text(formData.get("option"));
     const reason = text(formData.get("reason"));
-    if (reason.length < 10) return { fieldErrors: { reason: "Record why — both parties see this reason." } };
+    if (reason.length < 10) return { fieldErrors: { reason: "Record why, both parties see this reason." } };
     const d = await get<{ id: number; code: string; milestone_id: number; assignee_id: number | null }>(
       `SELECT id, code, milestone_id, assignee_id FROM disputes WHERE id = ? AND ${OPEN_DISPUTE}`,
       Number(formData.get("dispute")),

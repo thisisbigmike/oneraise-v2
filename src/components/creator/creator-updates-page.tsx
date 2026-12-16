@@ -142,7 +142,7 @@ function Body({ updates, compact }: { updates: CampaignUpdateItem[]; compact?: b
       <div style={{ display: "flex", alignItems: "center", gap: 8, color: "hsl(var(--muted-foreground))" }}>
         <Icon name="message-circle" size={14} style={{ width: 14, height: 14 }} />
         <span style={{ fontSize: 12, lineHeight: 1.4 }}>
-          Updates are separate from milestone evidence — they don&apos;t open a dispute window or move escrow.
+          Updates are separate from milestone evidence, they don&apos;t open a dispute window or move escrow.
         </span>
       </div>
     </div>

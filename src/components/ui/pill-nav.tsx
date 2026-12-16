@@ -4,7 +4,7 @@ import styles from "./pill-nav.module.css";
 
 export interface PillNavProps {
   /**
-   * "solid" is the pill on the cream canvas — every page but the landing hero.
+   * "solid" is the pill on the cream canvas, every page but the landing hero.
    * "overlay" is glass with cream content, for floating on a dark photograph;
    * the caller must switch back to "solid" once it scrolls off that photo.
    */
@@ -17,7 +17,7 @@ export interface PillNavProps {
   float?: boolean;
   /** Turn off stickiness for a bar that should scroll away with the page. */
   sticky?: boolean;
-  /** Rides beside the wordmark — the "Admin" badge, say. */
+  /** Rides beside the wordmark, the "Admin" badge, say. */
   brandSuffix?: ReactNode;
   /** Replaces the wordmark outright, for a contextual toolbar. */
   brand?: ReactNode;
@@ -34,7 +34,7 @@ export interface PillNavProps {
  * The app's one top bar. Renders a floating pill with a brand slot, an
  * optional centre slot and a trailing action slot.
  *
- * No hooks, so it stays usable from server components — the landing header
+ * No hooks, so it stays usable from server components, the landing header
  * owns its own scroll state and just feeds `tone` in.
  */
 export function PillNav({

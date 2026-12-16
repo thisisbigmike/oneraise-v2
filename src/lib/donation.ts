@@ -10,7 +10,7 @@ import { usd } from "./format";
 export const MIN_DONATION = 10;
 
 /**
- * A ceiling, not a policy — it keeps a slipped keyboard out of the ledger and
+ * A ceiling, not a policy, it keeps a slipped keyboard out of the ledger and
  * the escrow arithmetic inside safe-integer range.
  */
 export const MAX_DONATION = 1_000_000;
@@ -19,14 +19,14 @@ export type ParsedAmount = { ok: true; amount: number } | { ok: false; error: st
 
 /**
  * Whole dollars only. Everything the platform stores and releases is an
- * integer — tiers, milestones, refunds — so accepting cents here would put a
+ * integer, tiers, milestones, refunds, so accepting cents here would put a
  * fraction into pro-rata splits that nothing else is built to carry.
  */
 export function parseDonationAmount(raw: string): ParsedAmount {
   const cleaned = raw.replace(/[$,\s]/g, "");
   if (!cleaned) return { ok: false, error: "Enter an amount." };
   if (!/^\d+$/.test(cleaned)) {
-    return { ok: false, error: "Enter a whole dollar amount — digits only, no cents." };
+    return { ok: false, error: "Enter a whole dollar amount, digits only, no cents." };
   }
   const amount = Number(cleaned);
   if (!Number.isSafeInteger(amount) || amount > MAX_DONATION) {

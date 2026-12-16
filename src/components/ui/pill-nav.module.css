@@ -1,18 +1,18 @@
 /*
- * pill-nav.module.css — the app's floating pill navigation bar.
+ * pill-nav.module.css, the app's floating pill navigation bar.
  *
  * Every top bar in the app used to be a full-bleed strip: surface fill, a
  * hairline bottom border, square corners. They are all this pill now, so the
  * chrome lives in one place instead of seven.
  *
  * Two tones:
- *  · solid — the pill on the cream canvas. Every page but the landing hero.
- *  · overlay — glass with cream content, for floating on a dark photograph.
+ *  · solid, the pill on the cream canvas. Every page but the landing hero.
+ *  · overlay, glass with cream content, for floating on a dark photograph.
  *    The consumer is responsible for switching back to `solid` once the pill
  *    scrolls off that photo; cream on the cream canvas is invisible.
  *
  * Colour note: `--canvas` is read in the overlay tone as the system's "on
- * dark" cream. That holds while the app never applies `.dark` — nothing in src
+ * dark" cream. That holds while the app never applies `.dark`, nothing in src
  * does. Under a real dark theme these want pinning to the light primitives.
  */
 
@@ -45,7 +45,7 @@
  * Overlay goes fixed rather than sticky-with-a-negative-margin. It has to take
  * up no flow space at all so the hero can start at the top of the viewport,
  * and a negative margin would have to collapse out through the breakpoint
- * wrapper to manage that — which also drags the page's top edge around.
+ * wrapper to manage that, which also drags the page's top edge around.
  */
 .wrapOverlay {
   position: fixed;

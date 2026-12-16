@@ -181,7 +181,7 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
     evidence,
     evidenceDocument: m.evidence_document,
     requirements: [
-      { label: evidence.length ? `Evidence photos attached — ${evidence.length}` : "Evidence photos — none attached yet", met: evidence.length > 0 },
+      { label: evidence.length ? `Evidence photos attached, ${evidence.length}` : "Evidence photos, none attached yet", met: evidence.length > 0 },
       { label: "Note to donors written", met: m.evidence_note.trim().length >= 20 },
       { label: m.evidence_document ? `Receipt attached · ${m.evidence_document}` : "Receipt or document attached", met: m.evidence_document != null },
     ],
@@ -214,7 +214,7 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
               ? "The moderator has asked you for more evidence"
               : openDispute.creator_response
                 ? "Your response is with the moderator"
-                : "Donors disputed this stage — respond with what they asked for",
+                : "Donors disputed this stage, respond with what they asked for",
           response: openDispute.creator_response,
           complaint,
         }
@@ -258,7 +258,7 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
           ? "This campaign publishes as soon as a moderator verifies your identity documents."
           : c.kyc_status === "rejected"
             ? "Identity verification was rejected. Contact support to appeal before this can publish."
-            : "Submit your identity documents so a moderator can verify you — the campaign publishes once they do.";
+            : "Submit your identity documents so a moderator can verify you, the campaign publishes once they do.";
   } else if (c.kyc_status === "stale") {
     identityNote = "Your identity documents are more than a year old. Releases are on hold until you re-verify.";
   }
@@ -392,7 +392,7 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
     {
       key: "every_pledge",
       label: "Every new donation",
-      meta: donors > 50 ? `Off by default — ${count(donors)} donors is a lot of email` : "Off by default",
+      meta: donors > 50 ? `Off by default, ${count(donors)} donors is a lot of email` : "Off by default",
       checked: prefs.every_pledge ?? false,
     },
   ];
@@ -416,6 +416,7 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
             ? "Documents on file are more than a year old"
             : "No documents submitted yet",
     payoutAccount: cr.payout_account ?? "No payout account added",
+    payoutAccountAdded: Boolean(cr.payout_account),
     payoutCurrency: cr.payout_currency,
     nextPayoutNote: payouts?.next
       ? `${payouts.next.net} · when stage ${payouts.next.stage.split(" · ")[0]} releases, then two working days`

@@ -244,7 +244,7 @@ function TabStrip({
    * index: the labels are different widths, and different again on mobile.
    *
    * Both compositions are mounted at once and the breakpoint hides one, so the
-   * hidden strip measures zero — it is left alone until a resize reports real
+   * hidden strip measures zero, it is left alone until a resize reports real
    * boxes, which is also what catches the web fonts landing and the strip being
    * reflowed by its column.
    */
@@ -762,7 +762,7 @@ const CLOSED_LABEL: Partial<Record<CampaignDetail["status"], string>> = {
   funded: "Funding has closed",
   failed: "This campaign didn't reach its goal",
   refunded: "This campaign was refunded",
-  paused: "Paused — not taking donations",
+  paused: "Paused, not taking donations",
   draft: "Not published yet",
 };
 
@@ -1469,7 +1469,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 12, borderTop: "1px solid hsl(var(--border))" }}>
               <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>Your donation</span>
               <span className="numeric" style={{ fontSize: 17, fontWeight: 600 }}>
-                {choice ? `${choice.amount} · ${detail.milestones.length} stages` : "—"}
+                {choice ? `${choice.amount} · ${detail.milestones.length} stages` : "Not available"}
               </span>
             </div>
             <button

@@ -21,7 +21,7 @@ async function creatorViewer(): Promise<Viewer & { creatorId: number }> {
   return viewer as Viewer & { creatorId: number };
 }
 
-/** A milestone the signed-in creator owns — or a refusal. */
+/** A milestone the signed-in creator owns, or a refusal. */
 async function ownMilestone(viewer: { creatorId: number }, milestoneId: number): Promise<MilestoneRow> {
   const m = await get<MilestoneRow & { creator_id: number }>(
     "SELECT m.*, c.creator_id FROM milestones m JOIN campaigns c ON c.id = m.campaign_id WHERE m.id = ?",
@@ -148,7 +148,7 @@ export async function withdrawStage(_prev: ActionState, formData: FormData): Pro
         "INSERT INTO updates (campaign_id, title, body, created_at) VALUES (?, ?, ?, ?)",
         m.campaign_id,
         `${m.label} submission withdrawn`,
-        `We've withdrawn stage ${stageNumber(m.position)} to add more evidence. It goes back up for review when it's ready — nothing has moved from escrow.`,
+        `We've withdrawn stage ${stageNumber(m.position)} to add more evidence. It goes back up for review when it's ready, nothing has moved from escrow.`,
         now,
       );
     });
@@ -161,7 +161,7 @@ export async function respondToDispute(_prev: ActionState, formData: FormData): 
   return guarded(async () => {
     const viewer = await creatorViewer();
     const response = text(formData.get("response"));
-    if (response.length < 20) return { fieldErrors: { response: "Answer what the donors raised — at least a sentence." } };
+    if (response.length < 20) return { fieldErrors: { response: "Answer what the donors raised, at least a sentence." } };
     const d = await get<{ id: number; milestone_id: number; status: string }>(
       `SELECT id, milestone_id, status FROM disputes WHERE id = ? AND ${OPEN_DISPUTE}`,
       Number(formData.get("dispute")),
@@ -219,6 +219,56 @@ export async function updateStudio(_prev: ActionState, formData: FormData): Prom
     await run("UPDATE creators SET name = ?, initials = ?, location = ?, bio = ? WHERE id = ?", name, initialsOf(name), location, bio, viewer.creatorId);
     refreshCreator();
     return { ok: true, message: "Studio profile saved." };
+  });
+}
+
+export async function addPayoutAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const viewer = await creatorViewer();
+    const kind = text(formData.get("kind"));
+    const fieldErrors: Record<string, string> = {};
+    let accountLabel = "";
+    let currency = "";
+    let details: Record<string, string>;
+
+    if (kind === "local") {
+      const bankName = text(formData.get("bankName"));
+      const accountName = text(formData.get("accountName"));
+      const accountNumber = text(formData.get("accountNumber"));
+      const country = text(formData.get("country"));
+      currency = text(formData.get("currency"));
+      if (bankName.length < 2 || bankName.length > 100) fieldErrors.bankName = "Enter the bank name.";
+      if (accountName.length < 2 || accountName.length > 100) fieldErrors.accountName = "Enter the account holder name.";
+      if (!/^[a-zA-Z0-9 -]{6,34}$/.test(accountNumber)) fieldErrors.accountNumber = "Enter a valid account number.";
+      if (country.length < 2 || country.length > 80) fieldErrors.country = "Enter the account country.";
+      if (!CAMPAIGN_CURRENCIES.includes(currency)) fieldErrors.currency = "Choose a supported currency.";
+      details = { kind, bankName, accountName, accountNumber, country, currency };
+      accountLabel = `Bank transfer · ${bankName} · ending ${accountNumber.slice(-4)}`;
+    } else if (kind === "crypto") {
+      const asset = text(formData.get("asset")).toUpperCase();
+      const network = text(formData.get("network"));
+      const walletAddress = text(formData.get("walletAddress"));
+      if (!/^[A-Z0-9]{2,12}$/.test(asset)) fieldErrors.asset = "Enter a valid coin or token symbol, e.g. USDC.";
+      if (network.length < 2 || network.length > 60) fieldErrors.network = "Enter the blockchain network.";
+      if (walletAddress.length < 12 || walletAddress.length > 160 || /\s/.test(walletAddress)) fieldErrors.walletAddress = "Enter a valid wallet address.";
+      currency = asset;
+      details = { kind, asset, network, walletAddress };
+      accountLabel = `Crypto · ${asset} · ${network} · ${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`;
+    } else {
+      return { fieldErrors: { kind: "Choose a payout method." } };
+    }
+
+    if (Object.keys(fieldErrors).length) return { fieldErrors };
+    const result = await run(
+      "UPDATE creators SET payout_account = ?, payout_details = ?, payout_currency = ?, kyc_status = CASE WHEN kyc_status = 'verified' THEN 'stale' ELSE kyc_status END, kyc_verified_at = CASE WHEN kyc_status = 'verified' THEN NULL ELSE kyc_verified_at END WHERE id = ? AND payout_account IS NULL",
+      accountLabel,
+      JSON.stringify(details),
+      currency,
+      viewer.creatorId,
+    );
+    if (!result.changes) return { error: "A payout account is already on file. Contact support to change it." };
+    refreshCreator();
+    return { ok: true, message: "Payout account saved. Submit identity documents so we can verify it before releases." };
   });
 }
 
@@ -403,9 +453,9 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     }
     // Every campaign starts with three plain tiers; the creator can rename them later.
     const tiers = [
-      [25, "Supporter — an update at every stage"],
-      [100, "Backer — your name on the thank-you page"],
-      [500, "Patron — a thank-you from the studio"],
+      [25, "Supporter, an update at every stage"],
+      [100, "Backer, your name on the thank-you page"],
+      [500, "Patron, a thank-you from the studio"],
     ] as const;
     for (const [i, [amount, label]] of tiers.entries()) {
       await run("INSERT INTO tiers (campaign_id, position, amount, label) VALUES (?, ?, ?, ?)", campaignId, i + 1, amount, label);
@@ -421,7 +471,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     message:
       kyc === "verified"
         ? "Saved as a draft. You're verified, so you can publish it from your dashboard whenever you're ready."
-        : "Saved as a draft. It publishes once a moderator verifies your identity — submit your documents from the dashboard.",
+        : "Saved as a draft. It publishes once a moderator verifies your identity, submit your documents from the dashboard.",
     link: "/creator",
   };
 }

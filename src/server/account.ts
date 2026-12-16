@@ -11,7 +11,7 @@ import { MINUTE } from "@/lib/format";
 
 /**
  * No mail service is wired up, so reset / verify / unlock links are shown on
- * screen instead of emailed — in development, or when explicitly enabled with
+ * screen instead of emailed, in development, or when explicitly enabled with
  * ONERAISE_EMAIL_PREVIEW=1. Never enable that on a public deployment: anyone
  * could then reset any account's password.
  */
@@ -46,7 +46,7 @@ export async function issueToken(userId: number, kind: "reset" | "verify" | "unl
   return token;
 }
 
-/** Look a token up without using it — for pages that show when a link expires. */
+/** Look a token up without using it, for pages that show when a link expires. */
 export async function peekToken(token: string, kind: "reset" | "verify" | "unlock") {
   const row = await get<{ user_id: number; expires_at: number; used_at: number | null }>(
     "SELECT user_id, expires_at, used_at FROM tokens WHERE id = ? AND kind = ?",

@@ -19,7 +19,7 @@ export async function reviewMilestone(_prev: ActionState, formData: FormData): P
   const decision = formData.get("decision") === "dispute" ? "dispute" : "approve";
   const note = text(formData.get("note"));
   if (decision === "dispute" && note.length < 10) {
-    return { fieldErrors: { note: "Say what the evidence is missing against the terms — at least a sentence." } };
+    return { fieldErrors: { note: "Say what the evidence is missing against the terms, at least a sentence." } };
   }
 
   const m = await get<{ id: number; campaign_id: number; state: string; window_ends_at: number | null }>(
@@ -68,7 +68,7 @@ export async function reviewMilestone(_prev: ActionState, formData: FormData): P
     message:
       decision === "dispute"
         ? "Dispute raised. The release is held and a moderator will decide within five days."
-        : "Approved. Thanks — the stage releases when its window closes.",
+        : "Approved. Thanks, the stage releases when its window closes.",
   };
 }
 

@@ -66,7 +66,7 @@ export function WelcomeView({
           heading={next ? "Pick up where you left off" : "A campaign to start with"}
           body={
             next
-              ? "Your donation hasn't been placed yet. Choose an amount on the campaign page and confirm it — nothing is charged until funding closes."
+              ? "Your donation hasn't been placed yet. Choose an amount on the campaign page and confirm it, nothing is charged until funding closes."
               : "Every stage on this campaign releases only after its donors have seen the work."
           }
           campaign={campaign}
@@ -116,7 +116,7 @@ export function WelcomeView({
       <p style={{ margin: "auto 0 0", fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))", maxWidth: "46ch" }}>
         {creator
           ? "Identity and payout details are collected from your dashboard before your first campaign publishes."
-          : "Want to raise funds too? Start a campaign any time — a creator profile is added when you do."}
+          : "Want to raise funds too? Start a campaign any time, a creator profile is added when you do."}
       </p>
     </AuthShell>
   );

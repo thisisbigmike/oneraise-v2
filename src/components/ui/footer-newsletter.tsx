@@ -97,7 +97,7 @@ export function FooterNewsletter() {
               </div>
               <ActionMessage state={state} />
               <span className={styles.formNote}>
-                One email a month. Unsubscribe in a click — we never pass your address to a creator.
+                One email a month. Unsubscribe in a click, we never pass your address to a creator.
               </span>
             </form>
           </div>

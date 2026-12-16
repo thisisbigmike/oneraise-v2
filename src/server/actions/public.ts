@@ -22,7 +22,7 @@ export async function createPledge(_prev: ActionState, formData: FormData): Prom
   }
   /*
    * Either a tier or a typed-in amount. The custom path stores tier_id NULL,
-   * which the read side already renders as "Custom amount" — every join onto
+   * which the read side already renders as "Custom amount", every join onto
    * tiers is a LEFT JOIN for exactly this case.
    */
   const custom = text(formData.get("amount"));
@@ -160,7 +160,7 @@ export async function reportCampaign(_prev: ActionState, formData: FormData): Pr
   const fieldErrors: Record<string, string> = {};
   if (campaign.length < 3) fieldErrors.campaign = "Name the campaign or paste its link.";
   if (!REASONS.includes(reason)) fieldErrors.reason = "Choose a reason.";
-  if (details.length < 10) fieldErrors.details = "Say what you noticed — the more specific, the faster we can act.";
+  if (details.length < 10) fieldErrors.details = "Say what you noticed, the more specific, the faster we can act.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
   await run(
     "INSERT INTO reports (campaign_id, campaign_text, reason, details, reporter_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",

@@ -14,7 +14,7 @@ export interface SidebarItem {
 }
 
 /** The 248px desktop dashboard sidebar shared by the donor, creator and
- *  admin surfaces — logo, nav rows (active row is a sage pill), account
+ *  admin surfaces, logo, nav rows (active row is a sage pill), account
  *  chip pinned to the bottom. */
 export function SidebarNav({
   items,

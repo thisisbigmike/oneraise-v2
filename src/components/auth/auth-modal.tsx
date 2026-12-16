@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { FormError, SubmitButton } from "@/components/ui/form-status";
 import { signIn } from "@/server/actions/auth";
 
-/** The "Back this project" interruption — auth over the campaign, no
+/** The "Back this project" interruption, auth over the campaign, no
  *  navigation away. Mounted by any page that needs a signed-out visitor to
  *  authenticate before an action (donating, following) completes. */
 export function AuthModal({

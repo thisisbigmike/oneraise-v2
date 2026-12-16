@@ -70,7 +70,7 @@ function NoPledges() {
     >
       <span style={{ fontSize: 15, fontWeight: 600 }}>You haven&apos;t backed a campaign yet</span>
       <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-        Donations sit in escrow and release one milestone at a time — you review each one.
+        Donations sit in escrow and release one milestone at a time, you review each one.
       </span>
       <Link href="/discover" className="ms-btn ms-btn--primary ms-btn--md">
         Discover campaigns

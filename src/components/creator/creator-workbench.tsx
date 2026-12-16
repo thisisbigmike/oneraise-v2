@@ -561,7 +561,7 @@ function LaunchCard({ data }: { data: CreatorOverviewData }) {
           </SubmitButton>
         </form>
       ) : data.kycStatus === "pending" ? (
-        <FormSuccess message="Documents received — a moderator usually decides within two working days." />
+        <FormSuccess message="Documents received, a moderator usually decides within two working days." />
       ) : (
         <form action={submitDocs} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <SubmitButton className="ms-btn ms-btn--primary ms-btn--md" style={{ width: "fit-content" }} pendingLabel="Submitting…">

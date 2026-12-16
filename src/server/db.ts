@@ -14,13 +14,13 @@ import { seedDatabase, type SeedValue } from "./seed";
  *
  * Money is whole US dollars in BIGINT columns; every timestamp is epoch
  * milliseconds. Callers that render must go through the data layer in
- * src/server/queries, which calls `connection()` first — otherwise Next would
+ * src/server/queries, which calls `connection()` first, otherwise Next would
  * run them once at build time.
  */
 
 // pg hands BIGINT (ids, timestamps, COUNT) and NUMERIC (SUM over BIGINT) back
 // as strings so nothing loses precision. Every value here is a whole number
-// far inside 2^53, so plain numbers are exact — and it is what the SQLite
+// far inside 2^53, so plain numbers are exact, and it is what the SQLite
 // layer this replaced returned.
 types.setTypeParser(types.builtins.INT8, Number);
 types.setTypeParser(types.builtins.NUMERIC, Number);
@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS creators (
     CHECK (kyc_status IN ('none', 'pending', 'verified', 'stale', 'rejected')),
   kyc_verified_at BIGINT,
   payout_account TEXT,
+  payout_details TEXT,
   payout_currency TEXT NOT NULL DEFAULT 'USD',
   barred_at BIGINT,
   created_at BIGINT NOT NULL
@@ -385,7 +386,7 @@ function isNetworkError(error: unknown): boolean {
 
 /**
  * Check out a connection, retrying briefly when the network rather than the
- * database failed — a DNS hiccup, a reset, a compute still waking from scale
+ * database failed, a DNS hiccup, a reset, a compute still waking from scale
  * to zero. Nothing has been sent at this point, so a retry cannot run a
  * statement twice.
  */
@@ -419,7 +420,10 @@ async function once(sql: string, params: Param[] = []) {
 async function prepare(): Promise<void> {
   try {
     const seeded = await once("SELECT 1 FROM meta WHERE key = 'seeded_at'");
-    if (seeded.rowCount) return;
+    if (seeded.rowCount) {
+      await once("ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_details TEXT");
+      return;
+    }
   } catch (error) {
     // 42P01: the meta table does not exist yet, i.e. a brand-new database.
     if ((error as { code?: string }).code !== "42P01") throw error;
@@ -430,6 +434,7 @@ async function prepare(): Promise<void> {
     // Every other server that got here waits on this lock, then finds the seed done.
     await client.query("SELECT pg_advisory_xact_lock(7240113)");
     await client.query(SCHEMA);
+    await client.query("ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_details TEXT");
     const seeded = await client.query("SELECT 1 FROM meta WHERE key = 'seeded_at'");
     if (!seeded.rowCount) {
       await writeSeed(client);
@@ -465,7 +470,7 @@ const current = new AsyncLocalStorage<{ client: PoolClient; depth: number }>();
  * and writes (release a stage, settle a refund) assuming nothing else moves
  * underneath it, as SQLite's single writer guaranteed. When Postgres detects
  * a conflicting concurrent transaction it aborts one, and that one is retried
- * from the start — so `fn` must touch nothing but the database. Inside `fn`,
+ * from the start, so `fn` must touch nothing but the database. Inside `fn`,
  * await each query in turn rather than running them in parallel.
  */
 export async function tx<T>(fn: () => Promise<T>): Promise<T> {

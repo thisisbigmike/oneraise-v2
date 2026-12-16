@@ -1,7 +1,7 @@
 import { Icon } from "@/components/ui/icon";
 import type { Milestone } from "@/lib/types";
 
-/** Compact one-line-per-stage list — used wherever a mobile layout needs the
+/** Compact one-line-per-stage list, used wherever a mobile layout needs the
  *  milestone rail collapsed to single rows (hero cards, dashboard summaries). */
 export function MilestoneListMobile({ milestones }: { milestones: Milestone[] }) {
   return (

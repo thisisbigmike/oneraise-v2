@@ -379,7 +379,7 @@ export function CreateCampaignPage() {
                       color: "hsl(var(--muted-foreground))",
                     }}
                   >
-                    None of this reaches you at launch — it holds in escrow and
+                    None of this reaches you at launch, it holds in escrow and
                     releases only as milestones you define next are approved.
                   </span>
                 </div>
@@ -472,7 +472,7 @@ export function CreateCampaignPage() {
                           lineHeight: 1.6,
                           fontSize: 13,
                         }}
-                        placeholder="What evidence you'll submit — photos, receipts, a note against these terms"
+                        placeholder="What evidence you'll submit, photos, receipts, a note against these terms"
                         value={m.note}
                         onChange={(e) =>
                           updateMilestone(i, { note: e.target.value })

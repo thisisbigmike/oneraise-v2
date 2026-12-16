@@ -75,13 +75,13 @@ export const lastActions = [
     time: "2 Sep · 17:30",
     moderator: "Tomi Musa",
     action: "Verified creator Rootwork Collective",
-    amount: "—",
+    amount: "Not available",
   },
   {
     time: "2 Sep · 14:05",
     moderator: "Ruth Ade",
     action: "Took down campaign Fast cash flip fund for policy breach",
-    amount: "—",
+    amount: "Not available",
   },
 ];
 
@@ -267,7 +267,7 @@ export const disputeCases: Record<string, DisputeCaseDetail> = {
     moreDisputesNote: "2 more disputes, same objection",
     creatorResponse: {
       date: "3 Sep · 07:20",
-      note: "The two receipts we hold cover the whole batch — the second was paid in cash at the potash market and we have the seller's book, photographed. Adding it now. The before image is pit 9, not pit 14. Reshooting today.",
+      note: "The two receipts we hold cover the whole batch, the second was paid in cash at the potash market and we have the seller's book, photographed. Adding it now. The before image is pit 9, not pit 14. Reshooting today.",
     },
     money: [
       { label: "Milestone held", value: "$21,000" },
@@ -301,7 +301,7 @@ export const disputeCases: Record<string, DisputeCaseDetail> = {
         name: "Sarah Kessler",
         pledged: "$80",
         date: "28 Aug",
-        note: "No fitter's invoice attached, only the two photos. Terms specifically call for an invoice — this was already asked for once in the comments and never added.",
+        note: "No fitter's invoice attached, only the two photos. Terms specifically call for an invoice, this was already asked for once in the comments and never added.",
       },
       {
         initials: "DO",
@@ -339,7 +339,7 @@ export const disputeCases: Record<string, DisputeCaseDetail> = {
     submission: {
       date: "27 Aug 2026",
       evidence: ["Bindery, new stitcher", "First bound proof"],
-      note: "The new sewing stitcher is installed and commissioned. First hand-bound proof off it attached — full run of 40 starts next week.",
+      note: "The new sewing stitcher is installed and commissioned. First hand-bound proof off it attached, full run of 40 starts next week.",
       termsNote:
         "Bindery equipment installed and commissioned, with one bound proof copy photographed and a supplier receipt. Agreed at launch on 12 May 2026.",
       document: "Delivery note · stitcher",
@@ -350,21 +350,21 @@ export const disputeCases: Record<string, DisputeCaseDetail> = {
         name: "Tunde Musa",
         pledged: "$250",
         date: "29 Aug",
-        note: "Terms say a supplier receipt for the stitcher. What's attached is a delivery note with no price on it — that's not a receipt.",
+        note: "Terms say a supplier receipt for the stitcher. What's attached is a delivery note with no price on it, that's not a receipt.",
       },
       {
         initials: "RA",
         name: "Ruth Adebayo",
         pledged: "$40",
         date: "29 Aug",
-        note: "Agree with Tunde. Also this milestone was meant to include the guillotine, not just the stitcher — the update three weeks ago mentioned both.",
+        note: "Agree with Tunde. Also this milestone was meant to include the guillotine, not just the stitcher, the update three weeks ago mentioned both.",
       },
     ],
     moreDisputesNote:
       "59 more disputes, split between the receipt and the guillotine question",
     creatorResponse: {
       date: "29 Aug · 22:10",
-      note: "You're right that it's a delivery note — the invoice follows 30 days from the supplier, standard for them. The guillotine is stage 4, not this one; the update was about ordering it, not receiving it. Sorry that read as included here.",
+      note: "You're right that it's a delivery note, the invoice follows 30 days from the supplier, standard for them. The guillotine is stage 4, not this one; the update was about ordering it, not receiving it. Sorry that read as included here.",
     },
     money: [
       { label: "Milestone held", value: "$22,400" },
@@ -398,14 +398,14 @@ export const disputeCases: Record<string, DisputeCaseDetail> = {
         name: "Lise Hansen",
         pledged: "$80",
         date: "1 Sep",
-        note: "Both photos look staged in what could be any workshop — nothing in frame ties this to the Cowdray site specifically. Would like a wider shot showing the actual location.",
+        note: "Both photos look staged in what could be any workshop, nothing in frame ties this to the Cowdray site specifically. Would like a wider shot showing the actual location.",
       },
       {
         initials: "PN",
         name: "Peter Nkemdirim",
         pledged: "$40",
         date: "1 Sep",
-        note: "Same concern as Lise. This creator already has an open dispute on a different campaign — asking for more care here before this releases.",
+        note: "Same concern as Lise. This creator already has an open dispute on a different campaign, asking for more care here before this releases.",
       },
     ],
     moreDisputesNote:
@@ -482,7 +482,7 @@ export const disputeCases: Record<string, DisputeCaseDetail> = {
     ],
     creatorResponse: {
       date: "26 Aug · 15:05",
-      note: "You're right that the shelf only shows sixty-two — the rest are in a second cupboard, out of frame. Adding a photo of the full set and the paper index today.",
+      note: "You're right that the shelf only shows sixty-two, the rest are in a second cupboard, out of frame. Adding a photo of the full set and the paper index today.",
     },
     money: [
       { label: "Milestone held", value: "$5,000" },
@@ -1020,7 +1020,7 @@ export const auditLog: AuditEntry[] = [
     action: "Identity",
     target: "Rootwork Collective · verified",
     reason: "Three documents on file, all checks clear, payout name matches.",
-    amount: "—",
+    amount: "Not available",
     source: "102.89.4.17",
     filterTag: "identity",
   },
@@ -1054,7 +1054,7 @@ export const auditLog: AuditEntry[] = [
     action: "Account",
     target: "User 39104 · two-factor reset",
     reason: "Identity confirmed by video call. Recovery codes reissued.",
-    amount: "—",
+    amount: "Not available",
     source: "102.89.4.22",
     filterTag: "account-changes",
   },

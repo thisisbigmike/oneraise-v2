@@ -69,7 +69,7 @@ export function ContactPage() {
               }}
             >
               For anything about a live dispute, use the review or case screen
-              directly — it reaches a moderator faster. For everything else,
+              directly, it reaches a moderator faster. For everything else,
               tell us what&apos;s going on and we&apos;ll get back within one
               working day.
             </p>

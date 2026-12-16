@@ -226,7 +226,7 @@ export async function disputeCountsByMilestone(milestoneIds: number[]): Promise<
 /**
  * Where a stage sits right now:
  * review    evidence is up and donors' 72-hour window is open
- * awaiting  the window closed with no open case — a moderator releases it
+ * awaiting  the window closed with no open case, a moderator releases it
  * disputed  the window closed with a case still open
  */
 export type Phase = "pending" | "current" | "review" | "awaiting" | "disputed" | "released" | "refunded";
@@ -269,7 +269,7 @@ export function trackFor(milestones: MilestoneRow[], disputes: Map<number, Dispu
   });
 }
 
-/** "Stage 2 of 4" — the first stage not yet released. */
+/** "Stage 2 of 4", the first stage not yet released. */
 export function stageLabel(milestones: MilestoneRow[]): string {
   if (milestones.length === 0) return "No stages defined";
   const current = milestones.find((m) => m.state !== "released");
