@@ -9,6 +9,7 @@ import { FundingProgress } from "@/components/campaign/funding-progress";
 import { CreatorImageUpload } from "@/components/creator/creator-image-upload";
 import { plural } from "@/lib/format";
 import type { CampaignCard } from "@/lib/view-models";
+import { useState } from "react";
 import styles from "./creator-profile-view.module.css";
 
 type CreatorProfile = {
@@ -18,20 +19,22 @@ type CreatorProfile = {
 };
 
 export function CreatorProfileView({ profile, isOwner }: { profile: CreatorProfile; isOwner: boolean }) {
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const featured = profile.campaigns[0];
   return (
     <div className={styles.page}>
       <Header />
       <main className={styles.main}>
         <section className={styles.identity} aria-label={`${profile.name} creator profile`}>
-          <div className={`${styles.cover} ${profile.coverImageUrl ? styles.coverHasImage : ""}`} style={profile.coverImageUrl ? { backgroundImage: `url('${profile.coverImageUrl}')` } : undefined}>
-            {!profile.coverImageUrl && <><span className={styles.coverMark}>OneRaise</span><span className={styles.coverOrb} aria-hidden="true" /></>}
-            {isOwner && <CreatorImageUpload kind="cover" />}
+          <div className={`${styles.cover} ${(coverPreview || profile.coverImageUrl) ? styles.coverHasImage : ""}`} style={coverPreview || profile.coverImageUrl ? { backgroundImage: `url('${coverPreview ?? profile.coverImageUrl}')` } : undefined}>
+            {!coverPreview && !profile.coverImageUrl && <><span className={styles.coverMark}>OneRaise</span><span className={styles.coverOrb} aria-hidden="true" /></>}
+            {isOwner && <CreatorImageUpload kind="cover" onPreviewChange={setCoverPreview} />}
           </div>
           <div className={styles.identityRow}>
             <div className={styles.avatarArea}>
-              {profile.profileImageUrl ? <Image src={profile.profileImageUrl} alt={`${profile.name} profile`} width={96} height={96} unoptimized className={styles.avatarImage} /> : <div className={styles.avatarFallback} aria-hidden="true">{profile.initials}</div>}
-              {isOwner && <CreatorImageUpload kind="profile" />}
+              {photoPreview || profile.profileImageUrl ? <Image src={photoPreview ?? profile.profileImageUrl!} alt={`${profile.name} profile`} width={96} height={96} unoptimized className={styles.avatarImage} /> : <div className={styles.avatarFallback} aria-hidden="true">{profile.initials}</div>}
+              {isOwner && <CreatorImageUpload kind="profile" onPreviewChange={setPhotoPreview} />}
             </div>
             <div className={styles.identityCopy}>
               <div className={styles.nameRow}>

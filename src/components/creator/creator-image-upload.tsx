@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { saveCreatorProfileImage } from "@/server/actions/creator";
 import styles from "./creator-image-upload.module.css";
 
-export function CreatorImageUpload({ kind }: { kind: "profile" | "cover" }) {
+export function CreatorImageUpload({ kind, onPreviewChange }: { kind: "profile" | "cover"; onPreviewChange?: (url: string | null) => void }) {
   const [noticeId, setNoticeId] = useState(0);
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -15,6 +15,7 @@ export function CreatorImageUpload({ kind }: { kind: "profile" | "cover" }) {
     const result = await saveCreatorProfileImage({}, formData);
     if (result.ok) {
       setPreview(null);
+      onPreviewChange?.(null);
       if (inputRef.current) inputRef.current.value = "";
       setNoticeId((id) => id + 1);
     }
@@ -28,6 +29,7 @@ export function CreatorImageUpload({ kind }: { kind: "profile" | "cover" }) {
 
   function closePreview() {
     setPreview(null);
+    onPreviewChange?.(null);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -45,7 +47,11 @@ export function CreatorImageUpload({ kind }: { kind: "profile" | "cover" }) {
           aria-label={`Choose ${kind} picture`}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
-            if (file) setPreview({ file, url: URL.createObjectURL(file) });
+            if (file) {
+              const url = URL.createObjectURL(file);
+              setPreview({ file, url });
+              onPreviewChange?.(url);
+            }
           }}
         />
         <button type="button" className={isCover ? styles.coverPlus : styles.profilePlus} onClick={() => inputRef.current?.click()} aria-label={`Choose ${kind} picture`} title={`Change ${kind} picture`}>
