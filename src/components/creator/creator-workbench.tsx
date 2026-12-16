@@ -536,6 +536,7 @@ function ReviewCard({ stage, initialNow, compact }: { stage: CurrentStage; initi
 function LaunchCard({ data }: { data: CreatorOverviewData }) {
   const [state, submitDocs] = useActionState(() => submitIdentityDocuments(), {});
   const verified = data.kycStatus === "verified";
+  const readyToPublish = verified && data.payoutReady;
   return (
     <div
       style={{
@@ -550,17 +551,23 @@ function LaunchCard({ data }: { data: CreatorOverviewData }) {
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <StatusBadge status={data.campaign.status} />
-        <span style={{ fontSize: 15, fontWeight: 600 }}>{verified ? "Ready to publish" : "Waiting on identity verification"}</span>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>{readyToPublish ? "Ready to publish" : verified ? "Add a payout account to publish" : "Waiting on identity verification"}</span>
       </div>
       {data.identityNote && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{data.identityNote}</p>}
-      {verified ? (
+      {!data.payoutReady && (
+        <Link href="/creator/settings" className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "fit-content" }}>
+          Add payout account
+        </Link>
+      )}
+      {readyToPublish ? (
         <form action={publishCampaign}>
           <input type="hidden" name="slug" value={data.campaign.slug} />
           <SubmitButton className="ms-btn ms-btn--primary ms-btn--md" pendingLabel="Publishing…">
             Publish campaign
           </SubmitButton>
         </form>
-      ) : data.kycStatus === "pending" ? (
+      ) : verified || data.kycStatus === "pending" ? (
+        !verified &&
         <FormSuccess message="Documents received, a moderator usually decides within two working days." />
       ) : (
         <form action={submitDocs} style={{ display: "flex", flexDirection: "column", gap: 10 }}>

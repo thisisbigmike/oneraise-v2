@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Header } from "@/components/landing/header";
 import { Footer } from "@/components/landing/footer";
 import { Icon } from "@/components/ui/icon";
-import { FormError, SubmitButton } from "@/components/ui/form-status";
-import { createCampaign } from "@/server/actions/creator";
+import { ActionMessage, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
+import { createCampaign, saveCampaignWizardProgress } from "@/server/actions/creator";
 import { Select } from "@/components/ui/select";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import type { CampaignWizardDraft } from "@/lib/view-models";
 import uploadStyles from "./campaign-image-upload.module.css";
 
 type Step = 1 | 2 | 3 | 4;
@@ -105,24 +106,25 @@ async function prepareCampaignImage(file: File): Promise<string> {
   });
 }
 
-export function CreateCampaignPage() {
-  const [step, setStep] = useState<Step>(1);
+export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWizardDraft | null }) {
+  const [step, setStep] = useState<Step>(initialDraft?.step ?? 1);
   const [state, saveAction] = useActionState(createCampaign, {});
+  const [progressState, saveProgress] = useActionState(saveCampaignWizardProgress, {});
   const formId = useId();
 
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [location, setLocation] = useState("");
-  const [summary, setSummary] = useState("");
-  const [imageData, setImageData] = useState("");
-  const [imageFileName, setImageFileName] = useState("");
+  const [title, setTitle] = useState(initialDraft?.title ?? "");
+  const [category, setCategory] = useState(initialDraft?.category ?? "");
+  const [location, setLocation] = useState(initialDraft?.location ?? "");
+  const [summary, setSummary] = useState(initialDraft?.summary ?? "");
+  const [imageData, setImageData] = useState(initialDraft?.imageData ?? "");
+  const [imageFileName, setImageFileName] = useState(initialDraft?.imageFileName ?? "");
   const [imageError, setImageError] = useState("");
 
-  const [goal, setGoal] = useState("");
-  const [currency, setCurrency] = useState(CAMPAIGN_CURRENCIES[0]);
-  const [duration, setDuration] = useState("30");
+  const [goal, setGoal] = useState(initialDraft?.goal ?? "");
+  const [currency, setCurrency] = useState(initialDraft?.currency ?? CAMPAIGN_CURRENCIES[0]);
+  const [duration, setDuration] = useState(initialDraft?.duration ?? "30");
 
-  const [milestones, setMilestones] = useState<MilestoneDraft[]>([]);
+  const [milestones, setMilestones] = useState<MilestoneDraft[]>(initialDraft?.milestones ?? []);
 
   // Stages are optional: a row left completely blank is not a stage, and a
   // campaign with none is held as one stage for the whole goal.
@@ -157,7 +159,20 @@ export function CreateCampaignPage() {
   const canContinueStep2 = goalNum > 0;
   const canContinueStep3 = stages.every(
     (m) => m.label.trim() && Number(m.amount) > 0,
-  );
+  ) && (stages.length === 0 || milestonesTotal === goalNum);
+  const progressPayload = JSON.stringify({
+    step,
+    title,
+    category,
+    location,
+    summary,
+    imageData,
+    imageFileName,
+    goal,
+    currency,
+    duration,
+    milestones,
+  } satisfies CampaignWizardDraft);
 
   if (state.ok) {
     return (
@@ -285,8 +300,9 @@ export function CreateCampaignPage() {
           </div>
 
           <StepDots step={step} />
+          {initialDraft && <FormSuccess message="Your saved campaign progress has been restored." />}
 
-          <form
+          <div
             id={formId}
             style={{
               border: "1px solid hsl(var(--border))",
@@ -298,7 +314,6 @@ export function CreateCampaignPage() {
               flexDirection: "column",
               gap: 16,
             }}
-            onSubmit={(e) => e.preventDefault()}
           >
             {step === 1 && (
               <>
@@ -598,6 +613,11 @@ export function CreateCampaignPage() {
                       : `${currency} ${goalNum.toLocaleString()}`}
                   </span>
                 </div>
+                {stages.length > 0 && milestonesTotal !== goalNum && (
+                  <p role="alert" style={{ margin: 0, color: "hsl(var(--destructive))", fontSize: 12, lineHeight: 1.5 }}>
+                    Stage amounts must total {currency} {goalNum.toLocaleString()} to continue.
+                  </p>
+                )}
               </>
             )}
 
@@ -605,6 +625,7 @@ export function CreateCampaignPage() {
               <div
                 style={{ display: "flex", flexDirection: "column", gap: 16 }}
               >
+                <CampaignArtwork imageUrl={imageData || null} caption="Campaign image preview" style={{ width: "100%", aspectRatio: "16 / 10", borderRadius: "var(--radius-md)" }} />
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 3 }}
                 >
@@ -725,18 +746,16 @@ export function CreateCampaignPage() {
                         color: "hsl(var(--muted-foreground))",
                       }}
                     >
-                      Milestones add up to {currency}{" "}
-                      {milestonesTotal.toLocaleString()}, not your {currency}{" "}
-                      {goalNum.toLocaleString()} goal. You can still publish and
-                      adjust this later.
+                      Milestones must add up to your {currency} {goalNum.toLocaleString()} funding goal before you can continue. They currently total {currency} {milestonesTotal.toLocaleString()}.
                     </span>
                   </div>
                 )}
               </div>
             )}
-          </form>
+          </div>
 
           <FormError message={state.error} />
+          <ActionMessage state={progressState} />
 
           <div
             style={{
@@ -746,17 +765,23 @@ export function CreateCampaignPage() {
               gap: 12,
             }}
           >
-            {step > 1 ? (
-              <button
-                type="button"
-                className="ms-btn ms-btn--ghost ms-btn--lg"
-                onClick={() => setStep((s) => (s - 1) as Step)}
-              >
-                Back
-              </button>
-            ) : (
-              <span />
-            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {step > 1 && (
+                <button
+                  type="button"
+                  className="ms-btn ms-btn--ghost ms-btn--lg"
+                  onClick={() => setStep((s) => (s - 1) as Step)}
+                >
+                  Back
+                </button>
+              )}
+              <form action={saveProgress}>
+                <input type="hidden" name="draft" value={progressPayload} />
+                <SubmitButton className="ms-btn ms-btn--ghost ms-btn--md" pendingLabel="Saving…">
+                  Save progress
+                </SubmitButton>
+              </form>
+            </div>
             {step < 4 ? (
               <button
                 type="button"

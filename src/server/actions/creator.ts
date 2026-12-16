@@ -8,7 +8,7 @@ import { getViewer } from "../auth";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
-import type { ActionState, Viewer } from "@/lib/view-models";
+import type { ActionState, CampaignWizardDraft, Viewer } from "@/lib/view-models";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
@@ -332,8 +332,8 @@ export async function publishCampaign(formData: FormData): Promise<void> {
   const viewer = await creatorViewer();
   const c = await get<{ id: number; creator_id: number }>("SELECT id, creator_id FROM campaigns WHERE slug = ?", text(formData.get("slug")));
   if (!c || c.creator_id !== viewer.creatorId) return;
-  const kyc = (await get<{ kyc_status: string; barred_at: number | null }>("SELECT kyc_status, barred_at FROM creators WHERE id = ?", viewer.creatorId))!;
-  if (kyc.kyc_status !== "verified" || kyc.barred_at) return;
+  const kyc = (await get<{ kyc_status: string; barred_at: number | null; payout_account: string | null }>("SELECT kyc_status, barred_at, payout_account FROM creators WHERE id = ?", viewer.creatorId))!;
+  if (kyc.kyc_status !== "verified" || !kyc.payout_account || kyc.barred_at) return;
   await launchCampaign(c.id);
   refreshCreator();
 }
@@ -355,6 +355,57 @@ async function slugify(title: string): Promise<string> {
 
 export async function createCampaign(prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(() => createCampaignUnguarded(prev, formData));
+}
+
+export async function saveCampaignWizardProgress(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.role === "admin") return { error: "Sign in with a creator account to save this campaign." };
+  const raw = formData.get("draft");
+  if (typeof raw !== "string" || raw.length > 1_500_000) return { error: "This draft is too large to save. Choose a smaller image." };
+
+  let parsed: Partial<CampaignWizardDraft>;
+  try {
+    parsed = JSON.parse(raw) as Partial<CampaignWizardDraft>;
+  } catch {
+    return { error: "This draft could not be read. Try saving again." };
+  }
+  if (![1, 2, 3, 4].includes(parsed.step as number)) return { error: "This draft has an invalid step. Refresh and try again." };
+  const strings = [parsed.title, parsed.category, parsed.location, parsed.summary, parsed.imageData, parsed.imageFileName, parsed.goal, parsed.currency, parsed.duration];
+  if (strings.some((value) => typeof value !== "string")) return { error: "This draft is incomplete. Refresh and try again." };
+  if (parsed.imageData && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(parsed.imageData)) {
+    return { error: "The campaign image could not be saved. Choose it again." };
+  }
+  if (parsed.imageData && (parsed.imageData.length > 1_200_000 || Math.floor((parsed.imageData.length - "data:image/jpeg;base64,".length) * 3 / 4) > 850 * 1024)) {
+    return { error: "This draft image is too large. Choose a smaller image." };
+  }
+  if (!Array.isArray(parsed.milestones) || parsed.milestones.length > 10 || parsed.milestones.some((m) =>
+    !m || typeof m.label !== "string" || typeof m.amount !== "string" || typeof m.note !== "string"
+  )) return { error: "The stage details could not be saved. Refresh and try again." };
+
+  const draft: CampaignWizardDraft = {
+    step: parsed.step as CampaignWizardDraft["step"],
+    title: parsed.title!.slice(0, 120),
+    category: parsed.category!.slice(0, 80),
+    location: parsed.location!.slice(0, 80),
+    summary: parsed.summary!.slice(0, 600),
+    imageData: parsed.imageData!.slice(0, 1_200_000),
+    imageFileName: parsed.imageFileName!.slice(0, 255),
+    goal: parsed.goal!.slice(0, 20),
+    currency: parsed.currency!.slice(0, 8),
+    duration: parsed.duration!.slice(0, 3),
+    milestones: parsed.milestones.map((m) => ({
+      label: m.label.slice(0, 80),
+      amount: m.amount.slice(0, 20),
+      note: m.note.slice(0, 600),
+    })),
+  };
+  await run(
+    "INSERT INTO campaign_drafts (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at",
+    viewer.id,
+    JSON.stringify(draft),
+    Date.now(),
+  );
+  return { ok: true, message: "Progress saved. You can return to this page to continue." };
 }
 
 async function createCampaignUnguarded(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -401,6 +452,9 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   if (!(duration >= 7 && duration <= 90)) problems.push("a funding period of 7–90 days");
   if (milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0))) {
     problems.push("at most 10 stages, each with a name and an amount");
+  }
+  if (milestones.length > 0 && milestones.reduce((sum, milestone) => sum + milestone.amount, 0) !== goal) {
+    problems.push("stage amounts that add up exactly to the funding goal");
   }
   if (problems.length) return { error: `Add ${problems.join(", ")} before saving.` };
   // Stages are optional: without any, the whole goal is held as one stage
@@ -469,6 +523,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     for (const [i, [amount, label]] of tiers.entries()) {
       await run("INSERT INTO tiers (campaign_id, position, amount, label) VALUES (?, ?, ?, ?)", campaignId, i + 1, amount, label);
     }
+    await run("DELETE FROM campaign_drafts WHERE user_id = ?", viewer.id);
     return id;
   });
 

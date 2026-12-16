@@ -36,6 +36,20 @@ export interface ActionState {
   values?: Record<string, string>;
 }
 
+export interface CampaignWizardDraft {
+  step: 1 | 2 | 3 | 4;
+  title: string;
+  category: string;
+  location: string;
+  summary: string;
+  imageData: string;
+  imageFileName: string;
+  goal: string;
+  currency: string;
+  duration: string;
+  milestones: { label: string; amount: string; note: string }[];
+}
+
 /* ------------------------------------------------------------------ */
 /* Public campaign surfaces                                            */
 /* ------------------------------------------------------------------ */
@@ -343,6 +357,7 @@ export interface CreatorOverviewData {
   campaign: CreatorCampaignSummary;
   launched: boolean;
   kycStatus: "none" | "pending" | "verified" | "stale" | "rejected";
+  payoutReady: boolean;
   figures: CreatorFigure[];
   stage: CurrentStage | null;
   ladder: LadderStage[];

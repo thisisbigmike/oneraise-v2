@@ -31,6 +31,7 @@ import {
   usd,
 } from "@/lib/format";
 import type {
+  CampaignWizardDraft,
   CampaignUpdateItem,
   CreatorCampaignSummary,
   CreatorOverviewData,
@@ -46,6 +47,19 @@ import type {
 } from "@/lib/view-models";
 
 export const ACTIVE_CAMPAIGN_COOKIE = "or_campaign";
+
+export async function getCampaignWizardDraft(userId: number): Promise<CampaignWizardDraft | null> {
+  await connection();
+  const row = await get<{ data: string }>("SELECT data FROM campaign_drafts WHERE user_id = ?", userId);
+  if (!row) return null;
+  try {
+    const draft = JSON.parse(row.data) as CampaignWizardDraft;
+    if (![1, 2, 3, 4].includes(draft.step) || !Array.isArray(draft.milestones)) return null;
+    return draft;
+  } catch {
+    return null;
+  }
+}
 
 const STATUS_LABEL: Record<string, string> = {
   live: "Live campaign",
@@ -252,8 +266,10 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
   let identityNote: string | null = null;
   if (!launched) {
     identityNote =
-      c.kyc_status === "verified"
-        ? "This campaign is a draft. It publishes once it is reviewed."
+      c.kyc_status === "verified" && c.payout_account
+        ? "Your identity and payout account are ready."
+        : c.kyc_status === "verified"
+          ? "Add a payout account in settings before you publish this campaign."
         : c.kyc_status === "pending"
           ? "This campaign publishes as soon as a moderator verifies your identity documents."
           : c.kyc_status === "rejected"
@@ -267,6 +283,7 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
     campaign: summary(c, now),
     launched,
     kycStatus: c.kyc_status,
+    payoutReady: Boolean(c.payout_account),
     figures: [
       { label: "Raised", value: usd(c.raised), meta: `${percent(c.raised, c.goal)}% of ${usd(c.goal)}` },
       { label: "Drawn down", value: usd(c.released), meta: `${plural(releasedCount, "milestone")} released` },
