@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { ActionMessage, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { createCampaign, saveCampaignWizardProgress } from "@/server/actions/creator";
 import { Select } from "@/components/ui/select";
+import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
 import type { CampaignWizardDraft } from "@/lib/view-models";
@@ -344,14 +345,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                     />
                   </Field>
                   <Field label="Location" htmlFor="cc-location">
-                    <input
-                      id="cc-location"
-                      type="text"
-                      className="ms-input"
-                      placeholder="City, country"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                    />
+                    <LocationAutocomplete id="cc-location" value={location} onChange={setLocation} />
                   </Field>
                 </div>
                 <Field label="One-line summary" htmlFor="cc-summary">

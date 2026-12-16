@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Card, NotificationsForm, SecurityCard } from "@/components/account/account-forms";
 import { CreatorShell } from "@/components/creator/creator-shell";
 import { CreatorSettingsImageField } from "@/components/creator/creator-image-upload";
+import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
 import { addPayoutAccount, submitIdentityDocuments, updateStudio } from "@/server/actions/creator";
 import { signOut } from "@/server/actions/auth";
 import type { CreatorSettingsData, CreatorShellData } from "@/lib/view-models";
@@ -52,7 +53,7 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
               <label htmlFor="cs-loc" style={{ fontSize: 14, fontWeight: 500 }}>
                 Location
               </label>
-              <input id="cs-loc" name="location" type="text" className="ms-input" defaultValue={data.location} required />
+              <LocationAutocomplete id="cs-loc" name="location" defaultValue={data.location} required />
               <FieldError message={state.fieldErrors?.location} />
             </div>
           </div>
