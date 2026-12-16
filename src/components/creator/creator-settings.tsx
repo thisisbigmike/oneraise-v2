@@ -9,6 +9,7 @@ import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-st
 import { Select } from "@/components/ui/select";
 import { Card, NotificationsForm, SecurityCard } from "@/components/account/account-forms";
 import { CreatorShell } from "@/components/creator/creator-shell";
+import { CreatorSettingsImageField } from "@/components/creator/creator-image-upload";
 import { addPayoutAccount, submitIdentityDocuments, updateStudio } from "@/server/actions/creator";
 import { signOut } from "@/server/actions/auth";
 import type { CreatorSettingsData, CreatorShellData } from "@/lib/view-models";
@@ -17,7 +18,7 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
   const [state, action] = useActionState(updateStudio, {});
   return (
     <Card title="Studio profile">
-      <form action={action}>
+      <form id="creator-studio-settings" action={action}>
         <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {data.profileImageUrl ? <Image src={data.profileImageUrl} alt="Creator profile" width={56} height={56} unoptimized style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }} /> : <Avatar initials={data.initials} size={56} fontSize={17} />}
@@ -28,14 +29,13 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="creator-profile-image" style={{ fontSize: 14, fontWeight: 500 }}>Profile picture</label>
-              <input id="creator-profile-image" name="profileImage" type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" required={!data.profileImageUrl} />
+              <CreatorSettingsImageField key={`profile-${state.ok ? "saved" : "idle"}`} id="creator-profile-image" name="profileImage" label="Profile picture" currentUrl={data.profileImageUrl} required={!data.profileImageUrl} formId="creator-studio-settings" error={state.fieldErrors?.profileImage} />
               <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{data.profileImageUrl ? "JPG, PNG or WebP, up to 2 MB." : "Required to complete your public profile. JPG, PNG or WebP, up to 2 MB."}</span>
               <FieldError message={state.fieldErrors?.profileImage} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="creator-cover-image" style={{ fontSize: 14, fontWeight: 500 }}>Cover picture</label>
-              {data.coverImageUrl && <Image src={data.coverImageUrl} alt="Current creator cover" width={560} height={110} unoptimized style={{ width: "100%", height: 92, objectFit: "cover", borderRadius: 10, border: "1px solid hsl(var(--border))" }} />}
-              <input id="creator-cover-image" name="coverImage" type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" required={!data.coverImageUrl} />
+              <CreatorSettingsImageField key={`cover-${state.ok ? "saved" : "idle"}`} id="creator-cover-image" name="coverImage" label="Cover picture" currentUrl={data.coverImageUrl} required={!data.coverImageUrl} formId="creator-studio-settings" error={state.fieldErrors?.coverImage} />
               <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{data.coverImageUrl ? "A wide photo for the top of your profile, up to 2 MB." : "Required to complete your public profile. JPG, PNG or WebP, up to 2 MB."}</span>
               <FieldError message={state.fieldErrors?.coverImage} />
             </div>
