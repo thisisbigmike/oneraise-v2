@@ -10,7 +10,7 @@ export default async function AdminRefundsPage() {
   const viewer = await requireViewer("/admin/refunds", ["admin"]);
   const data = await getRefunds();
   return (
-    <AdminShell active="refunds" title="Refunds" viewer={viewer}>
+    <AdminShell active="refunds" viewer={viewer}>
       <RefundsQueue data={data} />
     </AdminShell>
   );

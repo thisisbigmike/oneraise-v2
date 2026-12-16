@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import type { AuditActionType, AuditEntry } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 const ACTION_VARIANT: Record<AuditActionType, Parameters<typeof Badge>[0]["variant"]> = {
   Release: "funded",
@@ -29,6 +30,8 @@ const FILTERS: { key: Filter; label: string }[] = [
 ];
 
 const COLUMNS = "130px 120px 130px 1fr 110px 120px";
+// Narrower than this the card scrolls sideways rather than clip columns.
+const TABLE_MIN = 940;
 
 export function AuditLog({ entries }: { entries: AuditEntry[] }) {
   const [filter, setFilter] = useState<Filter>("all");
@@ -45,8 +48,8 @@ export function AuditLog({ entries }: { entries: AuditEntry[] }) {
 
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Platform
@@ -73,7 +76,7 @@ export function AuditLog({ entries }: { entries: AuditEntry[] }) {
             </button>
           ))}
           <div style={{ flex: 1 }} />
-          <div style={{ position: "relative", display: "flex", width: 240 }}>
+          <div className={dash.search}>
             <input
               type="search"
               className="ms-input"
@@ -105,13 +108,14 @@ export function AuditLog({ entries }: { entries: AuditEntry[] }) {
             borderRadius: "var(--radius-lg)",
             background: "hsl(var(--surface))",
             boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
+            overflowX: "auto",
           }}
         >
           <div
             style={{
               display: "grid",
               gridTemplateColumns: COLUMNS,
+              minWidth: TABLE_MIN,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -137,6 +141,7 @@ export function AuditLog({ entries }: { entries: AuditEntry[] }) {
               style={{
                 display: "grid",
                 gridTemplateColumns: COLUMNS,
+                minWidth: TABLE_MIN,
                 gap: 14,
                 padding: "13px 20px",
                 borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",

@@ -14,7 +14,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const chosen = Number(params.user) || (query ? results[0]?.id : undefined);
   const profile = chosen ? await getUserProfile(chosen) : null;
   return (
-    <AdminShell active="users" title="Users" viewer={viewer}>
+    <AdminShell active="users" viewer={viewer}>
       <UserLookup query={query} results={results} profile={profile} viewerId={viewer.id} />
     </AdminShell>
   );

@@ -44,7 +44,6 @@ export default async function AdminDisputeCasePage({ params }: { params: Promise
   return (
     <AdminShell
       active="disputes"
-      title={`Case ${detail.id}`}
       viewer={viewer}
       mobileTopBar={mobileTopBar}
       mobileContent={<DisputeCaseMobile detail={detail} />}

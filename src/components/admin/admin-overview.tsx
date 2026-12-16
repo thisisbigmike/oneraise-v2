@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import type { AdminOverviewData } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 export function AdminOverview({ data }: { data: AdminOverviewData }) {
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 28 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Platform
@@ -21,7 +22,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
           </span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+        <div className={dash.stats4}>
           {data.stats.map((s) => (
             <div
               key={s.label}
@@ -56,7 +57,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
           <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, letterSpacing: "-0.010em", fontWeight: 600, margin: 0 }}>
             Queues
           </h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(168px, 100%), 1fr))", gap: 16 }}>
             {data.queues.map((q) => (
               <Link
                 key={q.key}
@@ -105,13 +106,14 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
               borderRadius: "var(--radius-lg)",
               background: "hsl(var(--surface))",
               boxShadow: "var(--shadow-xs)",
-              overflow: "hidden",
+              overflowX: "auto",
             }}
           >
             <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "140px 150px 1fr 130px",
+                minWidth: 720,
                 gap: 14,
                 padding: "12px 20px",
                 borderBottom: "1px solid hsl(var(--border))",
@@ -130,6 +132,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
                 style={{
                   display: "grid",
                   gridTemplateColumns: "140px 150px 1fr 130px",
+                  minWidth: 720,
                   gap: 14,
                   padding: "13px 20px",
                   borderBottom: i === data.lastActions.length - 1 ? undefined : "1px solid hsl(var(--border))",

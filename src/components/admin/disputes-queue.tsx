@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import type { DisputeRow, DisputeStatus } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 export const STATUS_VARIANT: Record<DisputeStatus, Parameters<typeof Badge>[0]["variant"]> = {
   Breaching: "destructive",
@@ -17,6 +18,8 @@ export const STATUS_VARIANT: Record<DisputeStatus, Parameters<typeof Badge>[0]["
 type Filter = "all" | "breaching" | "assigned-to-me" | "awaiting-creator";
 
 const COLUMNS = "84px 1fr 110px 70px 100px 110px 120px 110px";
+// Narrower than this the card scrolls sideways rather than clip columns.
+const TABLE_MIN = 1020;
 
 export function DisputesQueue({ rows: disputes, heldPending }: { rows: DisputeRow[]; heldPending: string }) {
   const [filter, setFilter] = useState<Filter>("all");
@@ -41,8 +44,8 @@ export function DisputesQueue({ rows: disputes, heldPending }: { rows: DisputeRo
 
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Queue
@@ -69,7 +72,7 @@ export function DisputesQueue({ rows: disputes, heldPending }: { rows: DisputeRo
             </button>
           ))}
           <div style={{ flex: 1 }} />
-          <div style={{ position: "relative", display: "flex", width: 260 }}>
+          <div className={dash.search}>
             <input
               type="search"
               className="ms-input"
@@ -101,13 +104,14 @@ export function DisputesQueue({ rows: disputes, heldPending }: { rows: DisputeRo
             borderRadius: "var(--radius-lg)",
             background: "hsl(var(--surface))",
             boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
+            overflowX: "auto",
           }}
         >
           <div
             style={{
               display: "grid",
               gridTemplateColumns: COLUMNS,
+              minWidth: TABLE_MIN,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -134,6 +138,7 @@ export function DisputesQueue({ rows: disputes, heldPending }: { rows: DisputeRo
               style={{
                 display: "grid",
                 gridTemplateColumns: COLUMNS,
+                minWidth: TABLE_MIN,
                 gap: 14,
                 padding: "14px 20px",
                 borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",

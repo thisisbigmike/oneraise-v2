@@ -10,7 +10,7 @@ export default async function AdminReleasesPage() {
   const viewer = await requireViewer("/admin/releases", ["admin"]);
   const data = await getReleaseQueue();
   return (
-    <AdminShell active="releases" title="Releases" viewer={viewer}>
+    <AdminShell active="releases" viewer={viewer}>
       <ReleasesQueue rows={data.rows} awaitingAmount={data.awaitingAmount} awaitingCount={data.awaitingCount} />
     </AdminShell>
   );
