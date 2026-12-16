@@ -104,7 +104,7 @@ export function CreatorSettingsImageField({
     <>
       {currentUrl && <div className={label.toLowerCase().includes("profile") ? styles.settingsAvatarPreview : styles.settingsCoverPreview}><Image src={selected?.url ?? currentUrl} alt={`Current ${label.toLowerCase()}`} width={560} height={110} unoptimized /></div>}
       <input
-        ref={inputRef} id={id} name={name} type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" required={required}
+        ref={inputRef} id={id} name={name} type="file" accept="image/jpeg,image/png,image/webp" className={styles.settingsFileInput} aria-required={required}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           if (file) {
@@ -113,6 +113,10 @@ export function CreatorSettingsImageField({
           }
         }}
       />
+      <div className={styles.fileControl}>
+        <label htmlFor={id} className={styles.chooseFile}>Choose file</label>
+        <span className={styles.fileNameInline}>{selected?.file.name ?? "No file chosen"}</span>
+      </div>
       {previewOpen && selected && (
         <div className={styles.scrim} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreviewOpen(false); }}>
           <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={`settings-preview-${id}`}>
