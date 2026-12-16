@@ -8,16 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { FormError, SubmitButton } from "@/components/ui/form-status";
 import { createCampaign } from "@/server/actions/creator";
 import { Select } from "@/components/ui/select";
-
-const CATEGORIES = [
-  "Craft & material",
-  "Type & print",
-  "Growing",
-  "Restoration",
-  "Clay & kiln",
-  "Other",
-];
-const CURRENCIES = ["USD", "GBP", "EUR", "NGN"];
+import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -80,23 +71,32 @@ export function CreateCampaignPage() {
   const formId = useId();
 
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [summary, setSummary] = useState("");
 
   const [goal, setGoal] = useState("");
-  const [currency, setCurrency] = useState(CURRENCIES[0]);
+  const [currency, setCurrency] = useState(CAMPAIGN_CURRENCIES[0]);
   const [duration, setDuration] = useState("30");
 
   const [milestones, setMilestones] = useState<MilestoneDraft[]>([
     { label: "", amount: "", note: "" },
   ]);
 
-  const milestonesTotal = useMemo(
-    () => milestones.reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+  // Stages are optional: a row left completely blank is not a stage, and a
+  // campaign with none is held as one stage for the whole goal.
+  const stages = useMemo(
+    () => milestones.filter((m) => m.label.trim() || m.amount.trim() || m.note.trim()),
     [milestones],
   );
+  const milestonesTotal = useMemo(
+    () => stages.reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+    [stages],
+  );
   const goalNum = Number(goal) || 0;
+  const reviewStages = stages.length
+    ? stages
+    : [{ label: WHOLE_PROJECT_STAGE, amount: String(goalNum), note: "" }];
 
   const updateMilestone = (i: number, patch: Partial<MilestoneDraft>) =>
     setMilestones((ms) =>
@@ -105,16 +105,15 @@ export function CreateCampaignPage() {
   const addMilestone = () =>
     setMilestones((ms) => [...ms, { label: "", amount: "", note: "" }]);
   const removeMilestone = (i: number) =>
-    setMilestones((ms) =>
-      ms.length > 1 ? ms.filter((_, idx) => idx !== i) : ms,
-    );
+    setMilestones((ms) => ms.filter((_, idx) => idx !== i));
 
   const canContinueStep1 =
     title.trim().length > 0 &&
+    category !== "" &&
     location.trim().length > 0 &&
     summary.trim().length > 0;
   const canContinueStep2 = goalNum > 0;
-  const canContinueStep3 = milestones.every(
+  const canContinueStep3 = stages.every(
     (m) => m.label.trim() && Number(m.amount) > 0,
   );
 
@@ -279,7 +278,13 @@ export function CreateCampaignPage() {
                   }}
                 >
                   <Field label="Category" htmlFor="cc-category">
-                    <Select id="cc-category" options={CATEGORIES} value={category} onChange={setCategory} />
+                    <Select
+                      id="cc-category"
+                      options={CAMPAIGN_CATEGORIES}
+                      value={category}
+                      onChange={setCategory}
+                      placeholder="Choose a category"
+                    />
                   </Field>
                   <Field label="Location" htmlFor="cc-location">
                     <input
@@ -330,7 +335,7 @@ export function CreateCampaignPage() {
                     />
                   </Field>
                   <Field label="Currency" htmlFor="cc-currency">
-                    <Select id="cc-currency" options={CURRENCIES} value={currency} onChange={setCurrency} />
+                    <Select id="cc-currency" options={CAMPAIGN_CURRENCIES} value={currency} onChange={setCurrency} />
                   </Field>
                 </div>
                 <Field
@@ -385,6 +390,19 @@ export function CreateCampaignPage() {
 
             {step === 3 && (
               <>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13,
+                    lineHeight: 1.6,
+                    color: "hsl(var(--muted-foreground))",
+                  }}
+                >
+                  Stages are optional. Split the work up and each stage
+                  releases on its own, or leave this blank and your whole goal
+                  is held as one stage, released once you show the project is
+                  done.
+                </p>
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 14 }}
                 >
@@ -413,15 +431,13 @@ export function CreateCampaignPage() {
                         >
                           Stage {String(i + 1).padStart(2, "0")}
                         </span>
-                        {milestones.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeMilestone(i)}
-                            className="ms-btn ms-btn--ghost ms-btn--sm"
-                          >
-                            Remove
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeMilestone(i)}
+                          className="ms-btn ms-btn--ghost ms-btn--sm"
+                        >
+                          Remove
+                        </button>
                       </div>
                       <div
                         style={{
@@ -473,7 +489,7 @@ export function CreateCampaignPage() {
                   className="ms-btn ms-btn--secondary ms-btn--md"
                   style={{ width: "100%" }}
                 >
-                  Add another stage
+                  {milestones.length ? "Add another stage" : "Add a stage"}
                 </button>
                 <div
                   style={{
@@ -484,19 +500,22 @@ export function CreateCampaignPage() {
                     padding: "12px 14px",
                     borderRadius: "var(--radius-md)",
                     background:
-                      milestonesTotal === goalNum
+                      stages.length === 0 || milestonesTotal === goalNum
                         ? "hsl(var(--secondary))"
                         : "hsl(var(--canvas))",
                     border: "1px solid hsl(var(--border))",
                   }}
                 >
-                  <span style={{ fontSize: 13 }}>Milestones total</span>
+                  <span style={{ fontSize: 13 }}>
+                    {stages.length ? "Milestones total" : "One stage for the whole goal"}
+                  </span>
                   <span
                     className="numeric"
                     style={{ fontSize: 14, fontWeight: 600 }}
                   >
-                    {currency} {milestonesTotal.toLocaleString()} of {currency}{" "}
-                    {goalNum.toLocaleString()}
+                    {stages.length
+                      ? `${currency} ${milestonesTotal.toLocaleString()} of ${currency} ${goalNum.toLocaleString()}`
+                      : `${currency} ${goalNum.toLocaleString()}`}
                   </span>
                 </div>
               </>
@@ -570,10 +589,10 @@ export function CreateCampaignPage() {
                     className="eyebrow"
                     style={{ color: "hsl(var(--muted-foreground))" }}
                   >
-                    {milestones.length} milestone
-                    {milestones.length === 1 ? "" : "s"}
+                    {reviewStages.length} milestone
+                    {reviewStages.length === 1 ? "" : "s"}
                   </span>
-                  {milestones.map((m, i) => (
+                  {reviewStages.map((m, i) => (
                     <div
                       key={i}
                       style={{
@@ -596,7 +615,7 @@ export function CreateCampaignPage() {
                     </div>
                   ))}
                 </div>
-                {milestonesTotal !== goalNum && (
+                {stages.length > 0 && milestonesTotal !== goalNum && (
                   <div
                     style={{
                       display: "flex",
@@ -680,7 +699,7 @@ export function CreateCampaignPage() {
                 <input type="hidden" name="goal" value={goal} />
                 <input type="hidden" name="currency" value={currency} />
                 <input type="hidden" name="duration" value={duration} />
-                <input type="hidden" name="milestones" value={JSON.stringify(milestones)} />
+                <input type="hidden" name="milestones" value={JSON.stringify(stages)} />
                 <SubmitButton className="ms-btn ms-btn--primary ms-btn--lg" pendingLabel="Saving…">
                   Save as draft
                 </SubmitButton>

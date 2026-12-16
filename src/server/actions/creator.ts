@@ -9,6 +9,7 @@ import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type Milesto
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
 import type { ActionState, Viewer } from "@/lib/view-models";
+import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -287,9 +288,6 @@ export async function publishCampaign(formData: FormData): Promise<void> {
   refreshCreator();
 }
 
-const CATEGORIES = ["Craft & material", "Type & print", "Growing", "Restoration", "Clay & kiln", "Other"];
-const CURRENCIES = ["USD", "GBP", "EUR", "NGN"];
-
 async function slugify(title: string): Promise<string> {
   const base = title
     .toLowerCase()
@@ -323,27 +321,35 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   const duration = Math.round(Number(formData.get("duration")));
   let milestones: { label: string; amount: number; note: string }[] = [];
   try {
-    milestones = (JSON.parse(text(formData.get("milestones"))) as { label: string; amount: string | number; note: string }[]).map((m) => ({
-      label: String(m.label ?? "").trim().slice(0, 80),
-      amount: Math.round(Number(m.amount)),
-      note: String(m.note ?? "").trim().slice(0, 600),
-    }));
+    milestones = (JSON.parse(text(formData.get("milestones"))) as { label: string; amount: string | number; note: string }[])
+      .map((m) => ({
+        label: String(m.label ?? "").trim().slice(0, 80),
+        amount: Math.round(Number(m.amount)),
+        note: String(m.note ?? "").trim().slice(0, 600),
+      }))
+      // A row left completely blank is not a stage.
+      .filter((m) => m.label || m.amount || m.note);
   } catch {
     return { error: "The milestones couldn't be read. Try again." };
   }
 
   const problems: string[] = [];
   if (title.length < 6 || title.length > 120) problems.push("a title of 6–120 characters");
-  if (!CATEGORIES.includes(category)) problems.push("a category");
+  if (!CAMPAIGN_CATEGORIES.includes(category)) problems.push("a category");
   if (location.length < 2) problems.push("a location");
   if (summary.length < 20) problems.push("a summary of at least a sentence");
   if (!(goal > 0 && goal <= 10_000_000)) problems.push("a funding goal");
-  if (!CURRENCIES.includes(currency)) problems.push("a currency");
+  if (!CAMPAIGN_CURRENCIES.includes(currency)) problems.push("a currency");
   if (!(duration >= 7 && duration <= 90)) problems.push("a funding period of 7–90 days");
-  if (milestones.length === 0 || milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0))) {
-    problems.push("between 1 and 10 stages, each with a name and an amount");
+  if (milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0))) {
+    problems.push("at most 10 stages, each with a name and an amount");
   }
   if (problems.length) return { error: `Add ${problems.join(", ")} before saving.` };
+  // Stages are optional: without any, the whole goal is held as one stage
+  // and released once the creator shows the project is done.
+  if (milestones.length === 0) {
+    milestones = [{ label: WHOLE_PROJECT_STAGE, amount: goal, note: "The finished project, shown with photographs and receipts." }];
+  }
 
   const now = Date.now();
   const slug = await slugify(title);

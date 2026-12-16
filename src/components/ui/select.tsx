@@ -38,6 +38,7 @@ export function Select({
   options,
   value,
   defaultValue,
+  placeholder,
   onChange,
   style,
   "aria-describedby": describedBy,
@@ -48,15 +49,18 @@ export function Select({
   options: readonly string[];
   /** Controlled value; pair with `onChange`. */
   value?: string;
-  /** Starting value when uncontrolled. Defaults to the first option. */
+  /** Starting value when uncontrolled. Defaults to the first option, or to none when there is a placeholder. */
   defaultValue?: string;
+  /** Shown, muted, until something is picked; the submitted value is "" until then. */
+  placeholder?: string;
   onChange?: (value: string) => void;
   style?: CSSProperties;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
 }) {
   const listId = useId();
-  const [inner, setInner] = useState(defaultValue ?? options[0] ?? "");
+  const initial = defaultValue ?? (placeholder !== undefined ? "" : (options[0] ?? ""));
+  const [inner, setInner] = useState(initial);
   const current = value ?? inner;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -127,10 +131,10 @@ export function Select({
   useEffect(() => {
     const form = hiddenRef.current?.form;
     if (!form || value !== undefined) return;
-    const onReset = () => setInner(defaultValue ?? options[0] ?? "");
+    const onReset = () => setInner(initial);
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
-  }, [value, defaultValue, options]);
+  }, [value, initial]);
 
   /** Next option starting with what has been typed in the last half second. */
   const match = (key: string, from: number) => {
@@ -229,7 +233,7 @@ export function Select({
         // Space activates a button on keyup; the keydown above already handled it.
         onKeyUp={(e) => e.key === " " && e.preventDefault()}
       >
-        <span className={styles.value}>{current}</span>
+        <span className={`${styles.value} ${current ? "" : styles.placeholder}`}>{current || placeholder}</span>
         <span className={styles.chevron} aria-hidden="true">
           <Icon name="chevron-down" size={16} style={{ width: 16, height: 16 }} />
         </span>

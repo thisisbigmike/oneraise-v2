@@ -26,6 +26,10 @@
   white-space: nowrap;
 }
 
+.placeholder {
+  color: hsl(var(--muted-foreground));
+}
+
 .chevron {
   display: flex;
   flex-shrink: 0;
