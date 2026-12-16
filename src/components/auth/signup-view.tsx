@@ -281,22 +281,42 @@ export function SignUpView({
           <form action={action} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <input type="hidden" name="role" value={role} />
             {next && <input type="hidden" name="next" value={next} />}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label htmlFor="su-name" style={{ fontSize: 14, fontWeight: 500 }}>
-                Full name
-              </label>
-              <input
-                id="su-name"
-                name="name"
-                type="text"
-                required
-                autoComplete="name"
-                className="ms-input"
-                style={{ height: "var(--control-h-lg)" }}
-                defaultValue={state.values?.name}
-                aria-invalid={errors.name ? true : undefined}
-              />
-              <FieldError message={errors.name} />
+            {/* Side by side while each still gets 160px, stacked on a narrow phone. */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 16 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label htmlFor="su-first-name" style={{ fontSize: 14, fontWeight: 500 }}>
+                  First name
+                </label>
+                <input
+                  id="su-first-name"
+                  name="firstName"
+                  type="text"
+                  required
+                  autoComplete="given-name"
+                  className="ms-input"
+                  style={{ height: "var(--control-h-lg)" }}
+                  defaultValue={state.values?.firstName}
+                  aria-invalid={errors.firstName ? true : undefined}
+                />
+                <FieldError message={errors.firstName} />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label htmlFor="su-last-name" style={{ fontSize: 14, fontWeight: 500 }}>
+                  Last name
+                </label>
+                <input
+                  id="su-last-name"
+                  name="lastName"
+                  type="text"
+                  required
+                  autoComplete="family-name"
+                  className="ms-input"
+                  style={{ height: "var(--control-h-lg)" }}
+                  defaultValue={state.values?.lastName}
+                  aria-invalid={errors.lastName ? true : undefined}
+                />
+                <FieldError message={errors.lastName} />
+              </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="su-email" style={{ fontSize: 14, fontWeight: 500 }}>

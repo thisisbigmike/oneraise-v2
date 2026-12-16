@@ -57,7 +57,10 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 }
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const name = text(formData.get("name"));
+  const firstName = text(formData.get("firstName"));
+  const lastName = text(formData.get("lastName"));
+  // Stored as one name, as everywhere else reads it (initials, display name).
+  const name = `${firstName} ${lastName}`;
   const email = text(formData.get("email")).toLowerCase();
   const country = text(formData.get("country"));
   const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
@@ -65,7 +68,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const next = safeNext(formData.get("next"));
 
   const fieldErrors: Record<string, string> = {};
-  if (name.length < 2) fieldErrors.name = "Enter your full name.";
+  if (!firstName) fieldErrors.firstName = "Enter your first name.";
+  if (!lastName) fieldErrors.lastName = "Enter your last name.";
   if (!EMAIL.test(email)) fieldErrors.email = "Enter a valid email address.";
   if (!COUNTRIES.includes(country)) fieldErrors.country = "Choose your country of residence.";
   const problem = passwordProblem(password);
@@ -74,7 +78,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   if (!fieldErrors.email && await get("SELECT 1 FROM users WHERE email = ?", email)) {
     fieldErrors.email = "An account already uses that email. Sign in instead.";
   }
-  if (Object.keys(fieldErrors).length) return { fieldErrors, values: { name, email, country } };
+  if (Object.keys(fieldErrors).length) return { fieldErrors, values: { firstName, lastName, email, country } };
 
   const now = Date.now();
   const userId = await tx(async () => {
