@@ -85,6 +85,8 @@ CREATE TABLE IF NOT EXISTS creators (
   location TEXT NOT NULL,
   country TEXT NOT NULL,
   bio TEXT NOT NULL DEFAULT '',
+  profile_image_data TEXT,
+  cover_image_data TEXT,
   structure TEXT NOT NULL DEFAULT 'Sole trader',
   kyc_status TEXT NOT NULL DEFAULT 'none'
     CHECK (kyc_status IN ('none', 'pending', 'verified', 'stale', 'rejected')),
@@ -429,6 +431,8 @@ async function prepare(): Promise<void> {
     const seeded = await once("SELECT 1 FROM meta WHERE key = 'seeded_at'");
     if (seeded.rowCount) {
       await once("ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_details TEXT");
+      await once("ALTER TABLE creators ADD COLUMN IF NOT EXISTS profile_image_data TEXT");
+      await once("ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_data TEXT");
       await once("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
       await once("CREATE TABLE IF NOT EXISTS campaign_drafts (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, updated_at BIGINT NOT NULL)");
       return;
@@ -444,6 +448,8 @@ async function prepare(): Promise<void> {
     await client.query("SELECT pg_advisory_xact_lock(7240113)");
     await client.query(SCHEMA);
     await client.query("ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_details TEXT");
+    await client.query("ALTER TABLE creators ADD COLUMN IF NOT EXISTS profile_image_data TEXT");
+    await client.query("ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_data TEXT");
     await client.query("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
     await client.query("CREATE TABLE IF NOT EXISTS campaign_drafts (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, updated_at BIGINT NOT NULL)");
     const seeded = await client.query("SELECT 1 FROM meta WHERE key = 'seeded_at'");

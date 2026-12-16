@@ -388,11 +388,13 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
     initials: string;
     location: string;
     bio: string;
+    profile_image_data: string | null;
+    cover_image_data: string | null;
     kyc_status: CreatorSettingsData["kycStatus"];
     kyc_verified_at: number | null;
     payout_account: string | null;
     payout_currency: string;
-  }>("SELECT name, initials, location, bio, kyc_status, kyc_verified_at, payout_account, payout_currency FROM creators WHERE id = ?", viewer.creatorId))!;
+  }>("SELECT name, initials, location, bio, profile_image_data, cover_image_data, kyc_status, kyc_verified_at, payout_account, payout_currency FROM creators WHERE id = ?", viewer.creatorId))!;
   const u = (await get<{ password_changed_at: number; two_factor: number; notify_prefs: string }>(
     "SELECT password_changed_at, two_factor, notify_prefs FROM users WHERE id = ?",
     viewer.id,
@@ -422,6 +424,8 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
     initials: cr.initials || initialsOf(cr.name),
     location: cr.location,
     bio: cr.bio,
+    profileImageUrl: cr.profile_image_data ? `/creator-image/${viewer.creatorId}/profile` : null,
+    coverImageUrl: cr.cover_image_data ? `/creator-image/${viewer.creatorId}/cover` : null,
     kycStatus: cr.kyc_status,
     kycLabel: KYC_LABEL[cr.kyc_status],
     documentsMeta:

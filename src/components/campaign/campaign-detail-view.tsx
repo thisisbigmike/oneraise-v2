@@ -901,7 +901,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           >
             <Avatar initials={detail.creator.initials} size={44} fontSize={14} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{detail.creator.name}</span>
+              <Link href={`/creators/${detail.creator.id}`} style={{ fontSize: 15, fontWeight: 600, color: "inherit", textDecoration: "none" }}>{detail.creator.name}</Link>
               <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
                 {detail.creator.location} · {detail.creator.meta}
               </span>
@@ -1212,7 +1212,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           >
             <Avatar initials={detail.creator.initials} size={40} fontSize={13} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
-              <span style={{ fontSize: 14, fontWeight: 600 }}>{detail.creator.name}</span>
+              <Link href={`/creators/${detail.creator.id}`} style={{ fontSize: 14, fontWeight: 600, color: "inherit", textDecoration: "none" }}>{detail.creator.name}</Link>
               <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
                 {detail.creator.location} · {detail.creator.meta.split(" · ")[0]}
               </span>

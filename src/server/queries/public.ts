@@ -142,6 +142,47 @@ export async function getDiscoverCampaigns(): Promise<CampaignCard[]> {
   return await cardsFor(rows, now);
 }
 
+export async function getCreatorProfile(id: number): Promise<{
+  id: number;
+  name: string;
+  initials: string;
+  location: string;
+  bio: string;
+  profileImageUrl: string | null;
+  coverImageUrl: string | null;
+  verified: boolean;
+  campaigns: CampaignCard[];
+  raised: string;
+} | null> {
+  await connection();
+  const creator = await get<{
+    id: number;
+    name: string;
+    initials: string;
+    location: string;
+    bio: string;
+    profile_image_data: string | null;
+    cover_image_data: string | null;
+    kyc_status: string;
+  }>("SELECT id, name, initials, location, bio, profile_image_data, cover_image_data, kyc_status FROM creators WHERE id = ?", id);
+  if (!creator) return null;
+
+  const rows = (await campaignsWhere("c.creator_id = ? AND c.status NOT IN ('draft', 'taken_down')", id))
+    .sort((a, b) => b.created_at - a.created_at);
+  return {
+    id: creator.id,
+    name: creator.name,
+    initials: creator.initials,
+    location: creator.location,
+    bio: creator.bio,
+    profileImageUrl: creator.profile_image_data ? `/creator-image/${id}/profile` : null,
+    coverImageUrl: creator.cover_image_data ? `/creator-image/${id}/cover` : null,
+    verified: creator.kyc_status === "verified",
+    campaigns: await cardsFor(rows, Date.now()),
+    raised: usd(rows.reduce((sum, campaign) => sum + campaign.raised, 0)),
+  };
+}
+
 export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string } | null> {
   await connection();
   const row = await get<{ title: string; summary: string }>("SELECT title, summary FROM campaigns WHERE slug = ?", slug);

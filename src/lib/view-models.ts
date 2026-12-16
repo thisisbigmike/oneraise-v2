@@ -399,6 +399,8 @@ export interface CreatorSettingsData {
   initials: string;
   location: string;
   bio: string;
+  profileImageUrl: string | null;
+  coverImageUrl: string | null;
   kycStatus: "none" | "pending" | "verified" | "stale" | "rejected";
   kycLabel: string;
   documentsMeta: string;
