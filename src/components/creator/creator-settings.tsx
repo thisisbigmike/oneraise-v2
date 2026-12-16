@@ -17,6 +17,7 @@ import type { CreatorSettingsData, CreatorShellData } from "@/lib/view-models";
 
 function StudioCard({ data }: { data: CreatorSettingsData }) {
   const [state, action] = useActionState(updateStudio, {});
+  const [locationPreview, setLocationPreview] = useState(data.location);
   return (
     <Card title="Studio profile">
       <form id="creator-studio-settings" action={action}>
@@ -53,7 +54,8 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
               <label htmlFor="cs-loc" style={{ fontSize: 14, fontWeight: 500 }}>
                 Location
               </label>
-              <LocationAutocomplete id="cs-loc" name="location" defaultValue={data.location} required />
+              <LocationAutocomplete id="cs-loc" name="location" value={locationPreview} onChange={setLocationPreview} required />
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Profile preview: {locationPreview || "Add your city and country"}</span>
               <FieldError message={state.fieldErrors?.location} />
             </div>
           </div>

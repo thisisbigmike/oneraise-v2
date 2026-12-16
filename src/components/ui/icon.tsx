@@ -21,6 +21,7 @@ const GLYPHS: Record<string, string[]> = {
   "arrow-up": ["m5 12 7-7 7 7", "M12 19V5"],
   "arrow-up-right": ["M7 7h10v10", "M7 17 17 7"],
   plus: ["M5 12h14", "M12 5v14"],
+  pencil: ["M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"],
   minus: ["M5 12h14"],
   search: ["m21 21-4.34-4.34"],
   sprout: [

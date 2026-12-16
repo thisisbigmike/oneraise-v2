@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { CreatorImageUpload } from "@/components/creator/creator-image-upload";
+import { CreatorLocationEditor } from "@/components/creator/creator-location-editor";
 import { plural } from "@/lib/format";
 import type { CampaignCard } from "@/lib/view-models";
 import { useState } from "react";
@@ -41,7 +42,7 @@ export function CreatorProfileView({ profile, isOwner }: { profile: CreatorProfi
                 <h1 className={`font-display ${styles.name}`}>{profile.name}</h1>
                 {profile.verified && <span className={`ms-badge ms-badge--outline ${styles.verified}`}><Icon name="shield-check" size={13} style={{ width: 13, height: 13 }} /> Verified</span>}
               </div>
-              <div className={styles.location}><Icon name="map-pin" size={15} style={{ width: 15, height: 15 }} /> {profile.location}</div>
+              {isOwner ? <CreatorLocationEditor location={profile.location} /> : <div className={styles.location}><Icon name="map-pin" size={15} style={{ width: 15, height: 15 }} /> {profile.location}</div>}
             </div>
             {featured && <Link href={`/campaigns/${featured.slug}`} className={`ms-btn ms-btn--primary ms-btn--md ${styles.supportButton}`}>Support this project</Link>}
           </div>

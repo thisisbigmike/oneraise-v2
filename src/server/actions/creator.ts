@@ -269,6 +269,20 @@ export async function saveCreatorProfileImage(_prev: ActionState, formData: Form
   });
 }
 
+export async function saveCreatorLocation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const viewer = await creatorViewer();
+    const location = text(formData.get("location"));
+    if (location.length < 2 || location.length > 80) {
+      return { fieldErrors: { location: "Enter a location between 2 and 80 characters." } };
+    }
+    await run("UPDATE creators SET location = ? WHERE id = ?", location, viewer.creatorId);
+    revalidatePath(`/creators/${viewer.creatorId}`);
+    revalidatePath("/creator/settings");
+    return { ok: true, message: "Profile location updated." };
+  });
+}
+
 export async function addPayoutAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
