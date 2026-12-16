@@ -10,6 +10,7 @@ import { createCampaign } from "@/server/actions/creator";
 import { Select } from "@/components/ui/select";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import uploadStyles from "./campaign-image-upload.module.css";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -114,6 +115,7 @@ export function CreateCampaignPage() {
   const [location, setLocation] = useState("");
   const [summary, setSummary] = useState("");
   const [imageData, setImageData] = useState("");
+  const [imageFileName, setImageFileName] = useState("");
   const [imageError, setImageError] = useState("");
 
   const [goal, setGoal] = useState("");
@@ -351,19 +353,25 @@ export function CreateCampaignPage() {
                     onChange={(e) => setSummary(e.target.value)}
                   />
                 </Field>
-                <Field label="Campaign image (required)" htmlFor="cc-image">
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="cc-image" style={{ fontSize: 13, fontWeight: 500 }}>Campaign image (required)</label>
+                  <div className={uploadStyles.picker}>
                   <input
                     id="cc-image"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    className="ms-input"
+                    className={uploadStyles.input}
                     onChange={async (event) => {
+                      const input = event.currentTarget;
                       const file = event.currentTarget.files?.[0];
+                      input.value = "";
                       setImageError("");
                       if (!file) {
                         setImageData("");
+                        setImageFileName("");
                         return;
                       }
+                      setImageFileName(file.name);
                       try {
                         setImageData(await prepareCampaignImage(file));
                       } catch (error) {
@@ -372,12 +380,17 @@ export function CreateCampaignPage() {
                       }
                     }}
                   />
+                  <label htmlFor="cc-image" className={`ms-btn ms-btn--secondary ms-btn--md ${uploadStyles.button}`}>
+                    {imageFileName ? "Change image" : "Choose image"}
+                  </label>
+                  <span className={uploadStyles.filename}>{imageFileName || "No image chosen"}</span>
+                  </div>
                   <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
                     Add a JPG, PNG, or WebP image. It will be resized before saving.
                   </span>
                   {imageError && <span role="alert" style={{ fontSize: 12, color: "hsl(var(--destructive))" }}>{imageError}</span>}
                   {imageData && <CampaignArtwork imageUrl={imageData} caption="Campaign image preview" style={{ width: "100%", aspectRatio: "16 / 10", borderRadius: "var(--radius-md)" }} />}
-                </Field>
+                </div>
               </>
             )}
 
