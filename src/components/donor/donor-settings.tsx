@@ -7,10 +7,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { ActionMessage, FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
 import { Card, NotificationsForm, SecurityCard } from "@/components/account/account-forms";
 import { DonorShell, type ShellAccount } from "@/components/donor/donor-shell";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES, COUNTRY_NAMES } from "@/lib/countries";
 import { closeAccount, updateDonorProfile } from "@/server/actions/donor";
 import { signOut } from "@/server/actions/auth";
 import type { DonorSettingsData } from "@/lib/view-models";
+import { Select } from "@/components/ui/select";
 
 function ProfileCard({ data }: { data: DonorSettingsData }) {
   const [state, action] = useActionState(updateDonorProfile, {});
@@ -56,33 +57,7 @@ function ProfileCard({ data }: { data: DonorSettingsData }) {
               <label htmlFor="st-country" style={{ fontSize: 14, fontWeight: 500 }}>
                 Country of residence
               </label>
-              <div style={{ position: "relative", display: "flex" }}>
-                <select
-                  id="st-country"
-                  name="country"
-                  className="ms-input"
-                  style={{ appearance: "none", paddingRight: 40, cursor: "pointer" }}
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                >
-                  {COUNTRIES.map((c) => (
-                    <option key={c.name}>{c.name}</option>
-                  ))}
-                </select>
-                <span
-                  style={{
-                    position: "absolute",
-                    right: 14,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    pointerEvents: "none",
-                    color: "hsl(var(--muted-foreground))",
-                    display: "flex",
-                  }}
-                >
-                  <Icon name="chevron-down" size={16} style={{ width: 16, height: 16 }} />
-                </span>
-              </div>
+              <Select id="st-country" name="country" options={COUNTRY_NAMES} value={country} onChange={setCountry} />
               <FieldError message={state.fieldErrors?.country} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
