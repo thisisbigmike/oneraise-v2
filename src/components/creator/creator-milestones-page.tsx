@@ -59,8 +59,9 @@ function Body({ shortTitle, ladder, compact }: { shortTitle: string; ladder: Lad
             <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", flexShrink: 0, width: 24 }}>
               {stage.number}
             </span>
-            <span style={{ fontSize: 15, fontWeight: 600, flex: compact ? "1 0 100%" : 1, minWidth: 0 }}>{stage.label}</span>
-            <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", flexShrink: 0 }}>
+            <span style={{ fontSize: 15, fontWeight: 600, flex: 1, minWidth: 0 }}>{stage.label}</span>
+            {/* On a phone the meta line ("Released 10 Nov · paid to …") takes a row of its own and wraps, rather than pushing the row past the card. */}
+            <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", flex: compact ? "1 0 100%" : "0 0 auto" }}>
               {stage.meta}
             </span>
             <span className="numeric" style={{ fontSize: 14, fontWeight: 600, flexShrink: 0, marginLeft: compact ? undefined : "auto" }}>

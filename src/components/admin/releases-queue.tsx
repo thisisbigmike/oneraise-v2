@@ -7,8 +7,11 @@ import { SubmitButton } from "@/components/ui/form-status";
 import { holdRelease, releaseAllClear, releaseFromQueue } from "@/server/actions/admin";
 import { usd } from "@/lib/format";
 import type { ReleaseRow } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 const COLUMNS = "1fr 160px 110px 120px 90px 230px";
+// Narrower than this the card scrolls sideways rather than clip columns.
+const TABLE_MIN = 1000;
 
 function MilestoneForm({ action, milestoneId, children, className, pending }: {
   action: (formData: FormData) => Promise<void>;
@@ -41,8 +44,8 @@ export function ReleasesQueue({
 
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Queue
@@ -60,6 +63,7 @@ export function ReleasesQueue({
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
               alignItems: "center",
               gap: 16,
               padding: "16px 20px",
@@ -83,7 +87,7 @@ export function ReleasesQueue({
             >
               <Icon name="check" size={16} style={{ width: 16, height: 16 }} />
             </span>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 240px", minWidth: 0 }}>
               <span style={{ fontSize: 15, fontWeight: 600 }}>
                 {clear.length} {clear.length === 1 ? "milestone" : "milestones"} passed {clear.length === 1 ? "its" : "their"} window with no
                 disputes
@@ -106,13 +110,14 @@ export function ReleasesQueue({
             borderRadius: "var(--radius-lg)",
             background: "hsl(var(--surface))",
             boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
+            overflowX: "auto",
           }}
         >
           <div
             style={{
               display: "grid",
               gridTemplateColumns: COLUMNS,
+              minWidth: TABLE_MIN,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -138,6 +143,7 @@ export function ReleasesQueue({
               style={{
                 display: "grid",
                 gridTemplateColumns: COLUMNS,
+                minWidth: TABLE_MIN,
                 gap: 14,
                 padding: "14px 20px",
                 borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",

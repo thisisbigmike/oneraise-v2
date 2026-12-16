@@ -131,7 +131,7 @@ function Body({ pledges, compact }: { pledges: DonorPledge[]; compact?: boolean 
                 textDecoration: "none",
               }}
             >
-              <div style={{ display: "flex", flexDirection: "column", gap: 3, width: 300, flexShrink: 0 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: "0 1 300px", minWidth: 200 }}>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{p.campaign}</span>
                 <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
                   {p.pledgedLabel}

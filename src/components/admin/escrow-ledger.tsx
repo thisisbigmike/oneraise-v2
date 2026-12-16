@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { EscrowLedgerData } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 const STATE_COLOR: Record<string, string> = {
   accent: "hsl(var(--accent))",
@@ -28,7 +29,7 @@ function Panel({ title, action, children }: { title: string; action?: React.Reac
         </h3>
         {action}
       </div>
-      {children}
+      <div style={{ overflowX: "auto" }}>{children}</div>
     </div>
   );
 }
@@ -36,8 +37,8 @@ function Panel({ title, action, children }: { title: string; action?: React.Reac
 export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 28 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Platform
@@ -54,8 +55,9 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "flex-end",
-            gap: 40,
+            gap: "20px 40px",
             padding: 24,
             border: "1px solid hsl(var(--border))",
             borderRadius: "var(--radius-lg)",
@@ -89,7 +91,7 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
           </Badge>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: 24, alignItems: "start" }}>
           <Panel title="Held by campaign state">
             <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
               {data.byState.map((s) => (
@@ -113,6 +115,7 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
               style={{
                 display: "grid",
                 gridTemplateColumns: "90px 1fr 130px 110px",
+                minWidth: 560,
                 gap: 14,
                 padding: "12px 20px",
                 borderBottom: "1px solid hsl(var(--border))",
@@ -131,6 +134,7 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
                 style={{
                   display: "grid",
                   gridTemplateColumns: "90px 1fr 130px 110px",
+                  minWidth: 560,
                   gap: 14,
                   padding: "13px 20px",
                   borderBottom: "1px solid hsl(var(--border))",
@@ -155,6 +159,7 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
               style={{
                 display: "grid",
                 gridTemplateColumns: "90px 1fr 130px 110px",
+                minWidth: 560,
                 gap: 14,
                 padding: "13px 20px",
                 alignItems: "center",
@@ -187,6 +192,7 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 170px 130px 120px 130px",
+              minWidth: 840,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -205,6 +211,7 @@ export function EscrowLedger({ data }: { data: EscrowLedgerData }) {
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 170px 130px 120px 130px",
+                minWidth: 840,
                 gap: 14,
                 padding: "13px 20px",
                 borderBottom: i === data.largest.length - 1 ? undefined : "1px solid hsl(var(--border))",

@@ -10,7 +10,7 @@ export default async function AdminPage() {
   const viewer = await requireViewer("/admin", ["admin"]);
   const data = await getAdminOverview();
   return (
-    <AdminShell active="overview" title="Overview" viewer={viewer} mobileContent={<AdminTriageMobile data={data} />}>
+    <AdminShell active="overview" viewer={viewer} mobileContent={<AdminTriageMobile data={data} />}>
       <AdminOverview data={data} />
     </AdminShell>
   );

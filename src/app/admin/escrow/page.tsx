@@ -10,7 +10,7 @@ export default async function AdminEscrowPage() {
   const viewer = await requireViewer("/admin/escrow", ["admin"]);
   const data = await getEscrowLedger();
   return (
-    <AdminShell active="escrow" title="Escrow" viewer={viewer}>
+    <AdminShell active="escrow" viewer={viewer}>
       <EscrowLedger data={data} />
     </AdminShell>
   );

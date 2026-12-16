@@ -6,6 +6,7 @@ import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { DecisionPanel } from "@/components/admin/decision-panel";
 import { decideDispute } from "@/server/actions/admin";
 import type { DisputeCaseDetail, DisputeStatus } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 const STATUS_VARIANT: Record<DisputeStatus, Parameters<typeof Badge>[0]["variant"]> = {
   Breaching: "destructive",
@@ -127,7 +128,7 @@ export function DisputeCaseView({ detail }: { detail: DisputeCaseDetail }) {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 24, alignItems: "start" }}>
+        <div className={dash.split}>
           <div style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
             <Section title="What the creator submitted" meta={detail.submission.date}>
               <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>

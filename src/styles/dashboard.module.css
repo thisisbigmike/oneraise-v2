@@ -1,0 +1,106 @@
+/*
+ * Layout pieces for the dashboard surfaces (admin, donor, creator), whose
+ * markup is otherwise inline-styled. An inline style always wins over a
+ * stylesheet rule and cannot hold a media query, so anything that has to
+ * change with the viewport lives here — and an element carrying one of these
+ * classes must not set the same property inline, or the inline value silently
+ * defeats the breakpoint.
+ */
+
+/* Page body: desktop gutters beside the sidebar, phone gutters below 1024. */
+.page {
+  padding: 32px 40px 56px;
+}
+@media (max-width: 1023.98px) {
+  .page {
+    padding: 20px 20px 32px;
+  }
+}
+
+/*
+ * Main column plus a side panel (a decision form, a profile card). Flex-wrap
+ * rather than a `1fr 380px` grid: the panel sits beside the main column while
+ * the main column still gets 440px, and drops underneath at full width once
+ * it would not. That threshold follows the content column, so it holds with
+ * or without the 248px sidebar and needs no breakpoint kept in step with it.
+ */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.split > :first-child {
+  flex: 999 1 440px;
+  min-width: 0;
+}
+.split > :last-child {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.splitNarrow > :last-child {
+  flex-basis: 340px;
+}
+
+/* Queue toolbar search: a 260px box on desktop, its own full row on a phone. */
+.search {
+  position: relative;
+  display: flex;
+  width: 260px;
+  max-width: 100%;
+}
+@media (max-width: 639.98px) {
+  .search {
+    width: 100%;
+  }
+}
+
+/* Four headline figures: one row on desktop and tablet, two by two on a phone. */
+.stats4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 767.98px) {
+  .stats4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/*
+ * Section switcher for admin below 1024, where the sidebar is gone and its
+ * nine destinations do not fit a bottom tab bar. One row of pills that
+ * scrolls sideways; the active one is the sidebar's sage fill.
+ */
+.chipNav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 20px 4px;
+  scrollbar-width: none;
+}
+.chipNav::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-pill);
+  background: hsl(var(--surface));
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chip[aria-current="page"] {
+  border-color: transparent;
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}

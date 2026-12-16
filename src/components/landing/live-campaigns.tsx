@@ -5,6 +5,7 @@ import { FundingProgress } from "@/components/campaign/funding-progress";
 import { count } from "@/lib/format";
 import type { CampaignCard } from "@/lib/view-models";
 import styles from "./responsive.module.css";
+import layout from "@/styles/responsive.module.css";
 
 const caption = (campaign: CampaignCard) => campaign.heroCaption.split(" · ")[0];
 const donorsAndTime = (campaign: CampaignCard) =>
@@ -271,9 +272,11 @@ export function LiveCampaigns({
               {seeAll}
             </Link>
           </div>
-          {campaigns.map((campaign) => (
-            <CampaignCardMobile key={campaign.slug} campaign={campaign} />
-          ))}
+          <div className={layout.cardGrid}>
+            {campaigns.map((campaign) => (
+              <CampaignCardMobile key={campaign.slug} campaign={campaign} />
+            ))}
+          </div>
         </div>
       </div>
     </div>

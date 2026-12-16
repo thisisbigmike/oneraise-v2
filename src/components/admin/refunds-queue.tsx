@@ -5,16 +5,20 @@ import { Icon } from "@/components/ui/icon";
 import { SubmitButton } from "@/components/ui/form-status";
 import { resolveFailedRefund, runQueuedBatches, runRefundBatch } from "@/server/actions/admin";
 import type { RefundsData } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 const BATCH_COLUMNS = "90px 1fr 180px 110px 80px 110px 150px";
 const FAILED_COLUMNS = "1fr 170px 110px 200px 150px";
+// Narrower than these the cards scroll sideways rather than clip columns.
+const BATCH_MIN = 1020;
+const FAILED_MIN = 900;
 
 export function RefundsQueue({ data }: { data: RefundsData }) {
   const { batches, failed, queued } = data;
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Queue
@@ -77,13 +81,14 @@ export function RefundsQueue({ data }: { data: RefundsData }) {
             borderRadius: "var(--radius-lg)",
             background: "hsl(var(--surface))",
             boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
+            overflowX: "auto",
           }}
         >
           <div
             style={{
               display: "grid",
               gridTemplateColumns: BATCH_COLUMNS,
+              minWidth: BATCH_MIN,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -107,6 +112,7 @@ export function RefundsQueue({ data }: { data: RefundsData }) {
               style={{
                 display: "grid",
                 gridTemplateColumns: BATCH_COLUMNS,
+                minWidth: BATCH_MIN,
                 gap: 14,
                 padding: "14px 20px",
                 borderBottom: i === batches.length - 1 ? undefined : "1px solid hsl(var(--border))",
@@ -162,7 +168,7 @@ export function RefundsQueue({ data }: { data: RefundsData }) {
               overflow: "hidden",
             }}
           >
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ padding: "16px 20px", borderBottom: "1px solid hsl(var(--border))", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
               <span style={{ color: "hsl(var(--destructive))", display: "flex", flexShrink: 0 }}>
                 <Icon name="alert-triangle" size={16} style={{ width: 16, height: 16 }} />
               </span>
@@ -173,50 +179,54 @@ export function RefundsQueue({ data }: { data: RefundsData }) {
                 {data.failedSummary}
               </span>
             </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: FAILED_COLUMNS,
-                gap: 14,
-                padding: "12px 20px",
-                borderBottom: "1px solid hsl(var(--border))",
-                background: "hsl(var(--canvas))",
-              }}
-            >
-              {["Donor", "Card", "Amount", "Reason", "Action"].map((h) => (
-                <span key={h} style={{ fontSize: 12, fontWeight: 500, color: "hsl(var(--muted-foreground))" }}>
-                  {h}
-                </span>
-              ))}
-            </div>
-            {failed.map((f, i) => (
+            <div style={{ overflowX: "auto" }}>
               <div
-                key={f.id}
                 style={{
                   display: "grid",
                   gridTemplateColumns: FAILED_COLUMNS,
+                  minWidth: FAILED_MIN,
                   gap: 14,
-                  padding: "13px 20px",
-                  borderBottom: i === failed.length - 1 ? undefined : "1px solid hsl(var(--border))",
-                  alignItems: "center",
+                  padding: "12px 20px",
+                  borderBottom: "1px solid hsl(var(--border))",
+                  background: "hsl(var(--canvas))",
                 }}
               >
-                <span style={{ fontSize: 13 }}>{f.donor}</span>
-                <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-                  {f.card}
-                </span>
-                <span className="numeric" style={{ fontSize: 13, fontWeight: 600 }}>
-                  {f.amount}
-                </span>
-                <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>{f.reason}</span>
-                <form action={resolveFailedRefund}>
-                  <input type="hidden" name="refund" value={f.refundId} />
-                  <SubmitButton className="ms-btn ms-btn--secondary ms-btn--sm" pendingLabel="Resolving…">
-                    {f.action}
-                  </SubmitButton>
-                </form>
+                {["Donor", "Card", "Amount", "Reason", "Action"].map((h) => (
+                  <span key={h} style={{ fontSize: 12, fontWeight: 500, color: "hsl(var(--muted-foreground))" }}>
+                    {h}
+                  </span>
+                ))}
               </div>
-            ))}
+              {failed.map((f, i) => (
+                <div
+                  key={f.id}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: FAILED_COLUMNS,
+                    minWidth: FAILED_MIN,
+                    gap: 14,
+                    padding: "13px 20px",
+                    borderBottom: i === failed.length - 1 ? undefined : "1px solid hsl(var(--border))",
+                    alignItems: "center",
+                  }}
+                >
+                  <span style={{ fontSize: 13 }}>{f.donor}</span>
+                  <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
+                    {f.card}
+                  </span>
+                  <span className="numeric" style={{ fontSize: 13, fontWeight: 600 }}>
+                    {f.amount}
+                  </span>
+                  <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>{f.reason}</span>
+                  <form action={resolveFailedRefund}>
+                    <input type="hidden" name="refund" value={f.refundId} />
+                    <SubmitButton className="ms-btn ms-btn--secondary ms-btn--sm" pendingLabel="Resolving…">
+                      {f.action}
+                    </SubmitButton>
+                  </form>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
