@@ -1,0 +1,19 @@
+.coverForm, .profileForm { display: flex; align-items: center; gap: 7px; }
+.coverForm { position: absolute; right: 16px; bottom: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.profileForm { position: absolute; z-index: 2; left: 60px; bottom: 0; flex-wrap: wrap; }
+.coverPicker, .profilePicker, .coverSave, .profileSave { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--surface) / .96); color: hsl(var(--foreground)); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.profilePicker { width: 32px; height: 32px; min-height: 32px; padding: 0; overflow: hidden; border-color: hsl(var(--surface)); box-shadow: 0 1px 4px hsl(var(--shadow-color) / .2); }
+.profilePicker span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.coverPicker input, .profilePicker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.coverPicker:focus-within, .profilePicker:focus-within, .coverSave:focus-visible, .profileSave:focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 2px; }
+.profileSave { min-height: 32px; padding: 0 10px; font-size: 11px; }
+.coverSave { min-height: 36px; }
+.coverSave:disabled, .profileSave:disabled { opacity: .65; cursor: wait; }
+.coverStatus, .profileStatus { width: 100%; color: hsl(var(--foreground)); font-size: 12px; text-align: right; text-shadow: 0 1px 5px hsl(var(--surface)); }
+.profileStatus { position: absolute; left: 0; top: 37px; width: 180px; text-align: left; }
+
+@media (max-width: 700px) {
+  .coverForm { right: 10px; bottom: 10px; }
+  .coverPicker, .coverSave { min-height: 32px; padding: 0 10px; font-size: 11px; }
+  .profileForm { left: 48px; }
+}

@@ -28,14 +28,15 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="creator-profile-image" style={{ fontSize: 14, fontWeight: 500 }}>Profile picture</label>
-              <input id="creator-profile-image" name="profileImage" type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" />
-              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>JPG, PNG or WebP, up to 2 MB.</span>
+              <input id="creator-profile-image" name="profileImage" type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" required={!data.profileImageUrl} />
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{data.profileImageUrl ? "JPG, PNG or WebP, up to 2 MB." : "Required to complete your public profile. JPG, PNG or WebP, up to 2 MB."}</span>
               <FieldError message={state.fieldErrors?.profileImage} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="creator-cover-image" style={{ fontSize: 14, fontWeight: 500 }}>Cover picture</label>
-              <input id="creator-cover-image" name="coverImage" type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" />
-              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>A wide photo for the top of your profile, up to 2 MB.</span>
+              {data.coverImageUrl && <Image src={data.coverImageUrl} alt="Current creator cover" width={560} height={110} unoptimized style={{ width: "100%", height: 92, objectFit: "cover", borderRadius: 10, border: "1px solid hsl(var(--border))" }} />}
+              <input id="creator-cover-image" name="coverImage" type="file" accept="image/jpeg,image/png,image/webp" className="ms-input" required={!data.coverImageUrl} />
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{data.coverImageUrl ? "A wide photo for the top of your profile, up to 2 MB." : "Required to complete your public profile. JPG, PNG or WebP, up to 2 MB."}</span>
               <FieldError message={state.fieldErrors?.coverImage} />
             </div>
           </div>

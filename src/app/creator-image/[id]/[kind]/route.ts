@@ -16,7 +16,7 @@ export async function GET(
   return new Response(new Uint8Array(Buffer.from(match[2], "base64")), {
     headers: {
       "Content-Type": `image/${match[1]}`,
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });

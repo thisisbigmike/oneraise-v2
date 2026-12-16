@@ -6,6 +6,7 @@ import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
+import { CreatorImageUpload } from "@/components/creator/creator-image-upload";
 import { plural } from "@/lib/format";
 import type { CampaignCard } from "@/lib/view-models";
 import styles from "./creator-profile-view.module.css";
@@ -16,7 +17,7 @@ type CreatorProfile = {
   campaigns: CampaignCard[]; raised: string;
 };
 
-export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
+export function CreatorProfileView({ profile, isOwner }: { profile: CreatorProfile; isOwner: boolean }) {
   const featured = profile.campaigns[0];
   return (
     <div className={styles.page}>
@@ -25,9 +26,13 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
         <section className={styles.identity} aria-label={`${profile.name} creator profile`}>
           <div className={`${styles.cover} ${profile.coverImageUrl ? styles.coverHasImage : ""}`} style={profile.coverImageUrl ? { backgroundImage: `url('${profile.coverImageUrl}')` } : undefined}>
             {!profile.coverImageUrl && <><span className={styles.coverMark}>OneRaise</span><span className={styles.coverOrb} aria-hidden="true" /></>}
+            {isOwner && <CreatorImageUpload kind="cover" />}
           </div>
           <div className={styles.identityRow}>
-            {profile.profileImageUrl ? <Image src={profile.profileImageUrl} alt={`${profile.name} profile`} width={96} height={96} unoptimized className={styles.avatarImage} /> : <div className={styles.avatarFallback} aria-hidden="true">{profile.initials}</div>}
+            <div className={styles.avatarArea}>
+              {profile.profileImageUrl ? <Image src={profile.profileImageUrl} alt={`${profile.name} profile`} width={96} height={96} unoptimized className={styles.avatarImage} /> : <div className={styles.avatarFallback} aria-hidden="true">{profile.initials}</div>}
+              {isOwner && <CreatorImageUpload kind="profile" />}
+            </div>
             <div className={styles.identityCopy}>
               <div className={styles.nameRow}>
                 <h1 className={`font-display ${styles.name}`}>{profile.name}</h1>

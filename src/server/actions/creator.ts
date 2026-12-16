@@ -228,6 +228,16 @@ export async function updateStudio(_prev: ActionState, formData: FormData): Prom
         imageValues[column] = `data:${file.type};base64,${bytes.toString("base64")}`;
       }
     }
+    const existingImages = await get<{ profile_image_data: string | null; cover_image_data: string | null }>(
+      "SELECT profile_image_data, cover_image_data FROM creators WHERE id = ?",
+      viewer.creatorId,
+    );
+    if (!imageValues.profile_image_data && !existingImages?.profile_image_data) {
+      fieldErrors.profileImage = "Add a profile picture to complete your public profile.";
+    }
+    if (!imageValues.cover_image_data && !existingImages?.cover_image_data) {
+      fieldErrors.coverImage = "Add a cover picture to complete your public profile.";
+    }
     if (Object.keys(fieldErrors).length) return { fieldErrors };
     await run(
       "UPDATE creators SET name = ?, initials = ?, location = ?, bio = ?, profile_image_data = COALESCE(?, profile_image_data), cover_image_data = COALESCE(?, cover_image_data) WHERE id = ?",
@@ -235,6 +245,27 @@ export async function updateStudio(_prev: ActionState, formData: FormData): Prom
     );
     refreshCreator();
     return { ok: true, message: "Studio profile saved." };
+  });
+}
+
+export async function saveCreatorProfileImage(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const viewer = await creatorViewer();
+    const kind = formData.get("kind");
+    if (kind !== "profile" && kind !== "cover") return { error: "Choose a profile or cover picture." };
+    const file = formData.get("image");
+    if (!(file instanceof File) || file.size === 0) return { fieldErrors: { image: "Choose an image to upload." } };
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return { fieldErrors: { image: "Choose a JPG, PNG or WebP image." } };
+    }
+    if (file.size > 2 * 1024 * 1024) return { fieldErrors: { image: "Image must be 2 MB or smaller." } };
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const data = `data:${file.type};base64,${bytes.toString("base64")}`;
+    const column = kind === "profile" ? "profile_image_data" : "cover_image_data";
+    await run(`UPDATE creators SET ${column} = ? WHERE id = ?`, data, viewer.creatorId);
+    revalidatePath(`/creators/${viewer.creatorId}`);
+    revalidatePath("/creator/settings");
+    return { ok: true, message: kind === "profile" ? "Profile picture updated." : "Cover picture updated." };
   });
 }
 

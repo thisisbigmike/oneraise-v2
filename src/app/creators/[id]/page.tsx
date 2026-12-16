@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCreatorProfile } from "@/server/queries/public";
 import { CreatorProfileView } from "@/components/creator/creator-profile-view";
+import { getViewer } from "@/server/auth";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id: rawId } = await params;
@@ -15,5 +16,6 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const profile = await getCreatorProfile(id);
   if (!profile) notFound();
-  return <CreatorProfileView profile={profile} />;
+  const viewer = await getViewer();
+  return <CreatorProfileView profile={profile} isOwner={viewer?.creatorId === id} />;
 }
