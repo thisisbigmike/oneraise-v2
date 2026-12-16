@@ -9,3 +9,5 @@ next-env.d.ts
 
 # local SQLite database (created and seeded on first run)
 /data
+.vercel
+.env*

@@ -32,7 +32,7 @@ export async function createSession(userId: number): Promise<void> {
   const now = Date.now();
   const expires = now + SESSION_TTL;
   const userAgent = (await headers()).get("user-agent")?.slice(0, 200) ?? null;
-  run(
+  await run(
     "INSERT INTO sessions (id, user_id, created_at, expires_at, user_agent) VALUES (?, ?, ?, ?, ?)",
     digest(token),
     userId,
@@ -40,7 +40,7 @@ export async function createSession(userId: number): Promise<void> {
     expires,
     userAgent,
   );
-  run("UPDATE users SET last_sign_in_at = ? WHERE id = ?", now, userId);
+  await run("UPDATE users SET last_sign_in_at = ? WHERE id = ?", now, userId);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -53,7 +53,7 @@ export async function createSession(userId: number): Promise<void> {
 export async function destroySession(): Promise<void> {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
-  if (token) run("DELETE FROM sessions WHERE id = ?", digest(token));
+  if (token) await run("DELETE FROM sessions WHERE id = ?", digest(token));
   store.delete(COOKIE);
 }
 
@@ -80,7 +80,7 @@ interface SessionRow {
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const row = get<SessionRow>(
+  const row = await get<SessionRow>(
     `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.email_verified_at, u.suspended_at, s.expires_at,
             c.id AS creator_id, c.name AS creator_name, c.initials AS creator_initials
      FROM sessions s

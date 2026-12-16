@@ -22,29 +22,29 @@ export async function reviewMilestone(_prev: ActionState, formData: FormData): P
     return { fieldErrors: { note: "Say what the evidence is missing against the terms — at least a sentence." } };
   }
 
-  const m = get<{ id: number; campaign_id: number; state: string; window_ends_at: number | null }>(
+  const m = await get<{ id: number; campaign_id: number; state: string; window_ends_at: number | null }>(
     "SELECT id, campaign_id, state, window_ends_at FROM milestones WHERE id = ?",
     milestoneId,
   );
   if (!m || m.state !== "submitted" || (m.window_ends_at ?? 0) <= Date.now()) {
     return { error: "The review window for this stage has closed." };
   }
-  const pledge = get<{ id: number }>(
+  const pledge = await get<{ id: number }>(
     "SELECT id FROM pledges WHERE user_id = ? AND campaign_id = ? ORDER BY created_at LIMIT 1",
     viewer.id,
     m.campaign_id,
   );
   if (!pledge) return { error: "Only donors to this campaign can review its stages." };
-  const already = get(
+  const already = await get(
     "SELECT 1 FROM milestone_reviews r JOIN pledges p ON p.id = r.pledge_id WHERE r.milestone_id = ? AND p.user_id = ?",
     m.id,
     viewer.id,
   );
   if (already) return { error: "You've already reviewed this stage." };
 
-  tx(() => {
+  await tx(async () => {
     const now = Date.now();
-    run(
+    await run(
       "INSERT INTO milestone_reviews (milestone_id, pledge_id, decision, note, created_at) VALUES (?, ?, ?, ?, ?)",
       m.id,
       pledge.id,
@@ -52,10 +52,10 @@ export async function reviewMilestone(_prev: ActionState, formData: FormData): P
       note,
       now,
     );
-    if (decision === "dispute" && !get(`SELECT 1 FROM disputes WHERE milestone_id = ? AND ${OPEN_DISPUTE}`, m.id)) {
-      run(
+    if (decision === "dispute" && !await get(`SELECT 1 FROM disputes WHERE milestone_id = ? AND ${OPEN_DISPUTE}`, m.id)) {
+      await run(
         "INSERT INTO disputes (code, milestone_id, status, opened_at, deadline_at) VALUES (?, ?, 'new', ?, ?)",
-        nextCode("D", "disputes"),
+        await nextCode("D", "disputes"),
         m.id,
         now,
         now + DISPUTE_DEADLINE,
@@ -81,7 +81,7 @@ export async function updateDonorProfile(_prev: ActionState, formData: FormData)
   if (name.length < 2 || name.length > 80) fieldErrors.name = "Use between 2 and 80 characters.";
   if (!COUNTRY_NAMES.includes(country)) fieldErrors.country = "Choose a country from the list.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
-  run("UPDATE users SET name = ?, country = ? WHERE id = ?", name, country, viewer.id);
+  await run("UPDATE users SET name = ?, country = ? WHERE id = ?", name, country, viewer.id);
   revalidatePath("/", "layout");
   return { ok: true, message: "Profile saved." };
 }
@@ -96,7 +96,7 @@ export async function updateNotifications(_prev: ActionState, formData: FormData
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in again to save changes." };
   const prefs = Object.fromEntries((PREF_KEYS[viewer.role] ?? []).map((key) => [key, formData.get(key) === "on"]));
-  run("UPDATE users SET notify_prefs = ? WHERE id = ?", JSON.stringify(prefs), viewer.id);
+  await run("UPDATE users SET notify_prefs = ? WHERE id = ?", JSON.stringify(prefs), viewer.id);
   revalidatePath("/", "layout");
   return { ok: true, message: "Notification settings saved." };
 }
@@ -106,23 +106,24 @@ export async function closeAccount(): Promise<ActionState> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in again first." };
   if (viewer.role !== "donor") return { error: "Creator and staff accounts are closed through support." };
-  const pledges = all<{ campaign_id: number; amount: number; refunded: number }>(
+  const pledges = await all<{ campaign_id: number; amount: number; refunded: number }>(
     `SELECT p.campaign_id, p.amount, COALESCE((SELECT SUM(amount) FROM refunds r WHERE r.pledge_id = p.id), 0) AS refunded
      FROM pledges p WHERE p.user_id = ?`,
     viewer.id,
   );
-  const held = pledges.reduce((s, p) => s + pledgeShares(p.amount, p.refunded, campaignById(p.campaign_id)!).inEscrow, 0);
+  let held = 0;
+  for (const p of pledges) held += pledgeShares(p.amount, p.refunded, (await campaignById(p.campaign_id))!).inEscrow;
   if (held >= 0.5) return { error: "Your account can close once every milestone you fund has settled." };
-  tx(() => {
-    run(
+  await tx(async () => {
+    await run(
       "UPDATE users SET name = 'Closed account', email = ?, password_hash = ?, suspended_at = ? WHERE id = ?",
       `closed-${viewer.id}-${randomBytes(4).toString("hex")}@deleted.invalid`,
       `closed$${randomBytes(16).toString("hex")}`,
       Date.now(),
       viewer.id,
     );
-    run("DELETE FROM follows WHERE user_id = ?", viewer.id);
-    run("DELETE FROM sessions WHERE user_id = ?", viewer.id);
+    await run("DELETE FROM follows WHERE user_id = ?", viewer.id);
+    await run("DELETE FROM sessions WHERE user_id = ?", viewer.id);
   });
   await destroySession();
   revalidatePath("/", "layout");
