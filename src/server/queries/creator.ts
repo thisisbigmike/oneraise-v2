@@ -68,7 +68,7 @@ function summary(c: CampaignRow, now: number): CreatorCampaignSummary {
  */
 async function activeCampaign(viewer: Viewer): Promise<{ campaigns: CampaignRow[]; active: CampaignRow | null }> {
   if (viewer.creatorId == null) return { campaigns: [], active: null };
-  const campaigns = campaignsWhere("c.creator_id = ? ORDER BY c.created_at DESC", viewer.creatorId);
+  const campaigns = await campaignsWhere("c.creator_id = ? ORDER BY c.created_at DESC", viewer.creatorId);
   const chosen = (await cookies()).get(ACTIVE_CAMPAIGN_COOKIE)?.value;
   const active =
     campaigns.find((c) => c.slug === chosen) ??
@@ -83,7 +83,7 @@ export async function getCreatorShell(viewer: Viewer): Promise<CreatorShellData>
   const now = Date.now();
   const { campaigns, active } = await activeCampaign(viewer);
   const pending = active
-    ? get<{ n: number }>("SELECT COUNT(*) AS n FROM milestones WHERE campaign_id = ? AND state = 'current'", active.id)!.n
+    ? (await get<{ n: number }>("SELECT COUNT(*) AS n FROM milestones WHERE campaign_id = ? AND state = 'current'", active.id))!.n
     : 0;
   return {
     creatorName: viewer.displayName,
@@ -94,8 +94,8 @@ export async function getCreatorShell(viewer: Viewer): Promise<CreatorShellData>
   };
 }
 
-function ladderFor(c: CampaignRow, milestones: MilestoneRow[], now: number): LadderStage[] {
-  const disputes = openDisputesByMilestone(milestones.map((m) => m.id));
+async function ladderFor(c: CampaignRow, milestones: MilestoneRow[], now: number): Promise<LadderStage[]> {
+  const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
   return milestones.map((m) => {
     const phase = phaseOf(m, disputes.has(m.id), now);
     const base = { number: stageNumber(m.position), label: m.label, amount: usd(m.amount) };
@@ -145,15 +145,15 @@ function ladderFor(c: CampaignRow, milestones: MilestoneRow[], now: number): Lad
   });
 }
 
-function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: number): CurrentStage | null {
+async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: number): Promise<CurrentStage | null> {
   const m = milestones.find((x) => x.state === "current" || x.state === "submitted");
   if (!m) return null;
-  const openDispute = openDisputesByMilestone([m.id]).get(m.id) ?? null;
+  const openDispute = (await openDisputesByMilestone([m.id])).get(m.id) ?? null;
   const phase = phaseOf(m, openDispute != null, now);
   const evidence = evidenceOf(m);
   const gross = Math.min(m.amount, available(c));
   const fee = Math.round(gross * PLATFORM_FEE);
-  const disputes = disputeCountsByMilestone([m.id]).get(m.id) ?? 0;
+  const disputes = (await disputeCountsByMilestone([m.id])).get(m.id) ?? 0;
   const windowLength = m.window_ends_at && m.submitted_at ? m.window_ends_at - m.submitted_at : 0;
 
   let dueLabel = "No due date set";
@@ -163,10 +163,10 @@ function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: number): 
   }
 
   const complaint = openDispute
-    ? (get<{ note: string }>(
+    ? ((await get<{ note: string }>(
         "SELECT note FROM milestone_reviews WHERE milestone_id = ? AND decision = 'dispute' AND note != '' ORDER BY created_at LIMIT 1",
         m.id,
-      )?.note ?? null)
+      ))?.note ?? null)
     : null;
 
   return {
@@ -222,14 +222,14 @@ function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: number): 
   };
 }
 
-function donorEntries(campaignId: number, limit: number): DonorEntry[] {
-  return all<{ id: number; backer_name: string; backer_location: string; amount: number; created_at: number; position: number | null }>(
+async function donorEntries(campaignId: number, limit: number): Promise<DonorEntry[]> {
+  return (await all<{ id: number; backer_name: string; backer_location: string; amount: number; created_at: number; position: number | null }>(
     `SELECT p.id, p.backer_name, p.backer_location, p.amount, p.created_at, t.position
      FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT ?`,
     campaignId,
     limit,
-  ).map((p) => ({
+  )).map((p) => ({
     id: p.id,
     initials: initialsOf(p.backer_name),
     name: p.backer_name,
@@ -244,7 +244,7 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
   const now = Date.now();
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
-  const milestones = milestonesByCampaign([c.id]).get(c.id) ?? [];
+  const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
   const releasedCount = milestones.filter((m) => m.state === "released").length;
   const remaining = milestones.filter((m) => m.state !== "released" && m.state !== "refunded").length;
   const launched = c.launched_at != null;
@@ -273,9 +273,9 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
       { label: "Held in escrow", value: usd(available(c)), meta: `${plural(remaining, "stage")} remaining` },
       { label: "Donors", value: count(c.backers), meta: launched ? timeLeft(c.ends_at, now) : "Not launched" },
     ],
-    stage: launched ? currentStage(c, milestones, now) : null,
-    ladder: ladderFor(c, milestones, now),
-    recentDonors: donorEntries(c.id, 3),
+    stage: launched ? await currentStage(c, milestones, now) : null,
+    ladder: await ladderFor(c, milestones, now),
+    recentDonors: await donorEntries(c.id, 3),
     moreDonors: Math.max(0, c.backers - 3),
     identityNote,
   };
@@ -285,15 +285,15 @@ export async function getCreatorMilestones(viewer: Viewer): Promise<{ shortTitle
   await connection();
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
-  const milestones = milestonesByCampaign([c.id]).get(c.id) ?? [];
-  return { shortTitle: c.short_title, ladder: ladderFor(c, milestones, Date.now()) };
+  const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
+  return { shortTitle: c.short_title, ladder: await ladderFor(c, milestones, Date.now()) };
 }
 
 export async function getCreatorDonors(viewer: Viewer): Promise<{ donors: DonorEntry[]; total: number } | null> {
   await connection();
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
-  return { donors: donorEntries(c.id, 250), total: c.backers };
+  return { donors: await donorEntries(c.id, 250), total: c.backers };
 }
 
 export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: PayoutEntry[]; next: NextPayout | null } | null> {
@@ -301,12 +301,12 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
   const now = Date.now();
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
-  const history = all<{ id: number; position: number; label: string; gross: number; fee: number; net: number; account: string; released_at: number; paid_at: number }>(
+  const history = (await all<{ id: number; position: number; label: string; gross: number; fee: number; net: number; account: string; released_at: number; paid_at: number }>(
     `SELECT po.id, m.position, m.label, po.gross, po.fee, po.net, po.account, po.released_at, po.paid_at
      FROM payouts po JOIN milestones m ON m.id = po.milestone_id
      WHERE m.campaign_id = ? ORDER BY po.released_at DESC`,
     c.id,
-  ).map((p) => ({
+  )).map((p) => ({
     id: p.id,
     stage: `${stageNumber(p.position)} · ${p.label}`,
     releasedDate: longDate(p.released_at),
@@ -317,11 +317,11 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
     status: (p.paid_at <= now ? "Paid" : "Pending") as PayoutEntry["status"],
   }));
 
-  const milestones = milestonesByCampaign([c.id]).get(c.id) ?? [];
+  const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
   const m = milestones.find((x) => x.state === "current" || x.state === "submitted");
   let next: NextPayout | null = null;
   if (m && c.launched_at) {
-    const phase = phaseOf(m, openDisputesByMilestone([m.id]).has(m.id), now);
+    const phase = phaseOf(m, (await openDisputesByMilestone([m.id])).has(m.id), now);
     const gross = Math.min(m.amount, available(c));
     const fee = Math.round(gross * PLATFORM_FEE);
     next = {
@@ -348,10 +348,10 @@ export async function getCreatorUpdates(viewer: Viewer): Promise<{ campaignTitle
   if (!c) return null;
   return {
     campaignTitle: c.title,
-    updates: all<{ id: number; title: string; body: string; created_at: number }>(
+    updates: (await all<{ id: number; title: string; body: string; created_at: number }>(
       "SELECT id, title, body, created_at FROM updates WHERE campaign_id = ? ORDER BY created_at DESC",
       c.id,
-    ).map((u) => ({ id: u.id, title: u.title, body: u.body, date: longDate(u.created_at) })),
+    )).map((u) => ({ id: u.id, title: u.title, body: u.body, date: longDate(u.created_at) })),
   };
 }
 
@@ -366,7 +366,7 @@ const KYC_LABEL: Record<CreatorSettingsData["kycStatus"], string> = {
 export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSettingsData | null> {
   await connection();
   if (viewer.creatorId == null) return null;
-  const cr = get<{
+  const cr = (await get<{
     name: string;
     initials: string;
     location: string;
@@ -375,11 +375,11 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
     kyc_verified_at: number | null;
     payout_account: string | null;
     payout_currency: string;
-  }>("SELECT name, initials, location, bio, kyc_status, kyc_verified_at, payout_account, payout_currency FROM creators WHERE id = ?", viewer.creatorId)!;
-  const u = get<{ password_changed_at: number; two_factor: number; notify_prefs: string }>(
+  }>("SELECT name, initials, location, bio, kyc_status, kyc_verified_at, payout_account, payout_currency FROM creators WHERE id = ?", viewer.creatorId))!;
+  const u = (await get<{ password_changed_at: number; two_factor: number; notify_prefs: string }>(
     "SELECT password_changed_at, two_factor, notify_prefs FROM users WHERE id = ?",
     viewer.id,
-  )!;
+  ))!;
   const payouts = await getCreatorPayouts(viewer);
   const { active } = await activeCampaign(viewer);
   const prefs = readPrefs(u.notify_prefs);
@@ -396,7 +396,7 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
       checked: prefs.every_pledge ?? false,
     },
   ];
-  const pendingDocs = get<{ status: string; submitted_at: number }>(
+  const pendingDocs = await get<{ status: string; submitted_at: number }>(
     "SELECT status, submitted_at FROM identity_checks WHERE creator_id = ? ORDER BY submitted_at DESC LIMIT 1",
     viewer.creatorId,
   );

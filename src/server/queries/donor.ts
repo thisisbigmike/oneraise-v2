@@ -46,8 +46,8 @@ interface PledgeTotals {
 }
 
 /** The viewer's donations, one row per campaign. */
-function pledgeTotals(userId: number): PledgeTotals[] {
-  return all<PledgeTotals>(
+async function pledgeTotals(userId: number): Promise<PledgeTotals[]> {
+  return await all<PledgeTotals>(
     `SELECT p.campaign_id, SUM(p.amount) AS amount, MIN(p.created_at) AS first_at,
             COALESCE(SUM(r.refunded), 0) AS refunded, COALESCE(SUM(r.refunded_paid), 0) AS refunded_paid,
             MAX(r.last_paid) AS last_refund_at
@@ -70,20 +70,20 @@ interface Portfolio {
   now: number;
 }
 
-function portfolio(userId: number): Portfolio {
-  const totals = pledgeTotals(userId);
+async function portfolio(userId: number): Promise<Portfolio> {
+  const totals = await pledgeTotals(userId);
   const ids = totals.map((t) => t.campaign_id);
-  const rows = ids.length ? campaignsWhere(`c.id IN (${placeholders(ids.length)})`, ...ids) : [];
+  const rows = ids.length ? await campaignsWhere(`c.id IN (${placeholders(ids.length)})`, ...ids) : [];
   return {
     totals,
     campaigns: new Map(rows.map((c) => [c.id, c])),
-    milestones: milestonesByCampaign(ids),
+    milestones: await milestonesByCampaign(ids),
     now: Date.now(),
   };
 }
 
-function describePledge(t: PledgeTotals, c: CampaignRow, milestones: MilestoneRow[], now: number): DonorPledge {
-  const disputes = openDisputesByMilestone(milestones.map((m) => m.id));
+async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: MilestoneRow[], now: number): Promise<DonorPledge> {
+  const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
   const shares = pledgeShares(t.amount, t.refunded, c);
   const fullyRefunded = shares.inEscrow < 0.5 && t.refunded > 0 && shares.released < 0.5;
   const current = milestones.find((m) => m.state !== "released" && m.state !== "refunded");
@@ -121,8 +121,10 @@ function describePledge(t: PledgeTotals, c: CampaignRow, milestones: MilestoneRo
 
 export async function getDonorPledges(viewer: Viewer): Promise<DonorPledge[]> {
   await connection();
-  const p = portfolio(viewer.id);
-  return p.totals.map((t) => describePledge(t, p.campaigns.get(t.campaign_id)!, p.milestones.get(t.campaign_id) ?? [], p.now));
+  const p = await portfolio(viewer.id);
+  return Promise.all(
+    p.totals.map((t) => describePledge(t, p.campaigns.get(t.campaign_id)!, p.milestones.get(t.campaign_id) ?? [], p.now)),
+  );
 }
 
 function figuresFor(p: Portfolio): DonorFigures {
@@ -166,7 +168,7 @@ function figuresFor(p: Portfolio): DonorFigures {
 export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]> {
   await connection();
   const now = Date.now();
-  const rows = all<MilestoneRow>(
+  const rows = await all<MilestoneRow>(
     `SELECT m.* FROM milestones m
      WHERE m.state = 'submitted' AND m.window_ends_at > ?
        AND m.campaign_id IN (SELECT campaign_id FROM pledges WHERE user_id = ?)
@@ -180,16 +182,16 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
   if (rows.length === 0) return [];
   const campaignIds = [...new Set(rows.map((m) => m.campaign_id))];
   const campaigns = new Map(
-    campaignsWhere(`c.id IN (${placeholders(campaignIds.length)})`, ...campaignIds).map((c) => [c.id, c]),
+    (await campaignsWhere(`c.id IN (${placeholders(campaignIds.length)})`, ...campaignIds)).map((c) => [c.id, c]),
   );
-  const allMilestones = milestonesByCampaign(campaignIds);
-  const disputeCounts = disputeCountsByMilestone(rows.map((m) => m.id));
-  const openDisputes = openDisputesByMilestone([...allMilestones.values()].flat().map((m) => m.id));
+  const allMilestones = await milestonesByCampaign(campaignIds);
+  const disputeCounts = await disputeCountsByMilestone(rows.map((m) => m.id));
+  const openDisputes = await openDisputesByMilestone([...allMilestones.values()].flat().map((m) => m.id));
   const mine = new Map(
-    all<{ campaign_id: number; amount: number }>(
+    (await all<{ campaign_id: number; amount: number }>(
       `SELECT campaign_id, SUM(amount) AS amount FROM pledges WHERE user_id = ? GROUP BY campaign_id`,
       viewer.id,
-    ).map((r) => [r.campaign_id, r.amount]),
+    )).map((r) => [r.campaign_id, r.amount]),
   );
 
   return rows.map((m) => {
@@ -227,7 +229,7 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
 
 export async function getReviewCount(viewer: Viewer): Promise<number> {
   await connection();
-  return get<{ n: number }>(
+  return (await get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM milestones m
      WHERE m.state = 'submitted' AND m.window_ends_at > ?
        AND m.campaign_id IN (SELECT campaign_id FROM pledges WHERE user_id = ?)
@@ -236,7 +238,7 @@ export async function getReviewCount(viewer: Viewer): Promise<number> {
     Date.now(),
     viewer.id,
     viewer.id,
-  )!.n;
+  ))!.n;
 }
 
 export async function getDonorOverview(viewer: Viewer): Promise<{
@@ -246,18 +248,18 @@ export async function getDonorOverview(viewer: Viewer): Promise<{
   liveNow: CampaignCard[];
 }> {
   await connection();
-  const p = portfolio(viewer.id);
+  const p = await portfolio(viewer.id);
   const backed = new Set(p.totals.map((t) => t.campaign_id));
-  const open = campaignsWhere("c.status = 'live'")
+  const open = (await campaignsWhere("c.status = 'live'"))
     .filter((c) => acceptsPledges(c, p.now) && !backed.has(c.id))
     .sort((a, b) => b.backers - a.backers)
     .slice(0, 3);
-  const openMilestones = milestonesByCampaign(open.map((c) => c.id));
+  const openMilestones = await milestonesByCampaign(open.map((c) => c.id));
   return {
     figures: figuresFor(p),
     queue: await getReviewQueue(viewer),
-    pledges: p.totals.map((t) =>
-      describePledge(t, p.campaigns.get(t.campaign_id)!, p.milestones.get(t.campaign_id) ?? [], p.now),
+    pledges: await Promise.all(
+      p.totals.map((t) => describePledge(t, p.campaigns.get(t.campaign_id)!, p.milestones.get(t.campaign_id) ?? [], p.now)),
     ),
     liveNow: open.map((c) => toCard(c, openMilestones.get(c.id) ?? [], p.now)),
   };
@@ -265,14 +267,14 @@ export async function getDonorOverview(viewer: Viewer): Promise<{
 
 export async function getDonorRefunds(viewer: Viewer): Promise<{ figure: DonorFigures["refunded"]; refunds: DonorRefund[] }> {
   await connection();
-  const p = portfolio(viewer.id);
+  const p = await portfolio(viewer.id);
   const refunds: DonorRefund[] = [];
   for (const t of p.totals) {
     if (t.refunded <= 0) continue;
     const c = p.campaigns.get(t.campaign_id)!;
     const milestones = p.milestones.get(c.id) ?? [];
-    const disputes = openDisputesByMilestone(milestones.map((m) => m.id));
-    const lines = all<{ status: string; failure_reason: string | null; paid_at: number | null; code: string; created_at: number }>(
+    const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
+    const lines = await all<{ status: string; failure_reason: string | null; paid_at: number | null; code: string; created_at: number }>(
       `SELECT r.status, r.failure_reason, r.paid_at, b.code, b.created_at
        FROM refunds r JOIN refund_batches b ON b.id = r.batch_id JOIN pledges pl ON pl.id = r.pledge_id
        WHERE pl.user_id = ? AND pl.campaign_id = ? ORDER BY b.created_at DESC`,
@@ -305,19 +307,19 @@ export async function getDonorRefunds(viewer: Viewer): Promise<{ figure: DonorFi
 export async function getFollowing(viewer: Viewer): Promise<FollowedCreator[]> {
   await connection();
   const now = Date.now();
-  const creators = all<{ id: number; name: string; initials: string; location: string; n: number }>(
+  const creators = await all<{ id: number; name: string; initials: string; location: string; n: number }>(
     `SELECT cr.id, cr.name, cr.initials, cr.location,
             (SELECT COUNT(*) FROM campaigns c WHERE c.creator_id = cr.id AND c.status != 'draft') AS n
      FROM follows f JOIN creators cr ON cr.id = f.creator_id
      WHERE f.user_id = ? ORDER BY f.created_at DESC`,
     viewer.id,
   );
-  return creators.map((cr) => {
-    const latest = all<Pick<CampaignRow, "slug" | "title" | "status" | "ends_at" | "paused_until">>(
+  return Promise.all(creators.map(async (cr) => {
+    const latest = (await all<Pick<CampaignRow, "slug" | "title" | "status" | "ends_at" | "paused_until">>(
       `SELECT slug, title, status, ends_at, paused_until FROM campaigns WHERE creator_id = ? AND status != 'draft'
        ORDER BY COALESCE(launched_at, created_at) DESC LIMIT 1`,
       cr.id,
-    )[0];
+    ))[0];
     return {
       id: cr.id,
       initials: cr.initials,
@@ -328,7 +330,7 @@ export async function getFollowing(viewer: Viewer): Promise<FollowedCreator[]> {
       latestSlug: latest?.slug ?? null,
       latestStatus: latest ? displayStatus(latest, now) : "draft",
     };
-  });
+  }));
 }
 
 function browserOf(ua: string | null): string {
@@ -341,7 +343,7 @@ function browserOf(ua: string | null): string {
 }
 
 export async function sessionSummary(userId: number): Promise<{ count: number; meta: string }> {
-  const sessions = all<{ id: string; user_agent: string | null }>(
+  const sessions = await all<{ id: string; user_agent: string | null }>(
     "SELECT id, user_agent FROM sessions WHERE user_id = ? AND expires_at > ?",
     userId,
     Date.now(),
@@ -367,7 +369,7 @@ export function readPrefs(json: string): Record<string, boolean> {
 
 export async function getDonorSettings(viewer: Viewer): Promise<DonorSettingsData> {
   await connection();
-  const u = get<{
+  const u = (await get<{
     name: string;
     email: string;
     email_verified_at: number | null;
@@ -380,12 +382,12 @@ export async function getDonorSettings(viewer: Viewer): Promise<DonorSettingsDat
   }>(
     "SELECT name, email, email_verified_at, country, card_label, card_expiry, password_changed_at, two_factor, notify_prefs FROM users WHERE id = ?",
     viewer.id,
-  )!;
-  const p = portfolio(viewer.id);
+  ))!;
+  const p = await portfolio(viewer.id);
   const figures = figuresFor(p);
   const held = p.totals.reduce((s, t) => s + pledgeShares(t.amount, t.refunded, p.campaigns.get(t.campaign_id)!).inEscrow, 0);
   const cardPledges = u.card_label
-    ? get<{ n: number }>("SELECT COUNT(*) AS n FROM pledges WHERE user_id = ? AND card_label = ?", viewer.id, u.card_label)!.n
+    ? (await get<{ n: number }>("SELECT COUNT(*) AS n FROM pledges WHERE user_id = ? AND card_label = ?", viewer.id, u.card_label))!.n
     : 0;
   const prefs = readPrefs(u.notify_prefs);
   const sessions = await sessionSummary(viewer.id);

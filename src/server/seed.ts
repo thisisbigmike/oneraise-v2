@@ -1,4 +1,3 @@
-import type { DatabaseSync } from "node:sqlite";
 import { hashPassword } from "./password";
 
 /**
@@ -168,14 +167,16 @@ function distributePledges(
   return result;
 }
 
-export function seedDatabase(conn: DatabaseSync): void {
+export type SeedValue = string | number | null;
+
+/** Runs one INSERT and returns the new row's id. */
+export type SeedInsert = (sql: string, ...params: SeedValue[]) => number;
+
+export function seedDatabase(insert: SeedInsert): void {
   const now = Date.now();
   const daysAgo = (d: number) => Math.round(now - d * DAY);
   const hoursAgo = (h: number) => Math.round(now - h * HOUR);
   const hoursFromNow = (h: number) => Math.round(now + h * HOUR);
-
-  const insert = (sql: string, ...params: (string | number | null)[]) =>
-    Number(conn.prepare(sql).run(...params).lastInsertRowid);
 
   /* ---------------------------------------------------------------- */
   /* People                                                           */

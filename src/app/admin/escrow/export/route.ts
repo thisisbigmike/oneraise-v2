@@ -10,7 +10,7 @@ export async function GET() {
   const viewer = await getViewer();
   if (viewer?.role !== "admin") return new Response("Staff only.", { status: 403 });
   const now = Date.now();
-  const rows = campaignsWhere("c.status != 'draft'").sort((a, b) => escrowBalance(b) - escrowBalance(a));
+  const rows = (await campaignsWhere("c.status != 'draft'")).sort((a, b) => escrowBalance(b) - escrowBalance(a));
   const body = [
     ["Campaign", "Creator", "Status", "Currency", "Raised", "Released", "Refunded (paid)", "Refunds queued", "Escrow balance", "Available to release"]
       .map(csv)

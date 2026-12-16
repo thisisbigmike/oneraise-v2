@@ -85,8 +85,8 @@ interface DisputeJoined extends DisputeRowDb {
   assignee_name: string | null;
 }
 
-function disputesJoined(where: string, ...params: (string | number)[]): DisputeJoined[] {
-  return all<DisputeJoined>(
+async function disputesJoined(where: string, ...params: (string | number)[]): Promise<DisputeJoined[]> {
+  return await all<DisputeJoined>(
     `SELECT d.*, m.campaign_id, m.position, m.label, m.amount, u.name AS assignee_name
      FROM disputes d JOIN milestones m ON m.id = d.milestone_id LEFT JOIN users u ON u.id = d.assignee_id
      WHERE ${where} ORDER BY d.deadline_at`,
@@ -97,14 +97,14 @@ function disputesJoined(where: string, ...params: (string | number)[]): DisputeJ
 export async function getDisputes(viewer: Viewer): Promise<{ rows: DisputeRow[]; heldPending: string }> {
   await connection();
   const now = Date.now();
-  const disputes = disputesJoined("d.status != 'withdrawn'").sort((a, b) => {
+  const disputes = (await disputesJoined("d.status != 'withdrawn'")).sort((a, b) => {
     const aOpen = a.status !== "resolved";
     const bOpen = b.status !== "resolved";
     if (aOpen !== bOpen) return aOpen ? -1 : 1;
     return aOpen ? a.deadline_at - b.deadline_at : (b.decided_at ?? 0) - (a.decided_at ?? 0);
   });
-  const campaigns = new Map(campaignsWhere().map((c) => [c.id, c]));
-  const counts = disputeCountsByMilestone(disputes.map((d) => d.milestone_id));
+  const campaigns = new Map((await campaignsWhere()).map((c) => [c.id, c]));
+  const counts = await disputeCountsByMilestone(disputes.map((d) => d.milestone_id));
   let held = 0;
   const rows = disputes.map((d) => {
     const status = disputeStatus(d, now);
@@ -134,25 +134,25 @@ export async function getDisputes(viewer: Viewer): Promise<{ rows: DisputeRow[];
 export async function getDisputeCase(slug: string): Promise<DisputeCaseDetail | null> {
   await connection();
   const now = Date.now();
-  const d = disputesJoined("d.code = ? COLLATE NOCASE", slug)[0];
+  const d = (await disputesJoined("upper(d.code) = upper(?::text)", slug))[0];
   if (!d) return null;
-  const c = campaignById(d.campaign_id)!;
-  const m = get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", d.milestone_id)!;
-  const complaints = all<{ backer_name: string; amount: number; created_at: number; note: string }>(
+  const c = (await campaignById(d.campaign_id))!;
+  const m = (await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", d.milestone_id))!;
+  const complaints = await all<{ backer_name: string; amount: number; created_at: number; note: string }>(
     `SELECT p.backer_name, p.amount, r.created_at, r.note FROM milestone_reviews r JOIN pledges p ON p.id = r.pledge_id
      WHERE r.milestone_id = ? AND r.decision = 'dispute' ORDER BY r.created_at`,
     d.milestone_id,
   );
   const shown = complaints.slice(0, 2);
   const disputingPledged = complaints.reduce((s, x) => s + x.amount, 0);
-  const history = get<{ released: number; clean: number }>(
+  const history = (await get<{ released: number; clean: number }>(
     `SELECT COUNT(*) AS released,
             SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM disputes x WHERE x.milestone_id = m.id) THEN 1 ELSE 0 END) AS clean
      FROM milestones m JOIN campaigns cc ON cc.id = m.campaign_id
      WHERE cc.creator_id = ? AND m.state = 'released'`,
     c.creator_id,
-  )!;
-  const decider = d.decided_by ? get<{ name: string }>("SELECT name FROM users WHERE id = ?", d.decided_by)?.name : null;
+  ))!;
+  const decider = d.decided_by ? (await get<{ name: string }>("SELECT name FROM users WHERE id = ?", d.decided_by))?.name : null;
   const status = disputeStatus(d, now);
   const more = complaints.length - shown.length;
 
@@ -236,18 +236,18 @@ export async function getDisputeCase(slug: string): Promise<DisputeCaseDetail | 
 export async function getReleaseQueue(): Promise<{ rows: ReleaseRow[]; awaitingAmount: string; awaitingCount: number }> {
   await connection();
   const now = Date.now();
-  const milestones = all<MilestoneRow>(
+  const milestones = await all<MilestoneRow>(
     "SELECT * FROM milestones WHERE state = 'submitted' AND window_ends_at <= ? ORDER BY window_ends_at",
     now,
   );
   const campaigns = new Map(
     milestones.length
-      ? campaignsWhere(`c.id IN (${placeholders(milestones.length)})`, ...milestones.map((m) => m.campaign_id)).map((c) => [c.id, c])
+      ? (await campaignsWhere(`c.id IN (${placeholders(milestones.length)})`, ...milestones.map((m) => m.campaign_id))).map((c) => [c.id, c])
       : [],
   );
-  const disputes = openDisputesByMilestone(milestones.map((m) => m.id));
-  const counts = disputeCountsByMilestone(milestones.map((m) => m.id));
-  const holders = new Map(all<{ id: number; name: string }>("SELECT id, name FROM users WHERE role = 'admin'").map((u) => [u.id, u.name]));
+  const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
+  const counts = await disputeCountsByMilestone(milestones.map((m) => m.id));
+  const holders = new Map((await all<{ id: number; name: string }>("SELECT id, name FROM users WHERE role = 'admin'")).map((u) => [u.id, u.name]));
 
   const order: Record<ReleaseRow["state"], number> = { clear: 0, held: 1, "stale-kyc": 2, blocked: 3 };
   const rows = milestones
@@ -298,7 +298,7 @@ const IDENTITY_STATUS: Record<string, IdentityRow["status"]> = {
 export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary: string }> {
   await connection();
   const now = Date.now();
-  const checks = all<{
+  const checks = await all<{
     id: number;
     creator_id: number;
     status: string;
@@ -314,18 +314,18 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
      WHERE ic.status IN ('incomplete', 'ready', 'resubmitted') ORDER BY ic.submitted_at`,
   );
   let blockedDrafts = 0;
-  const rows = checks.map((ic) => {
+  const rows = await Promise.all(checks.map(async (ic) => {
     const items = JSON.parse(ic.documents) as IdentityPanel["items"];
     const checkBadges = JSON.parse(ic.checks) as IdentityPanel["checks"];
     const submitted = items.filter((i) => i.submitted).length;
-    const blockedRelease = get<{ amount: number }>(
+    const blockedRelease = await get<{ amount: number }>(
       `SELECT m.amount FROM milestones m JOIN campaigns c ON c.id = m.campaign_id
        WHERE c.creator_id = ? AND m.state = 'submitted' AND m.window_ends_at <= ? ORDER BY m.window_ends_at LIMIT 1`,
       ic.creator_id,
       now,
     );
-    const draft = get("SELECT 1 FROM campaigns WHERE creator_id = ? AND status = 'draft'", ic.creator_id);
-    const live = campaignsWhere("c.creator_id = ? AND c.status IN ('live', 'paused')", ic.creator_id);
+    const draft = await get("SELECT 1 FROM campaigns WHERE creator_id = ? AND status = 'draft'", ic.creator_id);
+    const live = await campaignsWhere("c.creator_id = ? AND c.status IN ('live', 'paused')", ic.creator_id);
     const heldLive = live.reduce((s, c) => s + available(c), 0);
     if (draft) blockedDrafts++;
     const blocking = blockedRelease ? usd(blockedRelease.amount) : draft ? "Campaign draft" : "—";
@@ -364,7 +364,7 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
       panel: { creator: ic.name, documentsCount: `${submitted} of ${items.length}`, items, checks: checkBadges },
       options,
     } satisfies IdentityRow;
-  });
+  }));
   return {
     rows,
     summary: `${count(rows.length)} pending · ${plural(blockedDrafts, "campaign")} blocked from going live`,
@@ -377,7 +377,7 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
 
 export async function getRefunds(): Promise<RefundsData> {
   await connection();
-  const batches = all<{
+  const batches = await all<{
     id: number;
     code: string;
     reason: string;
@@ -396,9 +396,9 @@ export async function getRefunds(): Promise<RefundsData> {
             COALESCE(SUM(CASE WHEN r.status != 'paid' THEN r.amount ELSE 0 END), 0) AS outstanding,
             COUNT(DISTINCT CASE WHEN r.status != 'paid' THEN r.pledge_id END) AS outstanding_donors
      FROM refund_batches b JOIN campaigns c ON c.id = b.campaign_id LEFT JOIN refunds r ON r.batch_id = b.id
-     GROUP BY b.id ORDER BY (b.status = 'settled'), b.created_at DESC`,
+     GROUP BY b.id, c.title ORDER BY (b.status = 'settled'), b.created_at DESC`,
   );
-  const failed = all<{ id: number; backer_name: string; card_label: string | null; amount: number; failure_reason: string | null; failure_action: string | null; code: string }>(
+  const failed = await all<{ id: number; backer_name: string; card_label: string | null; amount: number; failure_reason: string | null; failure_action: string | null; code: string }>(
     `SELECT r.id, p.backer_name, p.card_label, r.amount, r.failure_reason, r.failure_action, b.code
      FROM refunds r JOIN pledges p ON p.id = r.pledge_id JOIN refund_batches b ON b.id = r.batch_id
      WHERE r.status = 'failed' ORDER BY b.created_at DESC, r.id`,
@@ -446,19 +446,19 @@ export async function getRefunds(): Promise<RefundsData> {
 export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]; summary: string }> {
   await connection();
   const now = Date.now();
-  const grouped = all<{ campaign_id: number; n: number; oldest: number }>(
+  const grouped = await all<{ campaign_id: number; n: number; oldest: number }>(
     `SELECT campaign_id, COUNT(*) AS n, MIN(created_at) AS oldest FROM reports
      WHERE status = 'open' AND campaign_id IS NOT NULL GROUP BY campaign_id ORDER BY n DESC`,
   );
-  const unmatched = get<{ n: number }>("SELECT COUNT(*) AS n FROM reports WHERE status = 'open' AND campaign_id IS NULL")!.n;
-  const rows = grouped.map((g) => {
-    const c = campaignById(g.campaign_id)!;
-    const reasons = all<{ reason: string; n: number }>(
+  const unmatched = (await get<{ n: number }>("SELECT COUNT(*) AS n FROM reports WHERE status = 'open' AND campaign_id IS NULL"))!.n;
+  const rows = await Promise.all(grouped.map(async (g) => {
+    const c = (await campaignById(g.campaign_id))!;
+    const reasons = await all<{ reason: string; n: number }>(
       "SELECT reason, COUNT(*) AS n FROM reports WHERE status = 'open' AND campaign_id = ? GROUP BY reason ORDER BY n DESC",
       g.campaign_id,
     );
-    const milestones = get<{ n: number }>("SELECT COUNT(*) AS n FROM milestones WHERE campaign_id = ?", c.id)!.n;
-    const creatorSince = get<{ created_at: number }>("SELECT created_at FROM creators WHERE id = ?", c.creator_id)!.created_at;
+    const milestones = (await get<{ n: number }>("SELECT COUNT(*) AS n FROM milestones WHERE campaign_id = ?", c.id))!.n;
+    const creatorSince = (await get<{ created_at: number }>("SELECT created_at FROM creators WHERE id = ?", c.creator_id))!.created_at;
     const verified = c.kyc_status === "verified";
     return {
       id: c.slug,
@@ -488,7 +488,7 @@ export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]
         { value: "dismiss", label: "Dismiss the reports", description: "Campaign stays live. Reporters are told no breach was found." },
       ],
     } satisfies ModerationCampaign;
-  });
+  }));
   const total = rows.reduce((s, r) => s + r.reports, 0) + unmatched;
   return {
     rows,
@@ -507,9 +507,9 @@ const FX: Record<string, { symbol: string; perUsd: number }> = {
   NGN: { symbol: "₦", perUsd: 1520 },
 };
 
-function heldBreakdown(rows: CampaignRow[], now: number) {
-  const milestones = milestonesByCampaign(rows.map((c) => c.id));
-  const disputes = openDisputesByMilestone([...milestones.values()].flat().map((m) => m.id));
+async function heldBreakdown(rows: CampaignRow[], now: number) {
+  const milestones = await milestonesByCampaign(rows.map((c) => c.id));
+  const disputes = await openDisputesByMilestone([...milestones.values()].flat().map((m) => m.id));
   let frozen = 0;
   let awaiting = 0;
   let overdue = 0;
@@ -532,10 +532,10 @@ function heldBreakdown(rows: CampaignRow[], now: number) {
 export async function getEscrowLedger(): Promise<EscrowLedgerData> {
   await connection();
   const now = Date.now();
-  const rows = campaignsWhere("c.status != 'draft'");
+  const rows = await campaignsWhere("c.status != 'draft'");
   const total = rows.reduce((s, c) => s + escrowBalance(c), 0);
   const queued = rows.reduce((s, c) => s + (c.refunded_total - c.refunded_paid), 0);
-  const { frozen, awaiting, overdue, milestones, disputes } = heldBreakdown(rows, now);
+  const { frozen, awaiting, overdue, milestones, disputes } = await heldBreakdown(rows, now);
   const onSchedule = Math.max(0, total - frozen - awaiting - overdue - queued);
   const pct = (v: number) => (total > 0 ? Math.round((v / total) * 1000) / 10 : 0);
 
@@ -604,15 +604,15 @@ export async function searchUsers(q: string): Promise<UserSearchResult[]> {
   await connection();
   const term = q.trim();
   const rows = term
-    ? all<{ id: number; name: string; email: string; role: string }>(
-        `SELECT id, name, email, role FROM users WHERE email LIKE ? OR name LIKE ? OR CAST(id AS TEXT) = ?
+    ? await all<{ id: number; name: string; email: string; role: string }>(
+        `SELECT id, name, email, role FROM users WHERE email ILIKE ? OR name ILIKE ? OR CAST(id AS TEXT) = ?
          ORDER BY (email = ?) DESC, created_at DESC LIMIT 8`,
         `%${term}%`,
         `%${term}%`,
         term,
         term,
       )
-    : all<{ id: number; name: string; email: string; role: string }>(
+    : await all<{ id: number; name: string; email: string; role: string }>(
         "SELECT id, name, email, role FROM users ORDER BY created_at DESC LIMIT 8",
       );
   return rows.map((r) => ({ ...r, role: r.role[0].toUpperCase() + r.role.slice(1) }));
@@ -621,7 +621,7 @@ export async function searchUsers(q: string): Promise<UserSearchResult[]> {
 export async function getUserProfile(userId: number): Promise<UserProfileData | null> {
   await connection();
   const now = Date.now();
-  const u = get<{
+  const u = await get<{
     id: number;
     name: string;
     email: string;
@@ -634,14 +634,14 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     last_sign_in_at: number | null;
   }>("SELECT * FROM users WHERE id = ?", userId);
   if (!u) return null;
-  const pledges = all<{ id: number; campaign_id: number; amount: number; created_at: number; refunded: number }>(
+  const pledges = await all<{ id: number; campaign_id: number; amount: number; created_at: number; refunded: number }>(
     `SELECT p.id, p.campaign_id, p.amount, p.created_at, COALESCE((SELECT SUM(amount) FROM refunds r WHERE r.pledge_id = p.id), 0) AS refunded
      FROM pledges p WHERE p.user_id = ? ORDER BY p.created_at DESC`,
     userId,
   );
   const campaignIds = [...new Set(pledges.map((p) => p.campaign_id))];
   const campaigns = new Map(
-    campaignIds.length ? campaignsWhere(`c.id IN (${placeholders(campaignIds.length)})`, ...campaignIds).map((c) => [c.id, c]) : [],
+    campaignIds.length ? (await campaignsWhere(`c.id IN (${placeholders(campaignIds.length)})`, ...campaignIds)).map((c) => [c.id, c]) : [],
   );
   let held = 0;
   let lifetime = 0;
@@ -662,11 +662,11 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
       status: fullyRefunded ? ("refunded" as const) : displayStatus(c, now),
     };
   });
-  const disputesRaised = get<{ n: number }>(
+  const disputesRaised = (await get<{ n: number }>(
     "SELECT COUNT(*) AS n FROM milestone_reviews r JOIN pledges p ON p.id = r.pledge_id WHERE p.user_id = ? AND r.decision = 'dispute'",
     userId,
-  )!.n;
-  const sessions = get<{ n: number }>("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires_at > ?", userId, now)!.n;
+  ))!.n;
+  const sessions = (await get<{ n: number }>("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires_at > ?", userId, now))!.n;
   return {
     id: u.id,
     initials: initialsOf(u.name),
@@ -710,10 +710,10 @@ const FILTER_FOR: Record<string, AuditEntry["filterTag"]> = {
 
 export async function getAuditLog(limit = 300): Promise<AuditEntry[]> {
   await connection();
-  return all<{ id: number; at: number; actor_name: string; action: string; target: string; reason: string; amount: number | null; source: string }>(
+  return (await all<{ id: number; at: number; actor_name: string; action: string; target: string; reason: string; amount: number | null; source: string }>(
     "SELECT * FROM audit_log ORDER BY at DESC, id DESC LIMIT ?",
     limit,
-  ).map((e) => ({
+  )).map((e) => ({
     id: e.id,
     timestamp: auditTimestamp(e.at),
     actor: e.actor_name,
@@ -733,49 +733,49 @@ export async function getAuditLog(limit = 300): Promise<AuditEntry[]> {
 export async function getAdminCounts(): Promise<AdminCounts> {
   await connection();
   const now = Date.now();
-  const n = (sql: string, ...params: number[]) => get<{ n: number }>(sql, ...params)!.n;
+  const n = async (sql: string, ...params: number[]) => (await get<{ n: number }>(sql, ...params))!.n;
   return {
-    disputes: n(`SELECT COUNT(*) AS n FROM disputes WHERE ${OPEN_DISPUTE}`),
-    releases: n("SELECT COUNT(*) AS n FROM milestones WHERE state = 'submitted' AND window_ends_at <= ?", now),
-    identity: n("SELECT COUNT(*) AS n FROM identity_checks WHERE status IN ('incomplete', 'ready', 'resubmitted')"),
-    refunds: n("SELECT COUNT(*) AS n FROM refund_batches WHERE status = 'queued'"),
-    moderation: n("SELECT COUNT(DISTINCT COALESCE(campaign_id, -id)) AS n FROM reports WHERE status = 'open'"),
+    disputes: await n(`SELECT COUNT(*) AS n FROM disputes WHERE ${OPEN_DISPUTE}`),
+    releases: await n("SELECT COUNT(*) AS n FROM milestones WHERE state = 'submitted' AND window_ends_at <= ?", now),
+    identity: await n("SELECT COUNT(*) AS n FROM identity_checks WHERE status IN ('incomplete', 'ready', 'resubmitted')"),
+    refunds: await n("SELECT COUNT(*) AS n FROM refund_batches WHERE status = 'queued'"),
+    moderation: await n("SELECT COUNT(DISTINCT COALESCE(campaign_id, -id)) AS n FROM reports WHERE status = 'open'"),
   };
 }
 
 export async function getAdminOverview(): Promise<AdminOverviewData> {
   await connection();
   const now = Date.now();
-  const rows = campaignsWhere("c.status != 'draft'");
+  const rows = await campaignsWhere("c.status != 'draft'");
   const live = rows.filter((c) => c.status === "live" && (c.ends_at ?? 0) > now).length;
   const held = rows.reduce((s, c) => s + escrowBalance(c), 0);
   const d = new Date(now);
   const monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
-  const released = get<{ n: number; total: number }>(
+  const released = (await get<{ n: number; total: number }>(
     "SELECT COUNT(*) AS n, COALESCE(SUM(gross), 0) AS total FROM payouts WHERE released_at >= ?",
     monthStart,
-  )!;
+  ))!;
 
-  const open = disputesJoined(OPEN_DISPUTE.replace(/status/, "d.status"));
+  const open = await disputesJoined(OPEN_DISPUTE.replace(/status/, "d.status"));
   const breaching = open.filter((x) => disputeStatus(x, now) === "Breaching");
   const releases = await getReleaseQueue();
-  const identity = all<{ submitted_at: number; status: string }>(
+  const identity = await all<{ submitted_at: number; status: string }>(
     "SELECT submitted_at, status FROM identity_checks WHERE status IN ('incomplete', 'ready', 'resubmitted') ORDER BY submitted_at",
   );
   const refunds = await getRefunds();
-  const moderation = get<{ campaigns: number; reports: number; oldest: number | null }>(
+  const moderation = (await get<{ campaigns: number; reports: number; oldest: number | null }>(
     "SELECT COUNT(DISTINCT campaign_id) AS campaigns, COUNT(*) AS reports, MIN(created_at) AS oldest FROM reports WHERE status = 'open'",
-  )!;
+  ))!;
   const counts = await getAdminCounts();
   const clear = releases.rows.filter((r) => r.state === "clear");
-  const disputeCounts = disputeCountsByMilestone(breaching.map((x) => x.milestone_id));
+  const disputeCounts = await disputeCountsByMilestone(breaching.map((x) => x.milestone_id));
   const campaignTitles = new Map(rows.map((c) => [c.id, c.title]));
   const failedCards = refunds.failed.length;
   const oldestRelease = releases.rows.length
-    ? Math.min(...all<{ w: number }>("SELECT window_ends_at AS w FROM milestones WHERE state = 'submitted' AND window_ends_at <= ?", now).map((r) => r.w))
+    ? Math.min(...(await all<{ w: number }>("SELECT window_ends_at AS w FROM milestones WHERE state = 'submitted' AND window_ends_at <= ?", now)).map((r) => r.w))
     : null;
 
-  const lastActions = all<{ id: number; at: number; actor_name: string; action: string; target: string; amount: number | null }>(
+  const lastActions = await all<{ id: number; at: number; actor_name: string; action: string; target: string; amount: number | null }>(
     "SELECT id, at, actor_name, action, target, amount FROM audit_log ORDER BY at DESC, id DESC LIMIT 5",
   );
   const verb: Record<string, string> = {
@@ -886,4 +886,4 @@ export async function getAdminOverview(): Promise<AdminOverviewData> {
   };
 }
 
-export const adminMilestone = (id: number) => get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", id);
+export const adminMilestone = async (id: number) => await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", id);

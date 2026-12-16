@@ -11,7 +11,7 @@ const csv = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 export async function GET() {
   const viewer = await getViewer();
   if (!viewer || viewer.creatorId == null) return new Response("Sign in with your creator account.", { status: 401 });
-  const campaigns = all<{ id: number; slug: string; status: string }>(
+  const campaigns = await all<{ id: number; slug: string; status: string }>(
     "SELECT id, slug, status FROM campaigns WHERE creator_id = ? ORDER BY created_at DESC",
     viewer.creatorId,
   );
@@ -19,7 +19,7 @@ export async function GET() {
   const campaign = campaigns.find((c) => c.slug === chosen) ?? campaigns.find((c) => c.status === "live") ?? campaigns[0];
   if (!campaign) return new Response("No campaign yet.", { status: 404 });
 
-  const rows = all<{ backer_name: string; backer_location: string; amount: number; tier: string | null; created_at: number }>(
+  const rows = await all<{ backer_name: string; backer_location: string; amount: number; tier: string | null; created_at: number }>(
     `SELECT p.backer_name, p.backer_location, p.amount, t.label AS tier, p.created_at
      FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id WHERE p.campaign_id = ? ORDER BY p.created_at DESC`,
     campaign.id,

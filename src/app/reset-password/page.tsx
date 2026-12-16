@@ -19,9 +19,9 @@ function browserOf(ua: string | null): string {
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const now = await requestNow();
   const { token } = await searchParams;
-  const found = token ? peekToken(token, "reset") : null;
+  const found = token ? await peekToken(token, "reset") : null;
   const sessions = found
-    ? all<{ user_agent: string | null; created_at: number }>(
+    ? await all<{ user_agent: string | null; created_at: number }>(
         "SELECT user_agent, created_at FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 4",
         found.userId,
         now,
