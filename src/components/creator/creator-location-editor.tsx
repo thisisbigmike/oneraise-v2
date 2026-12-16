@@ -4,12 +4,13 @@ import { useActionState, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
 import { saveCreatorLocation } from "@/server/actions/creator";
+import type { ActionState } from "@/lib/view-models";
 import styles from "./creator-location-editor.module.css";
 
 export function CreatorLocationEditor({ location }: { location: string }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(location);
-  const [state, action, pending] = useActionState(async (_previous, formData: FormData) => {
+  const [state, action, pending] = useActionState(async (_previous: ActionState, formData: FormData) => {
     const result = await saveCreatorLocation({}, formData);
     if (result.ok) setEditing(false);
     return result;

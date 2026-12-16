@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
 import { saveCreatorProfileImage } from "@/server/actions/creator";
+import type { ActionState } from "@/lib/view-models";
 import styles from "./creator-image-upload.module.css";
 
 export function CreatorImageUpload({ kind, onPreviewChange }: { kind: "profile" | "cover"; onPreviewChange?: (url: string | null) => void }) {
@@ -11,7 +12,7 @@ export function CreatorImageUpload({ kind, onPreviewChange }: { kind: "profile" 
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const isCover = kind === "cover";
-  const [state, action, pending] = useActionState(async (_previous, formData: FormData) => {
+  const [state, action, pending] = useActionState(async (_previous: ActionState, formData: FormData) => {
     const result = await saveCreatorProfileImage({}, formData);
     if (result.ok) {
       setPreview(null);
