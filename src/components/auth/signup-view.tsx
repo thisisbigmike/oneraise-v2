@@ -9,6 +9,7 @@ import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status
 import { COUNTRY_NAMES } from "@/lib/countries";
 import { signUp } from "@/server/actions/auth";
 import type { ContextCampaign } from "@/lib/view-models";
+import { Select } from "@/components/ui/select";
 
 type Role = "donor" | "creator";
 
@@ -339,33 +340,14 @@ export function SignUpView({
               <label htmlFor="su-country" style={{ fontSize: 14, fontWeight: 500 }}>
                 Country of residence
               </label>
-              <div style={{ position: "relative", display: "flex" }}>
-                <select
-                  id="su-country"
-                  name="country"
-                  className="ms-input"
-                  style={{ height: "var(--control-h-lg)", appearance: "none", paddingRight: 40, cursor: "pointer" }}
-                  aria-describedby="su-country-note"
-                  defaultValue={state.values?.country ?? COUNTRY_NAMES[0]}
-                >
-                  {COUNTRY_NAMES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-                <span
-                  style={{
-                    position: "absolute",
-                    right: 14,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    pointerEvents: "none",
-                    color: "hsl(var(--muted-foreground))",
-                    display: "flex",
-                  }}
-                >
-                  <Icon name="chevron-down" size={16} style={{ width: 16, height: 16 }} />
-                </span>
-              </div>
+              <Select
+                id="su-country"
+                name="country"
+                options={COUNTRY_NAMES}
+                defaultValue={state.values?.country ?? COUNTRY_NAMES[0]}
+                aria-describedby="su-country-note"
+                style={{ height: "var(--control-h-lg)" }}
+              />
               <span id="su-country-note" style={{ fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
                 Sets the currency you donate in and the campaigns you are eligible to fund. Raising funds later needs this to match your payout account.
               </span>

@@ -7,6 +7,7 @@ import { Footer } from "@/components/landing/footer";
 import { Icon } from "@/components/ui/icon";
 import { FormError, SubmitButton } from "@/components/ui/form-status";
 import { createCampaign } from "@/server/actions/creator";
+import { Select } from "@/components/ui/select";
 
 const CATEGORIES = [
   "Craft & material",
@@ -278,40 +279,7 @@ export function CreateCampaignPage() {
                   }}
                 >
                   <Field label="Category" htmlFor="cc-category">
-                    <div style={{ position: "relative", display: "flex" }}>
-                      <select
-                        id="cc-category"
-                        className="ms-input"
-                        style={{
-                          appearance: "none",
-                          paddingRight: 40,
-                          cursor: "pointer",
-                        }}
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                      >
-                        {CATEGORIES.map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </select>
-                      <span
-                        style={{
-                          position: "absolute",
-                          right: 14,
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          pointerEvents: "none",
-                          color: "hsl(var(--muted-foreground))",
-                          display: "flex",
-                        }}
-                      >
-                        <Icon
-                          name="chevron-down"
-                          size={16}
-                          style={{ width: 16, height: 16 }}
-                        />
-                      </span>
-                    </div>
+                    <Select id="cc-category" options={CATEGORIES} value={category} onChange={setCategory} />
                   </Field>
                   <Field label="Location" htmlFor="cc-location">
                     <input
@@ -362,40 +330,7 @@ export function CreateCampaignPage() {
                     />
                   </Field>
                   <Field label="Currency" htmlFor="cc-currency">
-                    <div style={{ position: "relative", display: "flex" }}>
-                      <select
-                        id="cc-currency"
-                        className="ms-input"
-                        style={{
-                          appearance: "none",
-                          paddingRight: 40,
-                          cursor: "pointer",
-                        }}
-                        value={currency}
-                        onChange={(e) => setCurrency(e.target.value)}
-                      >
-                        {CURRENCIES.map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </select>
-                      <span
-                        style={{
-                          position: "absolute",
-                          right: 14,
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          pointerEvents: "none",
-                          color: "hsl(var(--muted-foreground))",
-                          display: "flex",
-                        }}
-                      >
-                        <Icon
-                          name="chevron-down"
-                          size={16}
-                          style={{ width: 16, height: 16 }}
-                        />
-                      </span>
-                    </div>
+                    <Select id="cc-currency" options={CURRENCIES} value={currency} onChange={setCurrency} />
                   </Field>
                 </div>
                 <Field
