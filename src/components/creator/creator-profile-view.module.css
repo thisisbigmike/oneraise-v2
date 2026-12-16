@@ -1,0 +1,154 @@
+.page {
+  min-height: 100vh;
+  background: hsl(var(--canvas));
+}
+
+.main {
+  width: min(100% - 48px, 1000px);
+  margin: 0 auto;
+  padding: 30px 0 88px;
+}
+
+.identity {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 24px;
+  background: hsl(var(--surface));
+  box-shadow: var(--shadow-xs);
+}
+
+.cover {
+  height: 168px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 82% 20%, hsl(var(--primary) / .14), transparent 35%),
+    linear-gradient(115deg, hsl(var(--secondary)), hsl(var(--surface)) 72%);
+}
+
+.coverHasImage {
+  background-size: cover;
+  background-position: center;
+}
+
+.coverMark {
+  position: absolute;
+  left: 28px;
+  top: 24px;
+  color: hsl(var(--primary-hover));
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+.coverOrb {
+  position: absolute;
+  right: 12%;
+  bottom: -96px;
+  width: 240px;
+  height: 240px;
+  border: 1px solid hsl(var(--primary) / .12);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px hsl(var(--primary) / .025), 0 0 0 58px hsl(var(--primary) / .025);
+}
+
+.identityRow {
+  min-height: 122px;
+  padding: 0 28px 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.avatarImage {
+  width: 96px;
+  height: 96px;
+  flex: 0 0 96px;
+  margin-top: -42px;
+  position: relative;
+  object-fit: cover;
+  border: 5px solid hsl(var(--surface));
+  border-radius: 50%;
+  background: hsl(var(--secondary));
+}
+
+.avatarFallback {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 96px;
+  margin-top: -42px;
+  position: relative;
+  place-items: center;
+  border: 5px solid hsl(var(--surface));
+  border-radius: 50%;
+  background: hsl(var(--secondary));
+  color: hsl(var(--primary-hover));
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.identityCopy { min-width: 0; flex: 1; }
+.nameRow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.name { margin: 0; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.12; letter-spacing: -.025em; }
+.verified { flex: 0 0 auto; }
+.location { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: hsl(var(--muted-foreground)); font-size: 14px; }
+.supportButton { flex: 0 0 auto; }
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(230px, .72fr) minmax(0, 1.6fr);
+  gap: 42px;
+  align-items: start;
+  margin-top: 36px;
+}
+
+.aboutCard { padding: 8px 0 0; }
+.sectionLabel { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; }
+.bio { margin: 12px 0 24px; font-size: 15px; line-height: 1.75; white-space: pre-wrap; }
+.stats { display: flex; flex-wrap: wrap; gap: 26px; padding-top: 18px; border-top: 1px solid hsl(var(--border)); }
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.statValue { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+.statLabel { color: hsl(var(--muted-foreground)); font-size: 12px; }
+
+.campaignSection { min-width: 0; }
+.campaignHeading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.heading { margin: 5px 0 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; }
+.count { padding-bottom: 3px; color: hsl(var(--muted-foreground)); font-size: 13px; }
+.campaignList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.campaignCard { overflow: hidden; display: flex; flex-direction: column; border: 1px solid hsl(var(--border)); border-radius: 18px; background: hsl(var(--surface)); box-shadow: var(--shadow-xs); color: inherit; text-decoration: none; transition: transform 160ms ease, box-shadow 160ms ease; }
+.campaignCard:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.campaignBody { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.campaignMeta { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: hsl(var(--muted-foreground)); font-size: 12px; }
+.campaignBody h3 { margin: 0; font-family: var(--font-display, Georgia, serif); font-size: 22px; line-height: 1.25; letter-spacing: -.015em; }
+.campaignLocation { display: flex; align-items: center; gap: 5px; margin: -4px 0 2px; color: hsl(var(--muted-foreground)); font-size: 13px; }
+.campaignAction { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--primary-hover)); font-size: 14px; font-weight: 600; }
+.emptyState { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 38px 22px; border: 1px solid hsl(var(--border)); border-radius: 18px; background: hsl(var(--surface)); text-align: center; }
+.emptyIcon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: hsl(var(--secondary)); color: hsl(var(--primary-hover)); }
+.emptyState h3 { margin: 3px 0 0; font-size: 17px; }
+.emptyState p { margin: 0 0 8px; color: hsl(var(--muted-foreground)); font-size: 13px; line-height: 1.55; }
+
+@media (max-width: 700px) {
+  .main { width: min(100% - 32px, 520px); padding: 18px 0 56px; }
+  .identity { border-radius: 19px; }
+  .cover { height: 112px; }
+  .coverMark { left: 18px; top: 16px; font-size: 15px; }
+  .coverOrb { right: 0; width: 180px; height: 180px; bottom: -84px; }
+  .identityRow { min-height: 0; padding: 0 18px 20px; gap: 13px; align-items: flex-start; flex-wrap: wrap; }
+  .avatarImage { width: 76px; height: 76px; flex-basis: 76px; margin-top: -30px; }
+  .avatarFallback { width: 76px; height: 76px; flex-basis: 76px; margin-top: -30px; font-size: 23px; }
+  .identityCopy { padding-top: 12px; flex-basis: calc(100% - 100px); }
+  .name { font-size: 25px; }
+  .verified { font-size: 10px; }
+  .location { margin-top: 7px; font-size: 13px; }
+  .supportButton { width: 100%; justify-content: center; margin-top: 2px; }
+  .contentGrid { display: flex; flex-direction: column; gap: 32px; margin-top: 28px; }
+  .aboutCard { width: 100%; padding: 0; }
+  .bio { margin: 9px 0 18px; font-size: 14px; }
+  .stats { gap: 24px; }
+  .campaignSection { width: 100%; }
+  .heading { font-size: 25px; }
+  .campaignBody { padding: 16px; }
+  .campaignBody h3 { font-size: 20px; }
+}

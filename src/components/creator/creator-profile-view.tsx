@@ -3,12 +3,12 @@ import Image from "next/image";
 import { Header } from "@/components/landing/header";
 import { Footer } from "@/components/landing/footer";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
-import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { plural } from "@/lib/format";
 import type { CampaignCard } from "@/lib/view-models";
+import styles from "./creator-profile-view.module.css";
 
 type CreatorProfile = {
   name: string; initials: string; location: string; bio: string;
@@ -17,49 +17,61 @@ type CreatorProfile = {
 };
 
 export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
+  const featured = profile.campaigns[0];
   return (
-    <div style={{ background: "hsl(var(--canvas))", minHeight: "100vh" }}>
+    <div className={styles.page}>
       <Header />
-      <main style={{ maxWidth: 1120, margin: "0 auto", padding: "36px 24px 80px" }}>
-        <div style={{ height: "clamp(150px, 28vw, 280px)", borderRadius: "var(--radius-xl)", overflow: "hidden", background: "hsl(var(--secondary))", backgroundImage: profile.coverImageUrl ? `url('${profile.coverImageUrl}')` : undefined, backgroundPosition: "center", backgroundSize: "cover" }} aria-label="Creator cover image" />
-        <section style={{ display: "flex", gap: 22, alignItems: "flex-end", flexWrap: "wrap", padding: "0 24px", marginTop: -44, position: "relative" }}>
-          {profile.profileImageUrl ? <Image src={profile.profileImageUrl} alt={`${profile.name} profile`} width={104} height={104} unoptimized style={{ width: 104, height: 104, borderRadius: "50%", border: "5px solid hsl(var(--canvas))", objectFit: "cover", background: "hsl(var(--surface))" }} /> : <Avatar initials={profile.initials} size={104} fontSize={30} style={{ border: "5px solid hsl(var(--canvas))" }} />}
-          <div style={{ flex: 1, minWidth: 220, paddingBottom: 8 }}>
-            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <h1 className="font-display" style={{ fontSize: "clamp(28px, 4vw, 38px)", margin: 0, lineHeight: 1.15 }}>{profile.name}</h1>
-              {profile.verified && <span className="ms-badge ms-badge--outline"><Icon name="shield-check" size={13} style={{ width: 13, height: 13 }} /> Verified creator</span>}
+      <main className={styles.main}>
+        <section className={styles.identity} aria-label={`${profile.name} creator profile`}>
+          <div className={`${styles.cover} ${profile.coverImageUrl ? styles.coverHasImage : ""}`} style={profile.coverImageUrl ? { backgroundImage: `url('${profile.coverImageUrl}')` } : undefined}>
+            {!profile.coverImageUrl && <><span className={styles.coverMark}>OneRaise</span><span className={styles.coverOrb} aria-hidden="true" /></>}
+          </div>
+          <div className={styles.identityRow}>
+            {profile.profileImageUrl ? <Image src={profile.profileImageUrl} alt={`${profile.name} profile`} width={96} height={96} unoptimized className={styles.avatarImage} /> : <div className={styles.avatarFallback} aria-hidden="true">{profile.initials}</div>}
+            <div className={styles.identityCopy}>
+              <div className={styles.nameRow}>
+                <h1 className={`font-display ${styles.name}`}>{profile.name}</h1>
+                {profile.verified && <span className={`ms-badge ms-badge--outline ${styles.verified}`}><Icon name="shield-check" size={13} style={{ width: 13, height: 13 }} /> Verified</span>}
+              </div>
+              <div className={styles.location}><Icon name="map-pin" size={15} style={{ width: 15, height: 15 }} /> {profile.location}</div>
             </div>
-            <p style={{ margin: "8px 0 0", color: "hsl(var(--muted-foreground))", fontSize: 14 }}>{profile.location}</p>
-          </div>
-          <Link href="/discover" className="ms-btn ms-btn--secondary ms-btn--md" style={{ marginBottom: 8 }}>Discover campaigns</Link>
-        </section>
-        <section style={{ margin: "28px 0 0", padding: 24, border: "1px solid hsl(var(--border))", borderRadius: "var(--radius-lg)", background: "hsl(var(--surface))", boxShadow: "var(--shadow-xs)" }}>
-          <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>About</div>
-          <p style={{ margin: "10px 0 20px", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{profile.bio || "This creator has not added a bio yet."}</p>
-          <div style={{ display: "flex", gap: 36, flexWrap: "wrap", borderTop: "1px solid hsl(var(--border))", paddingTop: 16 }}>
-            <div><div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>Campaigns</div><strong style={{ display: "block", marginTop: 5 }}>{profile.campaigns.length}</strong></div>
-            <div><div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>Raised</div><strong className="numeric" style={{ display: "block", marginTop: 5 }}>{profile.raised}</strong></div>
+            {featured && <Link href={`/campaigns/${featured.slug}`} className={`ms-btn ms-btn--primary ms-btn--md ${styles.supportButton}`}>Support this project</Link>}
           </div>
         </section>
-        <section style={{ marginTop: 42 }}>
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginBottom: 18 }}>
-            <h2 className="font-display" style={{ margin: 0, fontSize: 26 }}>Campaigns</h2>
-            <span style={{ color: "hsl(var(--muted-foreground))", fontSize: 14 }}>{plural(profile.campaigns.length, "campaign")}</span>
-          </div>
-          {profile.campaigns.length === 0 ? <div style={{ padding: 36, textAlign: "center", border: "1px solid hsl(var(--border))", borderRadius: "var(--radius-lg)", color: "hsl(var(--muted-foreground))" }}>No public campaigns yet.</div> : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: 20 }}>
-              {profile.campaigns.map((campaign) => <Link key={campaign.slug} href={`/campaigns/${campaign.slug}`} style={{ border: "1px solid hsl(var(--border))", borderRadius: "var(--radius-lg)", overflow: "hidden", background: "hsl(var(--surface))", color: "inherit", textDecoration: "none", boxShadow: "var(--shadow-xs)" }}>
-                <CampaignArtwork caption={campaign.heroCaption} imageUrl={campaign.imageUrl} style={{ width: "100%", height: 190 }} />
-                <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}><StatusBadge status={campaign.status} /><span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{campaign.category}</span></div>
-                  <h3 style={{ fontSize: 19, lineHeight: 1.3, margin: 0 }}>{campaign.title}</h3>
-                  <p style={{ color: "hsl(var(--muted-foreground))", fontSize: 13, margin: 0 }}>{campaign.location}</p>
-                  <FundingProgress raised={campaign.raised} goalLabel={campaign.goalLabel} fillPct={campaign.fillPct} variant="card" />
-                </div>
-              </Link>)}
+
+        <div className={styles.contentGrid}>
+          <section className={styles.aboutCard}>
+            <div className={styles.sectionLabel}>About</div>
+            <p className={styles.bio}>{profile.bio || "This creator has not added an introduction yet."}</p>
+            <div className={styles.stats}>
+              <div className={styles.stat}><span className={styles.statValue}>{profile.campaigns.length}</span><span className={styles.statLabel}>{plural(profile.campaigns.length, "campaign")}</span></div>
+              <div className={styles.stat}><span className={styles.statValue}>{profile.raised}</span><span className={styles.statLabel}>Raised by supporters</span></div>
             </div>
-          )}
-        </section>
+          </section>
+
+          <section className={styles.campaignSection}>
+            <div className={styles.campaignHeading}>
+              <div><div className={styles.sectionLabel}>Make a difference</div><h2 className={`font-display ${styles.heading}`}>Campaigns</h2></div>
+              <span className={styles.count}>{plural(profile.campaigns.length, "project")}</span>
+            </div>
+            {profile.campaigns.length === 0 ? (
+              <div className={styles.emptyState}><span className={styles.emptyIcon}><Icon name="heart" size={20} style={{ width: 20, height: 20 }} /></span><h3>No campaigns yet</h3><p>There are no public projects to support right now.</p><Link href="/discover" className="ms-btn ms-btn--secondary ms-btn--md">Explore campaigns</Link></div>
+            ) : (
+              <div className={styles.campaignList}>
+                {profile.campaigns.map((campaign) => <Link key={campaign.slug} href={`/campaigns/${campaign.slug}`} className={styles.campaignCard}>
+                  <CampaignArtwork caption={campaign.heroCaption} imageUrl={campaign.imageUrl} style={{ width: "100%", height: 220 }} />
+                  <div className={styles.campaignBody}>
+                    <div className={styles.campaignMeta}><StatusBadge status={campaign.status} /><span>{campaign.category}</span></div>
+                    <h3>{campaign.title}</h3>
+                    <p className={styles.campaignLocation}><Icon name="map-pin" size={14} style={{ width: 14, height: 14 }} /> {campaign.location}</p>
+                    <FundingProgress raised={campaign.raised} goalLabel={campaign.goalLabel} fillPct={campaign.fillPct} variant="card" />
+                    <div className={styles.campaignAction}>View project <Icon name="arrow-right" size={16} style={{ width: 16, height: 16 }} /></div>
+                  </div>
+                </Link>)}
+              </div>
+            )}
+          </section>
+        </div>
       </main>
       <Footer />
     </div>
