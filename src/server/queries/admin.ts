@@ -760,6 +760,17 @@ export async function getAdminCounts(): Promise<AdminCounts> {
 export async function getAdminOverview(): Promise<AdminOverviewData> {
   await connection();
   const now = Date.now();
+  const creators = await all<{
+    id: number;
+    owner_user_id: number | null;
+    name: string;
+    initials: string;
+    location: string;
+    bio: string;
+    kyc_status: string;
+    profile_image_data: string | null;
+    cover_image_data: string | null;
+  }>("SELECT id, owner_user_id, name, initials, location, bio, kyc_status, profile_image_data, cover_image_data FROM creators ORDER BY created_at DESC LIMIT 5");
   const rows = await campaignsWhere("c.status != 'draft'");
   const live = rows.filter((c) => c.status === "live" && (c.ends_at ?? 0) > now).length;
   const held = rows.reduce((s, c) => s + escrowBalance(c), 0);
@@ -806,6 +817,17 @@ export async function getAdminOverview(): Promise<AdminOverviewData> {
 
   return {
     generatedAt: `${longDate(now)} · ${clockTime(now)} WAT`,
+    creators: creators.map((creator) => ({
+      creatorId: creator.id,
+      userId: creator.owner_user_id,
+      name: creator.name,
+      initials: creator.initials,
+      location: creator.location,
+      bio: creator.bio,
+      verified: creator.kyc_status === "verified",
+      profileImageUrl: creator.profile_image_data ? `/creator-image/${creator.id}/profile` : null,
+      coverImageUrl: creator.cover_image_data ? `/creator-image/${creator.id}/cover` : null,
+    })),
     stats: [
       { label: "Held in escrow", value: usd(held), meta: `Across ${plural(live, "live campaign")}`, destructive: false },
       { label: `Released in ${monthName}`, value: usd(released.total), meta: plural(released.n, "milestone"), destructive: false },

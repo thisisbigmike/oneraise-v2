@@ -599,6 +599,17 @@ export interface AdminCounts {
 
 export interface AdminOverviewData {
   generatedAt: string;
+  creators: {
+    creatorId: number;
+    userId: number | null;
+    name: string;
+    initials: string;
+    location: string;
+    bio: string;
+    verified: boolean;
+    profileImageUrl: string | null;
+    coverImageUrl: string | null;
+  }[];
   stats: { label: string; value: string; meta: string; destructive: boolean }[];
   queues: {
     key: string;

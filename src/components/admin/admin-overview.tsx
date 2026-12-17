@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import type { AdminOverviewData } from "@/lib/view-models";
@@ -51,6 +53,33 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
             </div>
           ))}
         </div>
+
+        <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16 }}>
+            <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, fontWeight: 600, margin: 0 }}>Creator profiles</h3>
+            <Link href="/admin/users" style={{ fontSize: 13 }}>Find a creator</Link>
+          </div>
+          {data.creators.length ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+              {data.creators.map((creator) => <article key={creator.creatorId} style={{ overflow: "hidden", border: "1px solid hsl(var(--border))", borderRadius: "var(--radius-lg)", background: "hsl(var(--surface))", boxShadow: "var(--shadow-xs)" }}>
+                {creator.coverImageUrl ? <Image src={creator.coverImageUrl} alt="" width={600} height={150} unoptimized style={{ width: "100%", height: 92, objectFit: "cover" }} /> : <div style={{ height: 92, background: "hsl(var(--secondary))" }} />}
+                <div style={{ padding: "0 15px 15px" }}>
+                  <div style={{ display: "flex", alignItems: "flex-end", gap: 10, marginTop: -22 }}>
+                    {creator.profileImageUrl ? <Image src={creator.profileImageUrl} alt="" width={48} height={48} unoptimized style={{ width: 48, height: 48, border: "3px solid hsl(var(--surface))", borderRadius: "50%", objectFit: "cover" }} /> : <Avatar initials={creator.initials} size={48} style={{ border: "3px solid hsl(var(--surface))" }} />}
+                    <span className={`ms-badge ms-badge--${creator.verified ? "outline" : "neutral"}`} style={{ marginBottom: 3 }}>{creator.verified ? "Verified" : "Not verified"}</span>
+                  </div>
+                  <div style={{ marginTop: 10, fontSize: 15, fontWeight: 600 }}>{creator.name}</div>
+                  <div style={{ marginTop: 3, color: "hsl(var(--muted-foreground))", fontSize: 12 }}>{creator.location}</div>
+                  <p style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", minHeight: 36, margin: "9px 0 12px", color: "hsl(var(--muted-foreground))", fontSize: 12, lineHeight: 1.5 }}>{creator.bio || "No creator bio added."}</p>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <Link href={`/creators/${creator.creatorId}`} target="_blank" className="ms-btn ms-btn--secondary ms-btn--sm" style={{ flex: 1, justifyContent: "center" }}>Public profile</Link>
+                    {creator.userId && <Link href={`/admin/users?user=${creator.userId}`} className="ms-btn ms-btn--ghost ms-btn--sm" style={{ flex: 1, justifyContent: "center" }}>Admin record</Link>}
+                  </div>
+                </div>
+              </article>)}
+            </div>
+          ) : <p style={{ margin: 0, color: "hsl(var(--muted-foreground))", fontSize: 13 }}>No creators yet.</p>}
+        </section>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, letterSpacing: "-0.010em", fontWeight: 600, margin: 0 }}>
