@@ -642,6 +642,13 @@ export interface UserProfileData {
   pledges: { id: number; campaign: string; pledged: string; inEscrow: string; date: string; status: CampaignStatus }[];
   account: { label: string; value: string }[];
   escrowHeld: string;
+  creatorProfile: {
+    creatorId: number;
+    location: string;
+    bio: string;
+    profileImageUrl: string | null;
+    coverImageUrl: string | null;
+  } | null;
 }
 
 export interface UserSearchResult {

@@ -634,6 +634,13 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     last_sign_in_at: number | null;
   }>("SELECT * FROM users WHERE id = ?", userId);
   if (!u) return null;
+  const creator = u.role === "creator" ? await get<{
+    id: number;
+    location: string;
+    bio: string;
+    profile_image_data: string | null;
+    cover_image_data: string | null;
+  }>("SELECT id, location, bio, profile_image_data, cover_image_data FROM creators WHERE owner_user_id = ?", userId) : null;
   const pledges = await all<{ id: number; campaign_id: number; amount: number; created_at: number; refunded: number }>(
     `SELECT p.id, p.campaign_id, p.amount, p.created_at, COALESCE((SELECT SUM(amount) FROM refunds r WHERE r.pledge_id = p.id), 0) AS refunded
      FROM pledges p WHERE p.user_id = ? ORDER BY p.created_at DESC`,
@@ -690,6 +697,13 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
       { label: "Last sign-in", value: u.last_sign_in_at ? dateTime(u.last_sign_in_at, now) : "Never" },
     ],
     escrowHeld: usd(held),
+    creatorProfile: creator ? {
+      creatorId: creator.id,
+      location: creator.location,
+      bio: creator.bio,
+      profileImageUrl: creator.profile_image_data ? `/creator-image/${creator.id}/profile` : null,
+      coverImageUrl: creator.cover_image_data ? `/creator-image/${creator.id}/cover` : null,
+    } : null,
   };
 }
 

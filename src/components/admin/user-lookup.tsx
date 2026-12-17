@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
@@ -165,7 +166,7 @@ export function UserLookup({
                 }}
               >
                 <div style={{ padding: 20, display: "flex", alignItems: "center", gap: 16, borderBottom: "1px solid hsl(var(--border))" }}>
-                  <Avatar initials={profile.initials} size={52} fontSize={16} />
+                  {profile.creatorProfile?.profileImageUrl ? <Image src={profile.creatorProfile.profileImageUrl} alt="Creator profile" width={52} height={52} unoptimized style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <Avatar initials={profile.initials} size={52} fontSize={16} />}
                   <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
                     <span className="font-display" style={{ fontSize: 21, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em" }}>
                       {profile.name}
@@ -207,6 +208,27 @@ export function UserLookup({
                   ))}
                 </div>
               </div>
+
+              {profile.creatorProfile && (
+                <Panel title="Creator profile">
+                  <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+                    {profile.creatorProfile.coverImageUrl ? (
+                      <Image src={profile.creatorProfile.coverImageUrl} alt="Creator cover" width={900} height={240} unoptimized style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 12, border: "1px solid hsl(var(--border))" }} />
+                    ) : (
+                      <div style={{ height: 96, borderRadius: 12, background: "hsl(var(--secondary))", border: "1px solid hsl(var(--border))" }} />
+                    )}
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      {profile.creatorProfile.profileImageUrl ? <Image src={profile.creatorProfile.profileImageUrl} alt="Creator profile" width={44} height={44} unoptimized style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover" }} /> : <Avatar initials={profile.initials} size={44} fontSize={14} />}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600 }}>{profile.name}</div>
+                        <div style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{profile.creatorProfile.location}</div>
+                      </div>
+                      <Link href={`/creators/${profile.creatorProfile.creatorId}`} target="_blank" className="ms-btn ms-btn--secondary ms-btn--sm" style={{ marginLeft: "auto", flexShrink: 0 }}>View profile</Link>
+                    </div>
+                    {profile.creatorProfile.bio && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{profile.creatorProfile.bio}</p>}
+                  </div>
+                </Panel>
+              )}
 
               <Panel title="Donations">
                 <div
