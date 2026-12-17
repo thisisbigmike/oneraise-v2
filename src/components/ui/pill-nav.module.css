@@ -114,6 +114,9 @@
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-size: var(--nav-wordmark);
   font-weight: 600;
   letter-spacing: -0.012em;

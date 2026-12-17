@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { BrandLogoMark } from "@/components/ui/brand-logo-mark";
 import styles from "./pill-nav.module.css";
 
 export interface PillNavProps {
@@ -69,7 +70,8 @@ export function PillNav({
         {brand ?? (
           <div className={styles.brand}>
             <Link href="/" className={`font-display ${styles.wordmark}`}>
-              OneRaise
+              <BrandLogoMark size={30} />
+              <span>OneRaise</span>
             </Link>
             {brandSuffix}
           </div>

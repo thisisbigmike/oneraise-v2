@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { BrandLogoMark } from "@/components/ui/brand-logo-mark";
 import { Icon } from "@/components/ui/icon";
 import { ActionMessage, SubmitButton } from "@/components/ui/form-status";
 import { subscribeToNewsletter } from "@/server/actions/public";
@@ -117,9 +118,7 @@ export function FooterNewsletter() {
         <div className={styles.columns}>
           <div className={styles.brand}>
             <Link href="/" className={`font-display ${styles.wordmarkRow}`}>
-              <span aria-hidden="true" className={`font-display ${styles.mark}`}>
-                OR
-              </span>
+              <BrandLogoMark size={30} />
               OneRaise
             </Link>
             <p className={styles.brandText}>
