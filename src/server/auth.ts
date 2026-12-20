@@ -69,6 +69,7 @@ interface SessionRow {
   name: string;
   role: Role;
   staff_title: string | null;
+  manages_admins: number;
   email_verified_at: number | null;
   suspended_at: number | null;
   expires_at: number;
@@ -81,7 +82,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const row = await get<SessionRow>(
-    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.email_verified_at, u.suspended_at, s.expires_at,
+    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.email_verified_at, u.suspended_at, s.expires_at,
             c.id AS creator_id, c.name AS creator_name, c.initials AS creator_initials
      FROM sessions s
      JOIN users u ON u.id = s.user_id
@@ -101,6 +102,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     displayName: isCreator ? row.creator_name! : row.name,
     initials: isCreator ? row.creator_initials! : initialsOf(row.name),
     emailVerified: row.email_verified_at != null,
+    managesAdmins: row.role === "admin" && row.manages_admins === 1,
   };
 });
 

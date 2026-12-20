@@ -57,6 +57,22 @@ It asks for the new password at a hidden prompt, signs the account out
 everywhere, and works for any account, not only admins. Like `db:reset`, it
 acts on whatever database `DATABASE_URL` points at — production, by default.
 
+### Adding admins
+
+An admin who manages admins sees **Make admin** and **Remove admin rights** on
+any account in Admin → Users. Other admins don't see them, and can't suspend or
+reset another admin's account either. Each change is in the audit log.
+Removing admin rights returns the account to creator if it owns a creator
+profile, otherwise to donor. While someone is an admin, their creator
+dashboard is unavailable.
+
+Nobody can grant the power to manage admins from the site. Set it in the
+database:
+
+```sql
+UPDATE users SET manages_admins = 1 WHERE email = 'someone@example.org' AND role = 'admin';
+```
+
 ### Email
 
 No mail service is connected. In development, password-reset, email-verification

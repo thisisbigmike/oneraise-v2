@@ -20,6 +20,8 @@ export interface Viewer {
   /** The name shown on the account chip, the studio name for creators. */
   displayName: string;
   emailVerified: boolean;
+  /** An admin who can make other accounts admins, and remove them. */
+  managesAdmins: boolean;
 }
 
 export type BadgeVariant = "neutral" | "outline" | "primary" | "funded" | "warning" | "destructive";
@@ -649,6 +651,7 @@ export interface UserProfileData {
   role: string;
   verified: boolean;
   suspended: boolean;
+  managesAdmins: boolean;
   figures: { label: string; value: string }[];
   pledges: { id: number; campaign: string; pledged: string; inEscrow: string; date: string; status: CampaignStatus }[];
   account: { label: string; value: string }[];

@@ -631,6 +631,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     email_verified_at: number | null;
     suspended_at: number | null;
     two_factor: number;
+    manages_admins: number;
     last_sign_in_at: number | null;
   }>("SELECT * FROM users WHERE id = ?", userId);
   if (!u) return null;
@@ -683,6 +684,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     role: u.role[0].toUpperCase() + u.role.slice(1),
     verified: u.email_verified_at != null,
     suspended: u.suspended_at != null,
+    managesAdmins: u.role === "admin" && u.manages_admins === 1,
     figures: [
       { label: "In escrow", value: usd(held) },
       { label: "Lifetime donated", value: usd(lifetime) },
