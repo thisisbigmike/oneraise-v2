@@ -9,8 +9,26 @@ import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionMessage, SubmitButton } from "@/components/ui/form-status";
 import { resetTwoFactor, sendResetFor, setAdmin, setSuspended } from "@/server/actions/admin";
-import type { UserProfileData, UserSearchResult } from "@/lib/view-models";
+import type { UserProfileData, UserRoleFilter, UserSearchData } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
+import styles from "./user-lookup.module.css";
+
+const ROLE_FILTERS: { key: UserRoleFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "admin", label: "Admins" },
+  { key: "creator", label: "Creators" },
+  { key: "donor", label: "Donors" },
+];
+
+/** `/admin/users` with this search, leaving out what is empty or the default. */
+function usersHref({ q, role, user }: { q?: string; role?: UserRoleFilter; user?: number }) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (role && role !== "all") params.set("role", role);
+  if (user) params.set("user", String(user));
+  const search = params.toString();
+  return search ? `/admin/users?${search}` : "/admin/users";
+}
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -116,16 +134,81 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
   );
 }
 
+function UserTable({ list, query, role }: { list: UserSearchData; query: string; role: UserRoleFilter }) {
+  const filter = ROLE_FILTERS.find((f) => f.key === role)!;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className={styles.table}>
+        <div className={styles.head} aria-hidden="true">
+          {["User", "Role", "Joined", "Last sign-in", "Status"].map((h) => (
+            <span key={h}>{h}</span>
+          ))}
+        </div>
+        {list.results.length === 0 ? (
+          <div style={{ padding: "32px 20px", textAlign: "center", fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
+            {query
+              ? `No account matches “${query}”${role === "all" ? "" : ` in ${filter.label.toLowerCase()}`}.`
+              : `No ${filter.label.toLowerCase()} yet.`}
+          </div>
+        ) : (
+          <ul className={styles.list}>
+            {list.results.map((u) => (
+              <li key={u.id}>
+                <Link href={usersHref({ q: query, role, user: u.id })} className={styles.row}>
+                  <span className={styles.user}>
+                    <Avatar initials={u.initials} size={36} fontSize={12} />
+                    <span className={styles.identity}>
+                      <span className={styles.name}>{u.name}</span>
+                      <span className={`${styles.email} numeric`}>{u.email}</span>
+                    </span>
+                  </span>
+                  <span className={styles.badges}>
+                    <span className={styles.srOnly}>Role </span>
+                    <Badge variant="neutral">{u.role}</Badge>
+                    {u.managesAdmins && <Badge variant="outline">Manages admins</Badge>}
+                  </span>
+                  <span className="numeric">
+                    <span className={styles.label}>Joined </span>
+                    {u.joined}
+                  </span>
+                  <span className="numeric">
+                    <span className={styles.label}>Last sign-in </span>
+                    {u.lastSignIn}
+                  </span>
+                  <span className={u.suspended ? undefined : styles.quiet}>
+                    <span className={styles.srOnly}>Status </span>
+                    {u.suspended ? <Badge variant="destructive">Suspended</Badge> : <span className={styles.muted}>Active</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {list.truncated && (
+        <p style={{ margin: 0, fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+          Showing the {list.results.length} newest. Search by email, name or user id to find the rest.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function UserLookup({
   query,
-  results,
+  role,
+  list,
   profile,
+  backToResults,
   viewerId,
   canManageAdmins,
 }: {
   query: string;
-  results: UserSearchResult[];
+  role: UserRoleFilter;
+  list: UserSearchData;
   profile: UserProfileData | null;
+  /** The profile was picked from the list, so going back keeps the search; otherwise it goes to every account. */
+  backToResults: boolean;
   viewerId: number;
   canManageAdmins: boolean;
 }) {
@@ -141,49 +224,62 @@ export function UserLookup({
           </h2>
         </div>
 
-        <form action="/admin/users" style={{ position: "relative", display: "flex", maxWidth: 520 }}>
-          <input
-            type="search"
-            name="q"
-            className="ms-input"
-            style={{ height: "var(--control-h-lg)", paddingLeft: 40 }}
-            aria-label="Search users"
-            placeholder="Email, name or user id"
-            defaultValue={query}
-          />
-          <span
-            style={{
-              position: "absolute",
-              left: 14,
-              top: "50%",
-              transform: "translateY(-50%)",
-              pointerEvents: "none",
-              color: "hsl(var(--muted-foreground))",
-              display: "flex",
-            }}
-          >
-            <Icon name="search" size={16} style={{ width: 16, height: 16 }} />
-          </span>
-        </form>
-
-        {results.length > 1 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {results.map((r) => (
-              <Link
-                key={r.id}
-                href={`/admin/users?${new URLSearchParams({ q: query, user: String(r.id) })}`}
-                className={`ms-badge ${profile?.id === r.id ? "ms-badge--primary" : "ms-badge--outline"}`}
-              >
-                {r.name} · {r.email} · {r.role}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {profile ? (
+            <Link
+              href={backToResults ? usersHref({ q: query, role }) : "/admin/users"}
+              className="ms-btn ms-btn--ghost ms-btn--sm"
+              style={{ gap: 6, marginLeft: -10 }}
+            >
+              <Icon name="arrow-left" size={16} style={{ width: 16, height: 16 }} />
+              {backToResults && (query || role !== "all") ? "Back to results" : "All users"}
+            </Link>
+          ) : (
+            <nav aria-label="Filter by role" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              {ROLE_FILTERS.map((f) => (
+                <Link
+                  key={f.key}
+                  href={usersHref({ q: query, role: f.key })}
+                  className={`ms-badge ${role === f.key ? "ms-badge--primary" : "ms-badge--outline"}`}
+                  aria-current={role === f.key ? "page" : undefined}
+                  style={{ gap: 6 }}
+                >
+                  {f.label}
+                  <span className="numeric">{list.counts[f.key]}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
+          <div style={{ flex: 1 }} />
+          <form action="/admin/users" className={dash.search}>
+            {role !== "all" && <input type="hidden" name="role" value={role} />}
+            <input
+              type="search"
+              name="q"
+              className="ms-input"
+              style={{ paddingLeft: 36 }}
+              aria-label="Search users"
+              placeholder="Email, name or user id"
+              defaultValue={query}
+            />
+            <span
+              style={{
+                position: "absolute",
+                left: 12,
+                top: "50%",
+                transform: "translateY(-50%)",
+                pointerEvents: "none",
+                color: "hsl(var(--muted-foreground))",
+                display: "flex",
+              }}
+            >
+              <Icon name="search" size={16} style={{ width: 16, height: 16 }} />
+            </span>
+          </form>
+        </div>
 
         {!profile ? (
-          <p style={{ margin: 0, fontSize: 14, color: "hsl(var(--muted-foreground))" }}>
-            {query ? `No account matches “${query}”.` : "Search for an account by email, name or user id."}
-          </p>
+          <UserTable list={list} query={query} role={role} />
         ) : (
           <div className={`${dash.split} ${dash.splitNarrow}`}>
             <div style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
