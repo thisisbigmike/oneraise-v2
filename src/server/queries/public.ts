@@ -183,10 +183,14 @@ export async function getCreatorProfile(id: number): Promise<{
   };
 }
 
-export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string } | null> {
+export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string; hasImage: boolean } | null> {
   await connection();
-  const row = await get<{ title: string; summary: string }>("SELECT title, summary FROM campaigns WHERE slug = ?", slug);
-  return row ?? null;
+  const row = await get<{ title: string; summary: string; has_image: boolean }>(
+    // The same test /campaign-image/[slug] applies before it serves the photo.
+    "SELECT title, summary, image_data LIKE 'data:image/jpeg;base64,%' AS has_image FROM campaigns WHERE slug = ?",
+    slug,
+  );
+  return row ? { title: row.title, summary: row.summary, hasImage: row.has_image === true } : null;
 }
 
 /** "Stages 01 and 02" / "Stages 01 to 04" / "Stage 03". */
