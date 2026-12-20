@@ -10,7 +10,7 @@ export default async function AdminDisputesPage() {
   const viewer = await requireViewer("/admin/disputes", ["admin"]);
   const { rows, heldPending } = await getDisputes(viewer);
   return (
-    <AdminShell active="disputes" title="Disputes" viewer={viewer}>
+    <AdminShell active="disputes" viewer={viewer}>
       <DisputesQueue rows={rows} heldPending={heldPending} />
     </AdminShell>
   );

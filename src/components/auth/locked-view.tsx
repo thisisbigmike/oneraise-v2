@@ -44,7 +44,7 @@ export function LockedView({
         </span>
         <h2
           className="font-display"
-          style={{ fontSize: 40, lineHeight: 1.12, letterSpacing: "-0.018em", fontWeight: 600, margin: 0, textWrap: "balance" }}
+          style={{ fontSize: "clamp(30px, 4vw, 40px)", lineHeight: 1.12, letterSpacing: "-0.018em", fontWeight: 600, margin: 0, textWrap: "balance" }}
         >
           {locked ? "This account is locked" : "Sign-in is open"}
         </h2>

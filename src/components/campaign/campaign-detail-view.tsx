@@ -954,7 +954,9 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
                   <div
                     key={f.label}
                     style={{
-                      padding: 20,
+                      // Side padding gives a little at 1024, where the story column is
+                      // narrowest and three 20px-padded cells overflowed it.
+                      padding: "20px clamp(14px, 1.4vw, 20px)",
                       display: "flex",
                       flexDirection: "column",
                       gap: 6,
@@ -1185,7 +1187,8 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
 
         <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", height: 244 }} />
 
-        <div style={{ padding: "20px 20px 176px", display: "flex", flexDirection: "column", gap: 24 }}>
+        {/* Centred at a reading width once a tablet stretches the phone composition past it. */}
+        <div style={{ padding: "20px 20px 176px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 760, margin: "0 auto" }}>
           {pledgedMessage && <FormSuccess message={pledgedMessage} />}
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

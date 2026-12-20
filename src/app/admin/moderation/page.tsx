@@ -10,7 +10,7 @@ export default async function AdminModerationPage() {
   const viewer = await requireViewer("/admin/moderation", ["admin"]);
   const { rows, summary } = await getModerationQueue();
   return (
-    <AdminShell active="moderation" title="Moderation" viewer={viewer}>
+    <AdminShell active="moderation" viewer={viewer}>
       <ModerationQueue rows={rows} summary={summary} />
     </AdminShell>
   );

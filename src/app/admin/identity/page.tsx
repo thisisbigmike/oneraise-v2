@@ -10,7 +10,7 @@ export default async function AdminIdentityPage() {
   const viewer = await requireViewer("/admin/identity", ["admin"]);
   const { rows, summary } = await getIdentityQueue();
   return (
-    <AdminShell active="identity" title="Identity" viewer={viewer}>
+    <AdminShell active="identity" viewer={viewer}>
       <IdentityQueue rows={rows} summary={summary} />
     </AdminShell>
   );

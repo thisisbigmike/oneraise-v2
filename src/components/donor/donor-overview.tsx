@@ -14,6 +14,7 @@ import { MilestoneTrack } from "@/components/campaign/milestone-track";
 import { DonorShell, type ShellAccount } from "@/components/donor/donor-shell";
 import { ReviewDrawer, ReviewQueueRow } from "@/components/donor/review-queue";
 import type { CampaignCard, DonorFigures, DonorPledge, ReviewQueueItem } from "@/lib/view-models";
+import layout from "@/styles/responsive.module.css";
 
 function EmptyState({ compact }: { compact?: boolean }) {
   return (
@@ -365,49 +366,51 @@ export function DonorOverview({
           What you have funded
         </h4>
         {pledges.length === 0 && <NoPledges />}
-        {pledges.map((p) => (
-          <Link
-            key={p.id}
-            href={`/campaigns/${p.campaignSlug}`}
-            style={{
-              border: "1px solid hsl(var(--border))",
-              borderRadius: "var(--radius-lg)",
-              background: "hsl(var(--surface))",
-              overflow: "hidden",
-              color: "inherit",
-              textDecoration: "none",
-            }}
-          >
-            <ImagePlaceholder caption="16:10" style={{ width: "100%", height: 160 }} />
-            <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-                <span className="font-display" style={{ fontSize: 19, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em", textWrap: "balance" }}>
-                  {p.campaign}
+        <div className={layout.cardGrid}>
+          {pledges.map((p) => (
+            <Link
+              key={p.id}
+              href={`/campaigns/${p.campaignSlug}`}
+              style={{
+                border: "1px solid hsl(var(--border))",
+                borderRadius: "var(--radius-lg)",
+                background: "hsl(var(--surface))",
+                overflow: "hidden",
+                color: "inherit",
+                textDecoration: "none",
+              }}
+            >
+              <ImagePlaceholder caption="16:10" style={{ width: "100%", height: 160 }} />
+              <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                  <span className="font-display" style={{ fontSize: 19, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em", textWrap: "balance" }}>
+                    {p.campaign}
+                  </span>
+                  <StatusBadge status={p.status} />
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+                  {[
+                    { l: "Donated", v: p.pledgedAmount },
+                    { l: "In escrow", v: p.inEscrow },
+                    { l: "Released", v: p.released },
+                  ].map((f) => (
+                    <div key={f.l} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                      <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {f.l}
+                      </span>
+                      <span className="numeric" style={{ fontSize: 15, fontWeight: 600 }}>
+                        {f.v}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
+                  {p.stageNote}
                 </span>
-                <StatusBadge status={p.status} />
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-                {[
-                  { l: "Donated", v: p.pledgedAmount },
-                  { l: "In escrow", v: p.inEscrow },
-                  { l: "Released", v: p.released },
-                ].map((f) => (
-                  <div key={f.l} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                    <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      {f.l}
-                    </span>
-                    <span className="numeric" style={{ fontSize: 15, fontWeight: 600 }}>
-                      {f.v}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-                {p.stageNote}
-              </span>
-            </div>
-          </Link>
-        ))}
+            </Link>
+          ))}
+        </div>
       </div>
     </>
   );

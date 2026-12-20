@@ -91,7 +91,7 @@ export default function TwoFactorPage() {
         </div>
         <h2
           className="font-display"
-          style={{ fontSize: 40, lineHeight: 1.12, letterSpacing: "-0.018em", fontWeight: 600, margin: 0, textWrap: "balance" }}
+          style={{ fontSize: "clamp(30px, 4vw, 40px)", lineHeight: 1.12, letterSpacing: "-0.018em", fontWeight: 600, margin: 0, textWrap: "balance" }}
         >
           Enter your six-digit code
         </h2>
@@ -123,7 +123,7 @@ export default function TwoFactorPage() {
         </span>
       </label>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <button type="button" className="ms-btn ms-btn--primary ms-btn--lg" onClick={() => router.push("/donor")}>
           Verify code
         </button>

@@ -9,6 +9,7 @@ import { DecisionPanel } from "@/components/admin/decision-panel";
 import { FormSuccess } from "@/components/ui/form-status";
 import { decideModeration } from "@/server/actions/admin";
 import type { ModerationCampaign } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 import { Select } from "@/components/ui/select";
 
 const STATUS_VARIANT = {
@@ -24,6 +25,8 @@ const POLICIES = [
 ];
 
 const COLUMNS = "1fr 190px 90px 110px 110px 120px";
+// Narrower than this the card scrolls sideways rather than clip columns.
+const TABLE_MIN = 920;
 
 function PolicySelect() {
   const id = useId();
@@ -44,8 +47,8 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
 
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Queue
@@ -67,13 +70,14 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
             borderRadius: "var(--radius-lg)",
             background: "hsl(var(--surface))",
             boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
+            overflowX: "auto",
           }}
         >
           <div
             style={{
               display: "grid",
               gridTemplateColumns: COLUMNS,
+              minWidth: TABLE_MIN,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -102,11 +106,12 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
                 style={{
                   display: "grid",
                   gridTemplateColumns: COLUMNS,
+                  minWidth: TABLE_MIN,
                   gap: 14,
                   padding: "14px 20px",
                   borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",
                   alignItems: "center",
-                  background: active ? "hsl(var(--secondary))" : undefined,
+                  background: active ? "hsl(var(--secondary))" : "transparent",
                   textAlign: "left",
                   cursor: "pointer",
                   border: "none",
@@ -135,7 +140,7 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
         </div>
 
         {selected && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 24, alignItems: "start" }}>
+          <div className={dash.split}>
             <div
               style={{
                 border: "1px solid hsl(var(--border))",
@@ -158,9 +163,9 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
                 </Link>
               </div>
               <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-                <div style={{ display: "flex", gap: 16 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                   <ImagePlaceholder caption="Campaign artwork" style={{ width: 176, height: 110, flexShrink: 0 }} />
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: "1 1 220px", minWidth: 0 }}>
                     <span style={{ fontSize: 14, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{selected.description}</span>
                     <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
                       {selected.donors} donors · {selected.raised} raised
@@ -174,7 +179,7 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {selected.reasonBreakdown.map((r) => (
                       <div key={r.reason} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                        <span style={{ fontSize: 13, width: 190, flexShrink: 0 }}>{r.reason}</span>
+                        <span style={{ fontSize: 13, width: 190, maxWidth: "45%", flexShrink: 0 }}>{r.reason}</span>
                         <span style={{ flex: 1, height: 8, borderRadius: 999, background: "hsl(var(--border))", overflow: "hidden" }}>
                           <span style={{ display: "block", width: `${r.pct}%`, height: "100%", background: "hsl(var(--accent))" }} />
                         </span>

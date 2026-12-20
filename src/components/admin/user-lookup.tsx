@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionMessage, SubmitButton } from "@/components/ui/form-status";
 import { resetTwoFactor, sendResetFor, setSuspended } from "@/server/actions/admin";
 import type { UserProfileData, UserSearchResult } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -27,7 +28,7 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
           {title}
         </h3>
       </div>
-      {children}
+      <div style={{ overflowX: "auto" }}>{children}</div>
     </div>
   );
 }
@@ -100,7 +101,7 @@ export function UserLookup({
 }) {
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
             Platform
@@ -154,7 +155,7 @@ export function UserLookup({
             {query ? `No account matches “${query}”.` : "Search for an account by email, name or user id."}
           </p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 24, alignItems: "start" }}>
+          <div className={`${dash.split} ${dash.splitNarrow}`}>
             <div style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
               <div
                 style={{
@@ -165,7 +166,7 @@ export function UserLookup({
                   overflow: "hidden",
                 }}
               >
-                <div style={{ padding: 20, display: "flex", alignItems: "center", gap: 16, borderBottom: "1px solid hsl(var(--border))" }}>
+                <div style={{ padding: 20, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, borderBottom: "1px solid hsl(var(--border))" }}>
                   {profile.creatorProfile?.profileImageUrl ? <Image src={profile.creatorProfile.profileImageUrl} alt="Creator profile" width={52} height={52} unoptimized style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <Avatar initials={profile.initials} size={52} fontSize={16} />}
                   <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
                     <span className="font-display" style={{ fontSize: 21, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em" }}>
@@ -186,7 +187,7 @@ export function UserLookup({
                     {profile.suspended && <Badge variant="destructive">Suspended</Badge>}
                   </div>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
                   {profile.figures.map((f, i) => (
                     <div
                       key={f.label}
@@ -235,6 +236,7 @@ export function UserLookup({
                   style={{
                     display: "grid",
                     gridTemplateColumns: "1fr 110px 110px 120px 130px",
+                    minWidth: 740,
                     gap: 14,
                     padding: "12px 20px",
                     borderBottom: "1px solid hsl(var(--border))",
@@ -256,6 +258,7 @@ export function UserLookup({
                     style={{
                       display: "grid",
                       gridTemplateColumns: "1fr 110px 110px 120px 130px",
+                      minWidth: 740,
                       gap: 14,
                       padding: "13px 20px",
                       borderBottom: i === profile.pledges.length - 1 ? undefined : "1px solid hsl(var(--border))",

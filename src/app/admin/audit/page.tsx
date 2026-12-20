@@ -10,7 +10,7 @@ export default async function AdminAuditPage() {
   const viewer = await requireViewer("/admin/audit", ["admin"]);
   const entries = await getAuditLog();
   return (
-    <AdminShell active="audit" title="Audit log" viewer={viewer}>
+    <AdminShell active="audit" viewer={viewer}>
       <AuditLog entries={entries} />
     </AdminShell>
   );

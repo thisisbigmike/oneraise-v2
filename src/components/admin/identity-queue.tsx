@@ -8,6 +8,7 @@ import { DecisionPanel } from "@/components/admin/decision-panel";
 import { FormSuccess } from "@/components/ui/form-status";
 import { decideIdentity } from "@/server/actions/admin";
 import type { IdentityRow } from "@/lib/view-models";
+import dash from "@/styles/dashboard.module.css";
 
 const STATUS_VARIANT = {
   Incomplete: "warning",
@@ -16,6 +17,8 @@ const STATUS_VARIANT = {
 } as const;
 
 const COLUMNS = "1fr 150px 130px 110px 130px 130px";
+// Narrower than this the card scrolls sideways rather than clip columns.
+const TABLE_MIN = 940;
 
 export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary: string }) {
   const [selectedId, setSelectedId] = useState(rows[0]?.id ?? null);
@@ -24,8 +27,8 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
 
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-      <div style={{ padding: "32px 40px 56px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24 }}>
+      <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Queue
@@ -47,13 +50,14 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
             borderRadius: "var(--radius-lg)",
             background: "hsl(var(--surface))",
             boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
+            overflowX: "auto",
           }}
         >
           <div
             style={{
               display: "grid",
               gridTemplateColumns: COLUMNS,
+              minWidth: TABLE_MIN,
               gap: 14,
               padding: "12px 20px",
               borderBottom: "1px solid hsl(var(--border))",
@@ -82,11 +86,12 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
                 style={{
                   display: "grid",
                   gridTemplateColumns: COLUMNS,
+                  minWidth: TABLE_MIN,
                   gap: 14,
                   padding: "14px 20px",
                   borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",
                   alignItems: "center",
-                  background: active ? "hsl(var(--secondary))" : undefined,
+                  background: active ? "hsl(var(--secondary))" : "transparent",
                   textAlign: "left",
                   cursor: "pointer",
                   border: "none",
@@ -122,7 +127,7 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
         </div>
 
         {selected && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 24, alignItems: "start" }}>
+          <div className={dash.split}>
             <div
               style={{
                 border: "1px solid hsl(var(--border))",
@@ -138,7 +143,7 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
                 </h3>
                 <span className="ms-badge ms-badge--warning">{selected.panel.documentsCount}</span>
               </div>
-              <div style={{ padding: 20, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
+              <div style={{ padding: 20, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(150px, 100%), 1fr))", gap: 14 }}>
                 {selected.panel.items.map((item) =>
                   item.submitted ? (
                     <div key={item.label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
