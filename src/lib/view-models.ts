@@ -668,6 +668,21 @@ export interface UserProfileData {
 export interface UserSearchResult {
   id: number;
   name: string;
+  initials: string;
   email: string;
   role: string;
+  managesAdmins: boolean;
+  joined: string;
+  lastSignIn: string;
+  suspended: boolean;
+}
+
+export type UserRoleFilter = "all" | "admin" | "creator" | "donor";
+
+export interface UserSearchData {
+  results: UserSearchResult[];
+  /** Accounts matching the search in each role, before the role filter. */
+  counts: Record<UserRoleFilter, number>;
+  /** More accounts match than are listed. */
+  truncated: boolean;
 }

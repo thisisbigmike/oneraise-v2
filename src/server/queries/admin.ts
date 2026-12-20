@@ -53,7 +53,8 @@ import type {
   RefundsData,
   ReleaseRow,
   UserProfileData,
-  UserSearchResult,
+  UserRoleFilter,
+  UserSearchData,
   Viewer,
 } from "@/lib/view-models";
 
@@ -600,22 +601,57 @@ export async function getEscrowLedger(): Promise<EscrowLedgerData> {
 /* Users                                                               */
 /* ------------------------------------------------------------------ */
 
-export async function searchUsers(q: string): Promise<UserSearchResult[]> {
+const USER_LIST_LIMIT = 50;
+
+/** The newest accounts matching the search, in one role or all of them, and how many match in each role. */
+export async function searchUsers(q: string, role: UserRoleFilter = "all"): Promise<UserSearchData> {
   await connection();
+  const now = Date.now();
   const term = q.trim();
-  const rows = term
-    ? await all<{ id: number; name: string; email: string; role: string }>(
-        `SELECT id, name, email, role FROM users WHERE email ILIKE ? OR name ILIKE ? OR CAST(id AS TEXT) = ?
-         ORDER BY (email = ?) DESC, created_at DESC LIMIT 8`,
-        `%${term}%`,
-        `%${term}%`,
-        term,
-        term,
-      )
-    : await all<{ id: number; name: string; email: string; role: string }>(
-        "SELECT id, name, email, role FROM users ORDER BY created_at DESC LIMIT 8",
-      );
-  return rows.map((r) => ({ ...r, role: r.role[0].toUpperCase() + r.role.slice(1) }));
+  const match = term ? "(email ILIKE ? OR name ILIKE ? OR CAST(id AS TEXT) = ?)" : "TRUE";
+  const matchParams = term ? [`%${term}%`, `%${term}%`, term] : [];
+  const rows = await all<{
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    manages_admins: number;
+    created_at: number;
+    last_sign_in_at: number | null;
+    suspended_at: number | null;
+  }>(
+    `SELECT id, name, email, role, manages_admins, created_at, last_sign_in_at, suspended_at FROM users
+     WHERE ${match}${role === "all" ? "" : " AND role = ?"}
+     ORDER BY ${term ? "(email = ?) DESC, " : ""}created_at DESC LIMIT ?`,
+    ...matchParams,
+    ...(role === "all" ? [] : [role]),
+    ...(term ? [term] : []),
+    // One more than shown tells us whether the list was cut short.
+    USER_LIST_LIMIT + 1,
+  );
+  const counts: Record<UserRoleFilter, number> = { all: 0, admin: 0, creator: 0, donor: 0 };
+  for (const g of await all<{ role: "admin" | "creator" | "donor"; n: number }>(
+    `SELECT role, COUNT(*) AS n FROM users WHERE ${match} GROUP BY role`,
+    ...matchParams,
+  )) {
+    counts[g.role] = g.n;
+    counts.all += g.n;
+  }
+  return {
+    results: rows.slice(0, USER_LIST_LIMIT).map((u) => ({
+      id: u.id,
+      name: u.name,
+      initials: initialsOf(u.name),
+      email: u.email,
+      role: u.role[0].toUpperCase() + u.role.slice(1),
+      managesAdmins: u.role === "admin" && u.manages_admins === 1,
+      joined: longDate(u.created_at),
+      lastSignIn: u.last_sign_in_at ? dateTime(u.last_sign_in_at, now) : "Never",
+      suspended: u.suspended_at != null,
+    })),
+    counts,
+    truncated: rows.length > USER_LIST_LIMIT,
+  };
 }
 
 export async function getUserProfile(userId: number): Promise<UserProfileData | null> {
