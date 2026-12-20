@@ -34,7 +34,7 @@ wipe, because with the shared setup that is production.
 
 ### Demo accounts
 
-Every seeded account uses the password **`oneraise-demo-2026`**.
+Every seeded donor and creator account uses the password **`oneraise-demo-2026`**.
 
 | Email | Role |
 | --- | --- |
@@ -43,6 +43,19 @@ Every seeded account uses the password **`oneraise-demo-2026`**.
 | `rootwork@example.org` | Creator — two campaigns (switch between them in the sidebar) |
 | `tomi@example.org` | Admin — trust & safety |
 | `ruth@example.org` | Admin — trust & safety |
+
+The admin accounts don't use that password: it is published here, and an
+admin can approve releases and read every account. They are seeded with a
+random password nobody knows, so nobody can sign in as an admin until you set
+a password from a machine that has the database URL:
+
+```bash
+npm run user:password -- tomi@example.org
+```
+
+It asks for the new password at a hidden prompt, signs the account out
+everywhere, and works for any account, not only admins. Like `db:reset`, it
+acts on whatever database `DATABASE_URL` points at — production, by default.
 
 ### Email
 
