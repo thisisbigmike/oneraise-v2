@@ -4,10 +4,21 @@ import { ViewerProvider } from "@/components/viewer-context";
 import { getViewer } from "@/server/auth";
 import "./globals.css";
 
+const DESCRIPTION =
+  "Donors fund a project in stages. The money sits in escrow and releases one milestone at a time, after the creator shows that stage is done.";
+
+// The shared-link card: opengraph-image.tsx draws the image, this is its text.
+// Without metadataBase, Next builds image URLs from the Vercel production URL.
 export const metadata: Metadata = {
   title: "OneRaise | Milestone crowdfunding",
-  description:
-    "Donors fund a project in stages. The money sits in escrow and releases one milestone at a time, after the creator shows that stage is done.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "OneRaise",
+    title: "OneRaise | Milestone crowdfunding",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 // Reading the session cookie here renders every route per request: the whole
