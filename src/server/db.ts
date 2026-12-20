@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS users (
   country TEXT NOT NULL DEFAULT 'United Kingdom',
   role TEXT NOT NULL CHECK (role IN ('donor', 'creator', 'admin')),
   staff_title TEXT,
+  -- An admin who can make other accounts admins, and remove them.
+  manages_admins BIGINT NOT NULL DEFAULT 0,
   email_verified_at BIGINT,
   two_factor BIGINT NOT NULL DEFAULT 0,
   suspended_at BIGINT,
@@ -435,6 +437,7 @@ async function prepare(): Promise<void> {
       await once("ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_data TEXT");
       await once("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
       await once("CREATE TABLE IF NOT EXISTS campaign_drafts (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, updated_at BIGINT NOT NULL)");
+      await once("ALTER TABLE users ADD COLUMN IF NOT EXISTS manages_admins BIGINT NOT NULL DEFAULT 0");
       return;
     }
   } catch (error) {
@@ -452,6 +455,7 @@ async function prepare(): Promise<void> {
     await client.query("ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_data TEXT");
     await client.query("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
     await client.query("CREATE TABLE IF NOT EXISTS campaign_drafts (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, updated_at BIGINT NOT NULL)");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS manages_admins BIGINT NOT NULL DEFAULT 0");
     const seeded = await client.query("SELECT 1 FROM meta WHERE key = 'seeded_at'");
     if (!seeded.rowCount) {
       await writeSeed(client);

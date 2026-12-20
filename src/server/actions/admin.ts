@@ -25,11 +25,13 @@ const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim()
 
 class Refusal extends Error {}
 
+type Staff = Actor & { managesAdmins: boolean };
+
 /** Every admin action re-checks the role: rendering a button is not a permission. */
-async function staff(): Promise<Actor> {
+async function staff(): Promise<Staff> {
   const viewer = await getViewer();
   if (!viewer || viewer.role !== "admin") throw new Refusal("Only trust & safety staff can do that.");
-  return { id: viewer.id, name: viewer.name, source: await clientIp() };
+  return { id: viewer.id, name: viewer.name, source: await clientIp(), managesAdmins: viewer.managesAdmins };
 }
 
 async function guarded(fn: () => Promise<ActionState>): Promise<ActionState> {
@@ -304,14 +306,41 @@ export async function decideModeration(_prev: ActionState, formData: FormData): 
   });
 }
 
-async function targetUser(formData: FormData, actor: Actor) {
-  const user = await get<{ id: number; name: string; email: string; suspended_at: number | null }>(
-    "SELECT id, name, email, suspended_at FROM users WHERE id = ?",
+async function targetUser(formData: FormData, actor: Staff) {
+  const user = await get<{ id: number; name: string; email: string; role: string; suspended_at: number | null }>(
+    "SELECT id, name, email, role, suspended_at FROM users WHERE id = ?",
     Number(formData.get("user")),
   );
   if (!user) throw new Refusal("That account no longer exists.");
   if (user.id === actor.id) throw new Refusal("You can't change your own account from here.");
+  // Otherwise any admin could suspend, or reset the password of, the people who appoint admins.
+  if (user.role === "admin" && !actor.managesAdmins) throw new Refusal("Only an admin who manages admins can change another admin's account.");
   return user;
+}
+
+export async function setAdmin(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const actor = await staff();
+    if (!actor.managesAdmins) throw new Refusal("Only an admin who manages admins can do that.");
+    const user = await targetUser(formData, actor);
+    if (formData.get("admin") === "1") {
+      if (user.role === "admin") return { error: `${user.name} is already an admin.` };
+      if (user.suspended_at) return { error: "Reinstate the account before making it an admin." };
+      await tx(async () => {
+        await run("UPDATE users SET role = 'admin' WHERE id = ?", user.id);
+        await audit(actor, "Account", `${user.name} · made admin`, `Admin rights granted to ${user.email}.`, null);
+      });
+      return { ok: true, message: `${user.name} is now an admin.` };
+    }
+    if (user.role !== "admin") return { error: `${user.name} isn't an admin.` };
+    // Someone who still owns a creator profile goes back to being its creator.
+    const role = (await get("SELECT 1 FROM creators WHERE owner_user_id = ?", user.id)) ? "creator" : "donor";
+    await tx(async () => {
+      await run("UPDATE users SET role = ?, manages_admins = 0, staff_title = NULL WHERE id = ?", role, user.id);
+      await audit(actor, "Account", `${user.name} · admin removed`, `Admin rights removed; now a ${role}.`, null);
+    });
+    return { ok: true, message: `${user.name} is no longer an admin.` };
+  });
 }
 
 export async function setSuspended(_prev: ActionState, formData: FormData): Promise<ActionState> {

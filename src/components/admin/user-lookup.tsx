@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionMessage, SubmitButton } from "@/components/ui/form-status";
-import { resetTwoFactor, sendResetFor, setSuspended } from "@/server/actions/admin";
+import { resetTwoFactor, sendResetFor, setAdmin, setSuspended } from "@/server/actions/admin";
 import type { UserProfileData, UserSearchResult } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
 
@@ -33,11 +33,16 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Actions({ profile, isSelf }: { profile: UserProfileData; isSelf: boolean }) {
+function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileData; isSelf: boolean; canManageAdmins: boolean }) {
   const [resetState, reset] = useActionState(sendResetFor, {});
   const [twoFactorState, clearTwoFactor] = useActionState(resetTwoFactor, {});
   const [suspendState, suspend] = useActionState(setSuspended, {});
-  const last = [resetState, twoFactorState, suspendState].find((s) => s.ok || s.error);
+  const [adminState, toggleAdmin] = useActionState(setAdmin, {});
+  const last = [resetState, twoFactorState, suspendState, adminState].find((s) => s.ok || s.error);
+  const isAdmin = profile.role === "Admin";
+  // The server refuses these too; this only stops offering them.
+  const otherAdmin = isAdmin && !canManageAdmins;
+  const locked = isSelf || otherAdmin;
 
   return (
     <Panel title="Actions">
@@ -45,21 +50,38 @@ function Actions({ profile, isSelf }: { profile: UserProfileData; isSelf: boolea
         {isSelf && (
           <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>This is your own account, change it from your own settings.</span>
         )}
+        {otherAdmin && (
+          <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Only an admin who manages admins can change another admin&apos;s account.</span>
+        )}
         <form action={reset}>
           <input type="hidden" name="user" value={profile.id} />
-          <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={isSelf} pendingLabel="Sending…">
+          <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={locked} pendingLabel="Sending…">
             Send password reset
           </SubmitButton>
         </form>
         <form action={clearTwoFactor}>
           <input type="hidden" name="user" value={profile.id} />
-          <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={isSelf} pendingLabel="Resetting…">
+          <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={locked} pendingLabel="Resetting…">
             Reset two-factor
           </SubmitButton>
         </form>
         <a href={`/admin/users/${profile.id}/export`} className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }}>
           Export their data
         </a>
+        {canManageAdmins && (
+          <form action={toggleAdmin}>
+            <input type="hidden" name="user" value={profile.id} />
+            <input type="hidden" name="admin" value={isAdmin ? "0" : "1"} />
+            <SubmitButton
+              className="ms-btn ms-btn--secondary ms-btn--md"
+              style={{ width: "100%" }}
+              disabled={isSelf || (!isAdmin && profile.suspended)}
+              pendingLabel="Saving…"
+            >
+              {isAdmin ? "Remove admin rights" : "Make admin"}
+            </SubmitButton>
+          </form>
+        )}
         <span style={{ height: 1, background: "hsl(var(--border))", margin: "4px 0" }} />
         <form action={suspend}>
           <input type="hidden" name="user" value={profile.id} />
@@ -67,7 +89,7 @@ function Actions({ profile, isSelf }: { profile: UserProfileData; isSelf: boolea
           <SubmitButton
             className={`ms-btn ms-btn--${profile.suspended ? "secondary" : "destructive"} ms-btn--md`}
             style={{ width: "100%" }}
-            disabled={isSelf}
+            disabled={locked}
             pendingLabel="Saving…"
           >
             {profile.suspended ? "Reinstate account" : "Suspend account"}
@@ -78,6 +100,12 @@ function Actions({ profile, isSelf }: { profile: UserProfileData; isSelf: boolea
           <Link href={resetState.link} style={{ fontSize: 12 }}>
             No mail is sent in development, the reset link →
           </Link>
+        )}
+        {canManageAdmins && !isAdmin && (
+          <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>
+            An admin can release and refund escrow and read every account.
+            {profile.creatorProfile && " Their creator dashboard is hidden while they are one."}
+          </span>
         )}
         <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>
           Suspending blocks sign-in and ends every session. It does not release or refund the{" "}
@@ -93,11 +121,13 @@ export function UserLookup({
   results,
   profile,
   viewerId,
+  canManageAdmins,
 }: {
   query: string;
   results: UserSearchResult[];
   profile: UserProfileData | null;
   viewerId: number;
+  canManageAdmins: boolean;
 }) {
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
@@ -178,6 +208,7 @@ export function UserLookup({
                   </div>
                   <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
                     <Badge variant="neutral">{profile.role}</Badge>
+                    {profile.managesAdmins && <Badge variant="outline">Manages admins</Badge>}
                     {profile.verified && (
                       <Badge variant="outline">
                         <Icon name="shield-check" size={12} style={{ width: 12, height: 12 }} />
@@ -304,7 +335,7 @@ export function UserLookup({
                   ))}
                 </div>
               </Panel>
-              <Actions key={profile.id} profile={profile} isSelf={profile.id === viewerId} />
+              <Actions key={profile.id} profile={profile} isSelf={profile.id === viewerId} canManageAdmins={canManageAdmins} />
             </div>
           </div>
         )}
