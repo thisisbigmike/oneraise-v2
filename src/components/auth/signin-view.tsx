@@ -141,7 +141,7 @@ export function SignInView({
         {demoHint && (
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.55, color: "hsl(var(--muted-foreground))" }}>
             Demo accounts all use the password <span className="numeric">oneraise-demo-2026</span>: amina@example.org
-            (donor), hausa@example.org (creator), tomi@example.org (admin).
+            (donor), hausa@example.org (creator).
           </p>
         )}
       </form>

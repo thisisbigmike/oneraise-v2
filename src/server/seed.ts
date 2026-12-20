@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { hashPassword } from "./password";
 
 /**
@@ -11,7 +12,7 @@ import { hashPassword } from "./password";
  * generated deterministically so totals match what each campaign reports.
  */
 
-/** Password for every seeded account. */
+/** Password for every seeded account except the admins. */
 export const DEMO_PASSWORD = "oneraise-demo-2026";
 
 const DAY = 86_400_000;
@@ -183,6 +184,10 @@ export function seedDatabase(insert: SeedInsert): void {
   /* ---------------------------------------------------------------- */
 
   const passwordHash = hashPassword(DEMO_PASSWORD);
+  // Admins never get the published demo password: each gets a random one
+  // nobody knows, so the account can't be signed into until someone with
+  // database access sets a real password (`npm run user:password -- <email>`).
+  const lockedHash = () => hashPassword(randomBytes(32).toString("base64url"));
   const user = (u: {
     email: string;
     name: string;
@@ -199,7 +204,7 @@ export function seedDatabase(insert: SeedInsert): void {
          card_label, card_expiry, notify_prefs, password_changed_at, last_sign_in_at, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       u.email,
-      passwordHash,
+      u.role === "admin" ? lockedHash() : passwordHash,
       u.name,
       u.country,
       u.role,

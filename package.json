@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "db:reset": "node --env-file-if-exists=.env.local scripts/reset-db.mjs"
+    "db:reset": "node --env-file-if-exists=.env.local scripts/reset-db.mjs",
+    "user:password": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/set-password.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.1",
