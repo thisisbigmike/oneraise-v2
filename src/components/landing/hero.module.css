@@ -1,12 +1,12 @@
 /*
- * hero.module.css — full-bleed photographic hero.
+ * hero.module.css, full-bleed photographic hero.
  *
  * Hover, focus and media queries cannot be expressed in the inline styles the
  * rest of the landing sections use, so this section keeps its own module.
  *
  * A NOTE ON COLOUR OVER THE PHOTO
  * The scrim is dark in both themes, so anything sitting on it wants the
- * system's "on dark" cream — which is what `--canvas` resolves to in the light
+ * system's "on dark" cream, which is what `--canvas` resolves to in the light
  * scope, and what --green-on / --amber-on / --crimson-on all point at. This
  * app never applies `.dark` (nothing in src sets that class), so reading
  * `--canvas` is correct today. If dark mode is ever switched on, these need
@@ -20,7 +20,7 @@
   overflow: hidden;
   background-color: hsl(var(--shadow-color));
 
-  /* Vignette radii — overridden per breakpoint, see .heroMobile. */
+  /* Vignette radii, overridden per breakpoint, see .heroMobile. */
   --vignette-rx: 62%;
   --vignette-ry: 58%;
 }
@@ -38,7 +38,7 @@
 
   /*
    * A narrow viewport makes the ellipse narrow too, and the lede then runs out
-   * toward its falloff — measured 4.85:1 at 390px against 6.67:1 on desktop,
+   * toward its falloff, measured 4.85:1 at 390px against 6.67:1 on desktop,
    * clearing 4.5 but with little to spare. Wider and flatter restores it.
    */
   --vignette-rx: 94%;
@@ -165,7 +165,7 @@
 
 /*
  * The reference's pill sits on the photo, where the brand's deep green would
- * go muddy against the scrim. Inverting it — cream fill, green label — is the
+ * go muddy against the scrim. Inverting it, cream fill, green label, is the
  * same light-pill/dark-label shape at far better contrast, and reuses the
  * pairing the system already sanctions for green surfaces.
  *

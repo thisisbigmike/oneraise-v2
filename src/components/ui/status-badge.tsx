@@ -17,7 +17,7 @@ const STATUS: Record<
   paused: { label: "Paused", variant: "warning", dot: "var(--color-warning-foreground)" },
 };
 
-/** Campaign state as a badge. The dot is decorative — the label beside it
+/** Campaign state as a badge. The dot is decorative, the label beside it
  *  always states the status in words. */
 export function StatusBadge({ status, children }: { status: CampaignStatus; children?: string }) {
   const spec = STATUS[status] ?? STATUS.live;

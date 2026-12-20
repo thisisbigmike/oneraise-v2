@@ -38,6 +38,7 @@ export interface CampaignRow {
   summary_short: string;
   story: string;
   hero_caption: string;
+  image_data: string | null;
   currency: string;
   goal: number;
   status: CampaignDbStatus;
@@ -77,16 +78,16 @@ LEFT JOIN (SELECT pl.campaign_id, SUM(rf.amount) AS refunded_total,
            FROM refunds rf JOIN pledges pl ON pl.id = rf.pledge_id GROUP BY pl.campaign_id) f
   ON f.campaign_id = c.id`;
 
-export function campaignsWhere(where = "1 = 1", ...params: (string | number)[]): CampaignRow[] {
-  return all<CampaignRow>(`${CAMPAIGN_SELECT} WHERE ${where}`, ...params);
+export async function campaignsWhere(where = "1 = 1", ...params: (string | number)[]): Promise<CampaignRow[]> {
+  return await all<CampaignRow>(`${CAMPAIGN_SELECT} WHERE ${where}`, ...params);
 }
 
-export function campaignBySlug(slug: string): CampaignRow | undefined {
-  return campaignsWhere("c.slug = ?", slug)[0];
+export async function campaignBySlug(slug: string): Promise<CampaignRow | undefined> {
+  return (await campaignsWhere("c.slug = ?", slug))[0];
 }
 
-export function campaignById(id: number): CampaignRow | undefined {
-  return campaignsWhere("c.id = ?", id)[0];
+export async function campaignById(id: number): Promise<CampaignRow | undefined> {
+  return (await campaignsWhere("c.id = ?", id))[0];
 }
 
 export const escrowBalance = (c: CampaignRow) => c.raised - c.released - c.refunded_paid;
@@ -125,17 +126,17 @@ export function acceptsPledges(
 }
 
 /** Publish a draft: the funding clock starts and stage one opens. */
-export function launchCampaign(campaignId: number, now = Date.now()): boolean {
-  return tx(() => {
-    const c = get<{ duration_days: number; status: string }>("SELECT duration_days, status FROM campaigns WHERE id = ?", campaignId);
+export async function launchCampaign(campaignId: number, now = Date.now()): Promise<boolean> {
+  return await tx(async () => {
+    const c = await get<{ duration_days: number; status: string }>("SELECT duration_days, status FROM campaigns WHERE id = ?", campaignId);
     if (!c || c.status !== "draft") return false;
-    run(
+    await run(
       "UPDATE campaigns SET status = 'live', launched_at = ?, ends_at = ? WHERE id = ?",
       now,
       now + c.duration_days * DAY,
       campaignId,
     );
-    run(
+    await run(
       "UPDATE milestones SET state = 'current', due_at = ? WHERE campaign_id = ? AND position = 1 AND state = 'pending'",
       now + 30 * DAY,
       campaignId,
@@ -189,10 +190,10 @@ export const OPEN_DISPUTE = "status IN ('new', 'in_review', 'awaiting_creator')"
 
 export const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 
-export function milestonesByCampaign(campaignIds: number[]): Map<number, MilestoneRow[]> {
+export async function milestonesByCampaign(campaignIds: number[]): Promise<Map<number, MilestoneRow[]>> {
   const map = new Map<number, MilestoneRow[]>(campaignIds.map((id) => [id, []]));
   if (campaignIds.length === 0) return map;
-  const rows = all<MilestoneRow>(
+  const rows = await all<MilestoneRow>(
     `SELECT * FROM milestones WHERE campaign_id IN (${placeholders(campaignIds.length)}) ORDER BY campaign_id, position`,
     ...campaignIds,
   );
@@ -200,10 +201,10 @@ export function milestonesByCampaign(campaignIds: number[]): Map<number, Milesto
   return map;
 }
 
-export function openDisputesByMilestone(milestoneIds: number[]): Map<number, DisputeRowDb> {
+export async function openDisputesByMilestone(milestoneIds: number[]): Promise<Map<number, DisputeRowDb>> {
   const map = new Map<number, DisputeRowDb>();
   if (milestoneIds.length === 0) return map;
-  const rows = all<DisputeRowDb>(
+  const rows = await all<DisputeRowDb>(
     `SELECT * FROM disputes WHERE ${OPEN_DISPUTE} AND milestone_id IN (${placeholders(milestoneIds.length)})`,
     ...milestoneIds,
   );
@@ -211,10 +212,10 @@ export function openDisputesByMilestone(milestoneIds: number[]): Map<number, Dis
   return map;
 }
 
-export function disputeCountsByMilestone(milestoneIds: number[]): Map<number, number> {
+export async function disputeCountsByMilestone(milestoneIds: number[]): Promise<Map<number, number>> {
   const map = new Map<number, number>();
   if (milestoneIds.length === 0) return map;
-  const rows = all<{ milestone_id: number; n: number }>(
+  const rows = await all<{ milestone_id: number; n: number }>(
     `SELECT milestone_id, COUNT(*) AS n FROM milestone_reviews
      WHERE decision = 'dispute' AND milestone_id IN (${placeholders(milestoneIds.length)}) GROUP BY milestone_id`,
     ...milestoneIds,
@@ -226,7 +227,7 @@ export function disputeCountsByMilestone(milestoneIds: number[]): Map<number, nu
 /**
  * Where a stage sits right now:
  * review    evidence is up and donors' 72-hour window is open
- * awaiting  the window closed with no open case — a moderator releases it
+ * awaiting  the window closed with no open case, a moderator releases it
  * disputed  the window closed with a case still open
  */
 export type Phase = "pending" | "current" | "review" | "awaiting" | "disputed" | "released" | "refunded";
@@ -269,7 +270,7 @@ export function trackFor(milestones: MilestoneRow[], disputes: Map<number, Dispu
   });
 }
 
-/** "Stage 2 of 4" — the first stage not yet released. */
+/** "Stage 2 of 4", the first stage not yet released. */
 export function stageLabel(milestones: MilestoneRow[]): string {
   if (milestones.length === 0) return "No stages defined";
   const current = milestones.find((m) => m.state !== "released");
@@ -305,8 +306,8 @@ export interface Actor {
   source: string;
 }
 
-export function audit(actor: Actor, action: string, target: string, reason: string, amount: number | null): void {
-  run(
+export async function audit(actor: Actor, action: string, target: string, reason: string, amount: number | null): Promise<void> {
+  await run(
     "INSERT INTO audit_log (at, actor_id, actor_name, action, target, reason, amount, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     Date.now(),
     actor.id,
@@ -319,8 +320,8 @@ export function audit(actor: Actor, action: string, target: string, reason: stri
   );
 }
 
-export function nextCode(prefix: "D" | "R", table: "disputes" | "refund_batches"): string {
-  const row = get<{ n: number | null }>(`SELECT MAX(CAST(SUBSTR(code, 3) AS INTEGER)) AS n FROM ${table}`);
+export async function nextCode(prefix: "D" | "R", table: "disputes" | "refund_batches"): Promise<string> {
+  const row = await get<{ n: number | null }>(`SELECT MAX(CAST(SUBSTR(code, 3) AS INTEGER)) AS n FROM ${table}`);
   return `${prefix}-${String((row?.n ?? 1000) + 1).padStart(4, "0")}`;
 }
 
@@ -328,8 +329,8 @@ export const milestoneTarget = (c: Pick<CampaignRow, "title">, m: Pick<Milestone
   `${c.title} · milestone ${stageNumber(m.position)}`;
 
 /** Open the next stage once the one before it releases. */
-function unlockNext(m: MilestoneRow, now: number) {
-  run(
+async function unlockNext(m: MilestoneRow, now: number) {
+  await run(
     "UPDATE milestones SET state = 'current', due_at = COALESCE(due_at, ?) WHERE campaign_id = ? AND position = ? AND state = 'pending'",
     now + 30 * DAY,
     m.campaign_id,
@@ -338,15 +339,15 @@ function unlockNext(m: MilestoneRow, now: number) {
 }
 
 /** Pay a submitted stage out to the creator, less the platform fee. */
-export function releaseMilestone(milestoneId: number, actor: Actor, reason: string): number {
-  return tx(() => {
-    const m = get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", milestoneId);
+export async function releaseMilestone(milestoneId: number, actor: Actor, reason: string): Promise<number> {
+  return await tx(async () => {
+    const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", milestoneId);
     if (!m || m.state !== "submitted") throw new DomainError("That stage is no longer awaiting release.");
-    const c = campaignById(m.campaign_id)!;
+    const c = (await campaignById(m.campaign_id))!;
     const gross = Math.min(m.amount, available(c));
     const fee = Math.round(gross * PLATFORM_FEE);
     const now = Date.now();
-    run(
+    await run(
       "INSERT INTO payouts (milestone_id, gross, fee, net, account, released_at, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       m.id,
       gross,
@@ -356,9 +357,9 @@ export function releaseMilestone(milestoneId: number, actor: Actor, reason: stri
       now,
       now + 2 * DAY,
     );
-    run("UPDATE milestones SET state = 'released', released_at = ?, held_by = NULL, held_at = NULL WHERE id = ?", now, m.id);
-    unlockNext(m, now);
-    audit(actor, "Release", milestoneTarget(c, m), reason, gross);
+    await run("UPDATE milestones SET state = 'released', released_at = ?, held_by = NULL, held_at = NULL WHERE id = ?", now, m.id);
+    await unlockNext(m, now);
+    await audit(actor, "Release", milestoneTarget(c, m), reason, gross);
     return gross;
   });
 }
@@ -367,9 +368,9 @@ export function releaseMilestone(milestoneId: number, actor: Actor, reason: stri
  * Queue a refund of `amount` from a campaign's escrow, split across its
  * donations in proportion to what each still has held. Returns the batch code.
  */
-export function queueRefund(c: CampaignRow, amount: number, reason: string): string | null {
-  return tx(() => {
-    const pledges = all<{ id: number; amount: number; refunded: number }>(
+export async function queueRefund(c: CampaignRow, amount: number, reason: string): Promise<string | null> {
+  return await tx(async () => {
+    const pledges = await all<{ id: number; amount: number; refunded: number }>(
       `SELECT p.id, p.amount, COALESCE(SUM(r.amount), 0) AS refunded
        FROM pledges p LEFT JOIN refunds r ON r.pledge_id = p.id
        WHERE p.campaign_id = ? GROUP BY p.id`,
@@ -388,9 +389,9 @@ export function queueRefund(c: CampaignRow, amount: number, reason: string): str
       remainder -= 1;
     }
 
-    const code = nextCode("R", "refund_batches");
-    const batch = run(
-      "INSERT INTO refund_batches (code, campaign_id, reason, status, created_at) VALUES (?, ?, ?, 'queued', ?)",
+    const code = await nextCode("R", "refund_batches");
+    const batch = await run(
+      "INSERT INTO refund_batches (code, campaign_id, reason, status, created_at) VALUES (?, ?, ?, 'queued', ?) RETURNING id",
       code,
       c.id,
       reason,
@@ -398,7 +399,7 @@ export function queueRefund(c: CampaignRow, amount: number, reason: string): str
     );
     for (const s of shares) {
       if (s.share > 0) {
-        run("INSERT INTO refunds (batch_id, pledge_id, amount, status) VALUES (?, ?, ?, 'queued')", batch.lastId, s.id, s.share);
+        await run("INSERT INTO refunds (batch_id, pledge_id, amount, status) VALUES (?, ?, ?, 'queued')", batch.lastId, s.id, s.share);
       }
     }
     return code;
@@ -406,43 +407,43 @@ export function queueRefund(c: CampaignRow, amount: number, reason: string): str
 }
 
 /** A failed stage: its money goes back to donors and the campaign pauses. */
-export function refundMilestone(milestoneId: number, actor: Actor, reason: string): string | null {
-  return tx(() => {
-    const m = get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", milestoneId);
+export async function refundMilestone(milestoneId: number, actor: Actor, reason: string): Promise<string | null> {
+  return await tx(async () => {
+    const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", milestoneId);
     if (!m || (m.state !== "submitted" && m.state !== "current")) {
       throw new DomainError("That stage can no longer be refunded.");
     }
-    const c = campaignById(m.campaign_id)!;
-    const code = queueRefund(c, m.amount, "Milestone failed");
-    run("UPDATE milestones SET state = 'refunded', refunded_at = ?, held_by = NULL WHERE id = ?", Date.now(), m.id);
-    if (c.status === "live") run("UPDATE campaigns SET status = 'paused' WHERE id = ?", c.id);
-    audit(actor, "Refund", `${milestoneTarget(c, m)}${code ? ` · batch ${code}` : ""}`, reason, Math.min(m.amount, available(c)));
+    const c = (await campaignById(m.campaign_id))!;
+    const code = await queueRefund(c, m.amount, "Milestone failed");
+    await run("UPDATE milestones SET state = 'refunded', refunded_at = ?, held_by = NULL WHERE id = ?", Date.now(), m.id);
+    if (c.status === "live") await run("UPDATE campaigns SET status = 'paused' WHERE id = ?", c.id);
+    await audit(actor, "Refund", `${milestoneTarget(c, m)}${code ? ` · batch ${code}` : ""}`, reason, Math.min(m.amount, available(c)));
     return code;
   });
 }
 
 /** Everything still held goes back; no stage will release again. */
-export function refundCampaign(
+export async function refundCampaign(
   campaignId: number,
   actor: Actor,
   reason: string,
   batchReason: string,
   status: "refunded" | "taken_down",
   action: "Refund" | "Takedown" | "Identity",
-): string | null {
-  return tx(() => {
-    const c = campaignById(campaignId);
+): Promise<string | null> {
+  return await tx(async () => {
+    const c = await campaignById(campaignId);
     if (!c) throw new DomainError("That campaign no longer exists.");
     const amount = available(c);
-    const code = queueRefund(c, amount, batchReason);
+    const code = await queueRefund(c, amount, batchReason);
     const now = Date.now();
-    run(
+    await run(
       "UPDATE milestones SET state = 'refunded', refunded_at = ?, held_by = NULL WHERE campaign_id = ? AND state IN ('pending', 'current', 'submitted')",
       now,
       c.id,
     );
-    run("UPDATE campaigns SET status = ? WHERE id = ?", status, c.id);
-    run(
+    await run("UPDATE campaigns SET status = ? WHERE id = ?", status, c.id);
+    await run(
       `UPDATE disputes SET status = 'resolved', decision = 'refund', decided_by = ?, decided_at = ?, reason = ?
        WHERE ${OPEN_DISPUTE} AND milestone_id IN (SELECT id FROM milestones WHERE campaign_id = ?)`,
       actor.id,
@@ -450,7 +451,7 @@ export function refundCampaign(
       reason,
       c.id,
     );
-    audit(actor, action, `${c.title}${code ? ` · batch ${code}` : ""}`, reason, amount);
+    await audit(actor, action, `${c.title}${code ? ` · batch ${code}` : ""}`, reason, amount);
     return code;
   });
 }

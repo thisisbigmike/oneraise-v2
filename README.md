@@ -8,21 +8,29 @@ to dispute it.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+vercel link              # once: connect this folder to the oneraise-v2 Vercel project
+vercel env pull .env.local
+npm run dev              # http://localhost:3000
 ```
 
-The site is fully dynamic. Every page renders per request from a local SQLite
-database (Node's built-in `node:sqlite`, no extra dependency) at
-`data/oneraise.db`. The file is created and seeded on the first request, with
-every date relative to that moment, so a fresh database always has a review
-window closing tonight and a dispute at its deadline.
+The site is fully dynamic. Every page renders per request from a Postgres
+database on Neon, provisioned through the Vercel Marketplace, which sets
+`DATABASE_URL` on every Vercel environment; `vercel env pull` copies it into
+`.env.local` for local development. On the first request against an empty
+database the schema is created and seeded, with every date relative to that
+moment, so a fresh database always has a review window closing tonight and a
+dispute at its deadline.
+
+**Local development and production share this one database** unless you point
+`DATABASE_URL` in `.env.local` somewhere else (a Neon branch, say). Anything
+you do locally — sign-ups, donations, releases — shows up on the live site.
 
 ```bash
-npm run db:reset     # delete the database; the next request re-seeds it
+npm run db:reset -- --yes   # drop every table; the next request re-seeds
 ```
 
-Node 22.13 or newer is required for `node:sqlite`. It logs a one-line
-`ExperimentalWarning` on start; that is expected.
+`db:reset` refuses without `--yes` and prints which database host it would
+wipe, because with the shared setup that is production.
 
 ### Demo accounts
 
@@ -41,19 +49,21 @@ Every seeded account uses the password **`oneraise-demo-2026`**.
 No mail service is connected. In development, password-reset, email-verification
 and unlock links are shown on screen instead of emailed. To get the same in a
 production build (`next start`), set `ONERAISE_EMAIL_PREVIEW=1` — never on a
-public deployment, since it would let anyone reset any account.
+public deployment, since it would let anyone reset any account. On the live
+site these links therefore go nowhere until a mail service is added.
 
 ### Environment
 
 | Variable | Purpose |
 | --- | --- |
-| `ONERAISE_DB_PATH` | Use a database file other than `data/oneraise.db` |
+| `DATABASE_URL` | Pooled Postgres connection string (set by the Neon integration) |
+| `DATABASE_URL_UNPOOLED` | Direct connection, used by `npm run db:reset` when present |
 | `ONERAISE_EMAIL_PREVIEW` | `1` shows auth links on screen in production builds |
 
 ## How it fits together
 
 ```text
-src/server/db.ts           schema, first-run seeding, tx() helper
+src/server/db.ts           Postgres pool, schema, first-run seeding, tx() helper
 src/server/seed.ts         the starting world (campaigns, people, disputes, refunds)
 src/server/domain.ts       escrow maths, milestone phases, release / refund operations
 src/server/auth.ts         database sessions (httpOnly cookie, hashed token)

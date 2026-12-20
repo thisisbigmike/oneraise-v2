@@ -1,0 +1,11 @@
+.locationLine { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: hsl(var(--muted-foreground)); font-size: 14px; }
+.editButton { display: inline-grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: hsl(var(--muted-foreground)); cursor: pointer; }
+.editButton:hover { border-color: hsl(var(--border)); background: hsl(var(--surface)); color: hsl(var(--foreground)); }
+.editButton:focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 2px; }
+.editor { display: flex; flex-direction: column; gap: 9px; width: min(100%, 380px); margin-top: 10px; }
+.editor > label { color: hsl(var(--foreground)); font-size: 13px; font-weight: 550; }
+.livePreview { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; padding: 9px 11px; border-radius: 9px; background: hsl(var(--secondary)); font-size: 12px; }
+.livePreview span { color: hsl(var(--muted-foreground)); }
+.livePreview strong { font-weight: 600; }
+.error { margin: 0; color: hsl(var(--destructive)); font-size: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }

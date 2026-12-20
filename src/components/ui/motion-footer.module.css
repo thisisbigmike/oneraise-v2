@@ -1,19 +1,19 @@
 /*
- * motion-footer.module.css — the cinematic footer's own styling.
+ * motion-footer.module.css, the cinematic footer's own styling.
  *
  * Ported from a Tailwind + shadcn source component. Two translations were
  * required for this codebase:
  *
  *  1. Colour. The source mixed with `color-mix(in oklch, var(--foreground) 3%,
  *     transparent)`. This system's tokens are bare HSL channel triplets, not
- *     colours — `var(--foreground)` is `24 9.8% 10%` — so every one of those
+ *     colours, `var(--foreground)` is `24 9.8% 10%`, so every one of those
  *     declarations would have been invalid and dropped. The equivalent here is
  *     `hsl(var(--foreground) / 0.03)`, which is what the triplets exist for.
  *  2. Type. The source pulled Plus Jakarta Sans off the Google Fonts CDN. The
  *     brand faces (Fraunces, Inter) are already self-hosted in typography.css,
  *     so the import is gone and the footer inherits them.
  *
- * No hexes, no raw colours — palette tokens only, per colours.css.
+ * No hexes, no raw colours, palette tokens only, per colours.css.
  * No reduced-motion query either: motion.css owns the single global guard and
  * zeroes every animation here. The JS-driven motion is gated separately,
  * because GSAP writes inline transforms the CSS guard cannot reach.
@@ -23,7 +23,7 @@
 
 /*
  * clip-path is load-bearing, not decoration, and it is not a containing block:
- * the footer inside stays fixed to the viewport (verified in Chrome — a fixed
+ * the footer inside stays fixed to the viewport (verified in Chrome, a fixed
  * child of a clip-path ancestor keeps a constant viewport rect while the page
  * scrolls). What clip-path does is confine that footer's *paint* to this box.
  * So the footer is always sitting in the viewport and only becomes visible
@@ -124,7 +124,7 @@
 
 /*
  * The oversized wordmark. Fraunces is a 400–700 variable face, so this asks
- * for 700 rather than the source's 900 — a synthesised weight would smear the
+ * for 700 rather than the source's 900, a synthesised weight would smear the
  * flared WONK terminals the brand face is chosen for.
  */
 .giantText {

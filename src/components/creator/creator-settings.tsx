@@ -1,27 +1,46 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-status";
+import { Select } from "@/components/ui/select";
 import { Card, NotificationsForm, SecurityCard } from "@/components/account/account-forms";
 import { CreatorShell } from "@/components/creator/creator-shell";
-import { submitIdentityDocuments, updateStudio } from "@/server/actions/creator";
+import { CreatorSettingsImageField } from "@/components/creator/creator-image-upload";
+import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
+import { addPayoutAccount, submitIdentityDocuments, updateStudio } from "@/server/actions/creator";
 import { signOut } from "@/server/actions/auth";
 import type { CreatorSettingsData, CreatorShellData } from "@/lib/view-models";
 
 function StudioCard({ data }: { data: CreatorSettingsData }) {
   const [state, action] = useActionState(updateStudio, {});
+  const [locationPreview, setLocationPreview] = useState(data.location);
   return (
     <Card title="Studio profile">
-      <form action={action}>
+      <form id="creator-studio-settings" action={action}>
         <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <Avatar initials={data.initials} size={56} fontSize={17} />
+            {data.profileImageUrl ? <Image src={data.profileImageUrl} alt="Creator profile" width={56} height={56} unoptimized style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }} /> : <Avatar initials={data.initials} size={56} fontSize={17} />}
             <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-              Your studio name and mark are shown on your campaign page and every donor notice.
+              Your public profile helps donors learn about you and find your campaigns.
             </span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <label htmlFor="creator-profile-image" style={{ fontSize: 14, fontWeight: 500 }}>Profile picture</label>
+              <CreatorSettingsImageField key={`profile-${state.ok ? "saved" : "idle"}`} id="creator-profile-image" name="profileImage" label="Profile picture" currentUrl={data.profileImageUrl} required={!data.profileImageUrl} formId="creator-studio-settings" error={state.fieldErrors?.profileImage} />
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{data.profileImageUrl ? "JPG, PNG or WebP, up to 2 MB." : "Required to complete your public profile. JPG, PNG or WebP, up to 2 MB."}</span>
+              <FieldError message={state.fieldErrors?.profileImage} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <label htmlFor="creator-cover-image" style={{ fontSize: 14, fontWeight: 500 }}>Cover picture</label>
+              <CreatorSettingsImageField key={`cover-${state.ok ? "saved" : "idle"}`} id="creator-cover-image" name="coverImage" label="Cover picture" currentUrl={data.coverImageUrl} required={!data.coverImageUrl} formId="creator-studio-settings" error={state.fieldErrors?.coverImage} />
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{data.coverImageUrl ? "A wide photo for the top of your profile, up to 2 MB." : "Required to complete your public profile. JPG, PNG or WebP, up to 2 MB."}</span>
+              <FieldError message={state.fieldErrors?.coverImage} />
+            </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -35,7 +54,8 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
               <label htmlFor="cs-loc" style={{ fontSize: 14, fontWeight: 500 }}>
                 Location
               </label>
-              <input id="cs-loc" name="location" type="text" className="ms-input" defaultValue={data.location} required />
+              <LocationAutocomplete id="cs-loc" name="location" value={locationPreview} onChange={setLocationPreview} required />
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Profile preview: {locationPreview || "Add your city and country"}</span>
               <FieldError message={state.fieldErrors?.location} />
             </div>
           </div>
@@ -130,6 +150,8 @@ function IdentityCard({ data }: { data: CreatorSettingsData }) {
 }
 
 function PayoutCard({ data }: { data: CreatorSettingsData }) {
+  const [kind, setKind] = useState<"local" | "crypto">("local");
+  const [state, submit] = useActionState(addPayoutAccount, {});
   return (
     <Card title="Payout account">
       <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "18px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
@@ -142,8 +164,79 @@ function PayoutCard({ data }: { data: CreatorSettingsData }) {
             {data.payoutCurrency} · {data.studioName}
           </span>
         </div>
-        {data.kycStatus === "verified" && <span className="ms-badge ms-badge--neutral">Verified</span>}
+        {data.payoutAccountAdded && data.kycStatus === "verified" && <span className="ms-badge ms-badge--neutral">Verified</span>}
       </div>
+      {!data.payoutAccountAdded && (
+        <form action={submit} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14, borderBottom: "1px solid hsl(var(--border))" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label htmlFor="payout-kind" style={{ fontSize: 14, fontWeight: 500 }}>Payout method</label>
+            <Select
+              id="payout-kind"
+              options={["Local bank account", "Crypto wallet"]}
+              value={kind === "local" ? "Local bank account" : "Crypto wallet"}
+              onChange={(value) => setKind(value === "Crypto wallet" ? "crypto" : "local")}
+            />
+            <input type="hidden" name="kind" value={kind} />
+            <FieldError message={state.fieldErrors?.kind} />
+          </div>
+          {kind === "local" ? (
+            <>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-bank" style={{ fontSize: 14, fontWeight: 500 }}>Bank name</label>
+                  <input id="payout-bank" name="bankName" className="ms-input" autoComplete="organization" required />
+                  <FieldError message={state.fieldErrors?.bankName} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-holder" style={{ fontSize: 14, fontWeight: 500 }}>Account holder name</label>
+                  <input id="payout-holder" name="accountName" className="ms-input" autoComplete="name" required />
+                  <FieldError message={state.fieldErrors?.accountName} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-number" style={{ fontSize: 14, fontWeight: 500 }}>Account number</label>
+                  <input id="payout-number" name="accountNumber" className="ms-input" autoComplete="off" required />
+                  <FieldError message={state.fieldErrors?.accountNumber} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-country" style={{ fontSize: 14, fontWeight: 500 }}>Account country</label>
+                  <input id="payout-country" name="country" className="ms-input" autoComplete="country-name" required />
+                  <FieldError message={state.fieldErrors?.country} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-currency" style={{ fontSize: 14, fontWeight: 500 }}>Account currency</label>
+                  <Select id="payout-currency" name="currency" options={["USD", "GBP", "EUR", "NGN"]} defaultValue="USD" />
+                  <FieldError message={state.fieldErrors?.currency} />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-asset" style={{ fontSize: 14, fontWeight: 500 }}>Coin or token</label>
+                  <input id="payout-asset" name="asset" className="ms-input" placeholder="USDC" autoCapitalize="characters" required />
+                  <FieldError message={state.fieldErrors?.asset} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="payout-network" style={{ fontSize: 14, fontWeight: 500 }}>Network</label>
+                  <input id="payout-network" name="network" className="ms-input" placeholder="e.g. Ethereum, Solana" required />
+                  <FieldError message={state.fieldErrors?.network} />
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label htmlFor="payout-wallet" style={{ fontSize: 14, fontWeight: 500 }}>Wallet address</label>
+                <input id="payout-wallet" name="walletAddress" className="ms-input" autoComplete="off" spellCheck={false} required />
+                <FieldError message={state.fieldErrors?.walletAddress} />
+              </div>
+              <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
+                Make sure the selected network matches your wallet address. Crypto transfers sent to the wrong network may be lost.
+              </p>
+            </>
+          )}
+          <ActionMessage state={state} />
+          <div><SubmitButton className="ms-btn ms-btn--primary ms-btn--md" pendingLabel="Saving…">Save payout account</SubmitButton></div>
+        </form>
+      )}
       <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "18px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
           <span style={{ fontSize: 14, fontWeight: 500 }}>Next payout</span>
@@ -158,7 +251,11 @@ function PayoutCard({ data }: { data: CreatorSettingsData }) {
       <div style={{ padding: "16px 20px", display: "flex", alignItems: "center", gap: 8, color: "hsl(var(--muted-foreground))" }}>
         <Icon name="alert-triangle" size={14} style={{ width: 14, height: 14 }} />
         <span style={{ fontSize: 12, lineHeight: 1.4 }}>
-          To change the payout account, contact support — a change pauses releases for 72 hours and re-runs identity checks.
+          {data.payoutAccountAdded ? (
+            <>To change the payout account, contact <Link href="/contact">support</Link>. Changes pause releases for 72 hours and re-run identity checks.</>
+          ) : (
+            <>Releases remain paused until your identity check is complete and your payout account is verified.</>
+          )}
         </span>
       </div>
     </Card>
@@ -186,7 +283,7 @@ function SettingsBody({ data }: { data: CreatorSettingsData }) {
         sessionsCount={data.sessionsCount}
         sessionsMeta={data.sessionsMeta}
       />
-      <NotificationsForm prefs={data.notifications} subtitle="Dispute notices always reach you — you have five days to respond." />
+      <NotificationsForm prefs={data.notifications} subtitle="Dispute notices always reach you. You have five days to respond." />
     </>
   );
 }

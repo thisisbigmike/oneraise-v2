@@ -5,18 +5,14 @@ import Link from "next/link";
 import { Header } from "@/components/landing/header";
 import { Footer } from "@/components/landing/footer";
 import { Icon } from "@/components/ui/icon";
-import { FormError, SubmitButton } from "@/components/ui/form-status";
-import { createCampaign } from "@/server/actions/creator";
-
-const CATEGORIES = [
-  "Craft & material",
-  "Type & print",
-  "Growing",
-  "Restoration",
-  "Clay & kiln",
-  "Other",
-];
-const CURRENCIES = ["USD", "GBP", "EUR", "NGN"];
+import { ActionMessage, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
+import { createCampaign, saveCampaignWizardProgress } from "@/server/actions/creator";
+import { Select } from "@/components/ui/select";
+import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
+import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import type { CampaignWizardDraft } from "@/lib/view-models";
+import uploadStyles from "./campaign-image-upload.module.css";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -73,29 +69,78 @@ function Field({
   );
 }
 
-export function CreateCampaignPage() {
-  const [step, setStep] = useState<Step>(1);
+async function prepareCampaignImage(file: File): Promise<string> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Choose a JPG, PNG, or WebP image.");
+  }
+  if (file.size > 12 * 1024 * 1024) throw new Error("Choose an image smaller than 12 MB.");
+
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("This image could not be prepared. Try another image.");
+  }
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => result ? resolve(result) : reject(new Error("This image could not be prepared. Try another image.")),
+      "image/jpeg",
+      0.82,
+    );
+  });
+  if (blob.size > 800 * 1024) throw new Error("This image is still too large after resizing. Choose a smaller image.");
+
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("This image could not be read."));
+    reader.onerror = () => reject(new Error("This image could not be read."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWizardDraft | null }) {
+  const [step, setStep] = useState<Step>(initialDraft?.step ?? 1);
   const [state, saveAction] = useActionState(createCampaign, {});
+  const [progressState, saveProgress] = useActionState(saveCampaignWizardProgress, {});
   const formId = useId();
 
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
-  const [location, setLocation] = useState("");
-  const [summary, setSummary] = useState("");
+  const [title, setTitle] = useState(initialDraft?.title ?? "");
+  const [category, setCategory] = useState(initialDraft?.category ?? "");
+  const [location, setLocation] = useState(initialDraft?.location ?? "");
+  const [summary, setSummary] = useState(initialDraft?.summary ?? "");
+  const [imageData, setImageData] = useState(initialDraft?.imageData ?? "");
+  const [imageFileName, setImageFileName] = useState(initialDraft?.imageFileName ?? "");
+  const [imageError, setImageError] = useState("");
 
-  const [goal, setGoal] = useState("");
-  const [currency, setCurrency] = useState(CURRENCIES[0]);
-  const [duration, setDuration] = useState("30");
+  const [goal, setGoal] = useState(initialDraft?.goal ?? "");
+  const [currency, setCurrency] = useState(initialDraft?.currency ?? CAMPAIGN_CURRENCIES[0]);
+  const [duration, setDuration] = useState(initialDraft?.duration ?? "30");
 
-  const [milestones, setMilestones] = useState<MilestoneDraft[]>([
-    { label: "", amount: "", note: "" },
-  ]);
+  const [milestones, setMilestones] = useState<MilestoneDraft[]>(initialDraft?.milestones ?? []);
 
-  const milestonesTotal = useMemo(
-    () => milestones.reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+  // Stages are optional: a row left completely blank is not a stage, and a
+  // campaign with none is held as one stage for the whole goal.
+  const stages = useMemo(
+    () => milestones.filter((m) => m.label.trim() || m.amount.trim() || m.note.trim()),
     [milestones],
   );
+  const milestonesTotal = useMemo(
+    () => stages.reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+    [stages],
+  );
   const goalNum = Number(goal) || 0;
+  const reviewStages = stages.length
+    ? stages
+    : [{ label: WHOLE_PROJECT_STAGE, amount: String(goalNum), note: "" }];
 
   const updateMilestone = (i: number, patch: Partial<MilestoneDraft>) =>
     setMilestones((ms) =>
@@ -104,18 +149,31 @@ export function CreateCampaignPage() {
   const addMilestone = () =>
     setMilestones((ms) => [...ms, { label: "", amount: "", note: "" }]);
   const removeMilestone = (i: number) =>
-    setMilestones((ms) =>
-      ms.length > 1 ? ms.filter((_, idx) => idx !== i) : ms,
-    );
+    setMilestones((ms) => ms.filter((_, idx) => idx !== i));
 
   const canContinueStep1 =
     title.trim().length > 0 &&
+    category !== "" &&
     location.trim().length > 0 &&
-    summary.trim().length > 0;
+    summary.trim().length > 0 &&
+    imageData.length > 0;
   const canContinueStep2 = goalNum > 0;
-  const canContinueStep3 = milestones.every(
+  const canContinueStep3 = stages.every(
     (m) => m.label.trim() && Number(m.amount) > 0,
-  );
+  ) && (stages.length === 0 || milestonesTotal === goalNum);
+  const progressPayload = JSON.stringify({
+    step,
+    title,
+    category,
+    location,
+    summary,
+    imageData,
+    imageFileName,
+    goal,
+    currency,
+    duration,
+    milestones,
+  } satisfies CampaignWizardDraft);
 
   if (state.ok) {
     return (
@@ -243,8 +301,9 @@ export function CreateCampaignPage() {
           </div>
 
           <StepDots step={step} />
+          {initialDraft && <FormSuccess message="Your saved campaign progress has been restored." />}
 
-          <form
+          <div
             id={formId}
             style={{
               border: "1px solid hsl(var(--border))",
@@ -256,7 +315,6 @@ export function CreateCampaignPage() {
               flexDirection: "column",
               gap: 16,
             }}
-            onSubmit={(e) => e.preventDefault()}
           >
             {step === 1 && (
               <>
@@ -278,50 +336,16 @@ export function CreateCampaignPage() {
                   }}
                 >
                   <Field label="Category" htmlFor="cc-category">
-                    <div style={{ position: "relative", display: "flex" }}>
-                      <select
-                        id="cc-category"
-                        className="ms-input"
-                        style={{
-                          appearance: "none",
-                          paddingRight: 40,
-                          cursor: "pointer",
-                        }}
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                      >
-                        {CATEGORIES.map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </select>
-                      <span
-                        style={{
-                          position: "absolute",
-                          right: 14,
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          pointerEvents: "none",
-                          color: "hsl(var(--muted-foreground))",
-                          display: "flex",
-                        }}
-                      >
-                        <Icon
-                          name="chevron-down"
-                          size={16}
-                          style={{ width: 16, height: 16 }}
-                        />
-                      </span>
-                    </div>
+                    <Select
+                      id="cc-category"
+                      options={CAMPAIGN_CATEGORIES}
+                      value={category}
+                      onChange={setCategory}
+                      placeholder="Choose a category"
+                    />
                   </Field>
                   <Field label="Location" htmlFor="cc-location">
-                    <input
-                      id="cc-location"
-                      type="text"
-                      className="ms-input"
-                      placeholder="City, country"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                    />
+                    <LocationAutocomplete id="cc-location" value={location} onChange={setLocation} />
                   </Field>
                 </div>
                 <Field label="One-line summary" htmlFor="cc-summary">
@@ -338,6 +362,44 @@ export function CreateCampaignPage() {
                     onChange={(e) => setSummary(e.target.value)}
                   />
                 </Field>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label htmlFor="cc-image" style={{ fontSize: 13, fontWeight: 500 }}>Campaign image (required)</label>
+                  <div className={uploadStyles.picker}>
+                  <input
+                    id="cc-image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className={uploadStyles.input}
+                    onChange={async (event) => {
+                      const input = event.currentTarget;
+                      const file = event.currentTarget.files?.[0];
+                      input.value = "";
+                      setImageError("");
+                      if (!file) {
+                        setImageData("");
+                        setImageFileName("");
+                        return;
+                      }
+                      setImageFileName(file.name);
+                      try {
+                        setImageData(await prepareCampaignImage(file));
+                      } catch (error) {
+                        setImageData("");
+                        setImageError(error instanceof Error ? error.message : "This image could not be prepared.");
+                      }
+                    }}
+                  />
+                  <label htmlFor="cc-image" className={`ms-btn ms-btn--secondary ms-btn--md ${uploadStyles.button}`}>
+                    {imageFileName ? "Change image" : "Choose image"}
+                  </label>
+                  <span className={uploadStyles.filename}>{imageFileName || "No image chosen"}</span>
+                  </div>
+                  <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+                    Add a JPG, PNG, or WebP image. It will be resized before saving.
+                  </span>
+                  {imageError && <span role="alert" style={{ fontSize: 12, color: "hsl(var(--destructive))" }}>{imageError}</span>}
+                  {imageData && <CampaignArtwork imageUrl={imageData} caption="Campaign image preview" style={{ width: "100%", aspectRatio: "16 / 10", borderRadius: "var(--radius-md)" }} />}
+                </div>
               </>
             )}
 
@@ -353,49 +415,16 @@ export function CreateCampaignPage() {
                   <Field label="Funding goal" htmlFor="cc-goal">
                     <input
                       id="cc-goal"
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="numeric"
                       className="ms-input"
                       placeholder="60000"
-                      value={goal}
-                      onChange={(e) => setGoal(e.target.value)}
+                      value={goal ? Number(goal).toLocaleString("en-US") : ""}
+                      onChange={(e) => setGoal(e.target.value.replace(/\D/g, ""))}
                     />
                   </Field>
                   <Field label="Currency" htmlFor="cc-currency">
-                    <div style={{ position: "relative", display: "flex" }}>
-                      <select
-                        id="cc-currency"
-                        className="ms-input"
-                        style={{
-                          appearance: "none",
-                          paddingRight: 40,
-                          cursor: "pointer",
-                        }}
-                        value={currency}
-                        onChange={(e) => setCurrency(e.target.value)}
-                      >
-                        {CURRENCIES.map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </select>
-                      <span
-                        style={{
-                          position: "absolute",
-                          right: 14,
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          pointerEvents: "none",
-                          color: "hsl(var(--muted-foreground))",
-                          display: "flex",
-                        }}
-                      >
-                        <Icon
-                          name="chevron-down"
-                          size={16}
-                          style={{ width: 16, height: 16 }}
-                        />
-                      </span>
-                    </div>
+                    <Select id="cc-currency" options={CAMPAIGN_CURRENCIES} value={currency} onChange={setCurrency} />
                   </Field>
                 </div>
                 <Field
@@ -441,7 +470,7 @@ export function CreateCampaignPage() {
                       color: "hsl(var(--muted-foreground))",
                     }}
                   >
-                    None of this reaches you at launch — it holds in escrow and
+                    None of this reaches you at launch, it holds in escrow and
                     releases only as milestones you define next are approved.
                   </span>
                 </div>
@@ -450,6 +479,19 @@ export function CreateCampaignPage() {
 
             {step === 3 && (
               <>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13,
+                    lineHeight: 1.6,
+                    color: "hsl(var(--muted-foreground))",
+                  }}
+                >
+                  Stages are optional. Split the work up and each stage
+                  releases on its own, or leave this blank and your whole goal
+                  is held as one stage, released once you show the project is
+                  done.
+                </p>
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 14 }}
                 >
@@ -478,15 +520,13 @@ export function CreateCampaignPage() {
                         >
                           Stage {String(i + 1).padStart(2, "0")}
                         </span>
-                        {milestones.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeMilestone(i)}
-                            className="ms-btn ms-btn--ghost ms-btn--sm"
-                          >
-                            Remove
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeMilestone(i)}
+                          className="ms-btn ms-btn--ghost ms-btn--sm"
+                        >
+                          Remove
+                        </button>
                       </div>
                       <div
                         style={{
@@ -523,7 +563,7 @@ export function CreateCampaignPage() {
                           lineHeight: 1.6,
                           fontSize: 13,
                         }}
-                        placeholder="What evidence you'll submit — photos, receipts, a note against these terms"
+                        placeholder="What evidence you'll submit, photos, receipts, a note against these terms"
                         value={m.note}
                         onChange={(e) =>
                           updateMilestone(i, { note: e.target.value })
@@ -538,7 +578,7 @@ export function CreateCampaignPage() {
                   className="ms-btn ms-btn--secondary ms-btn--md"
                   style={{ width: "100%" }}
                 >
-                  Add another stage
+                  {milestones.length ? "Add another stage" : "Add a stage"}
                 </button>
                 <div
                   style={{
@@ -549,21 +589,29 @@ export function CreateCampaignPage() {
                     padding: "12px 14px",
                     borderRadius: "var(--radius-md)",
                     background:
-                      milestonesTotal === goalNum
+                      stages.length === 0 || milestonesTotal === goalNum
                         ? "hsl(var(--secondary))"
                         : "hsl(var(--canvas))",
                     border: "1px solid hsl(var(--border))",
                   }}
                 >
-                  <span style={{ fontSize: 13 }}>Milestones total</span>
+                  <span style={{ fontSize: 13 }}>
+                    {stages.length ? "Milestones total" : "One stage for the whole goal"}
+                  </span>
                   <span
                     className="numeric"
                     style={{ fontSize: 14, fontWeight: 600 }}
                   >
-                    {currency} {milestonesTotal.toLocaleString()} of {currency}{" "}
-                    {goalNum.toLocaleString()}
+                    {stages.length
+                      ? `${currency} ${milestonesTotal.toLocaleString()} of ${currency} ${goalNum.toLocaleString()}`
+                      : `${currency} ${goalNum.toLocaleString()}`}
                   </span>
                 </div>
+                {stages.length > 0 && milestonesTotal !== goalNum && (
+                  <p role="alert" style={{ margin: 0, color: "hsl(var(--destructive))", fontSize: 12, lineHeight: 1.5 }}>
+                    Stage amounts must total {currency} {goalNum.toLocaleString()} to continue.
+                  </p>
+                )}
               </>
             )}
 
@@ -571,6 +619,7 @@ export function CreateCampaignPage() {
               <div
                 style={{ display: "flex", flexDirection: "column", gap: 16 }}
               >
+                <CampaignArtwork imageUrl={imageData || null} caption="Campaign image preview" style={{ width: "100%", aspectRatio: "16 / 10", borderRadius: "var(--radius-md)" }} />
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 3 }}
                 >
@@ -635,10 +684,10 @@ export function CreateCampaignPage() {
                     className="eyebrow"
                     style={{ color: "hsl(var(--muted-foreground))" }}
                   >
-                    {milestones.length} milestone
-                    {milestones.length === 1 ? "" : "s"}
+                    {reviewStages.length} milestone
+                    {reviewStages.length === 1 ? "" : "s"}
                   </span>
-                  {milestones.map((m, i) => (
+                  {reviewStages.map((m, i) => (
                     <div
                       key={i}
                       style={{
@@ -661,7 +710,7 @@ export function CreateCampaignPage() {
                     </div>
                   ))}
                 </div>
-                {milestonesTotal !== goalNum && (
+                {stages.length > 0 && milestonesTotal !== goalNum && (
                   <div
                     style={{
                       display: "flex",
@@ -691,18 +740,16 @@ export function CreateCampaignPage() {
                         color: "hsl(var(--muted-foreground))",
                       }}
                     >
-                      Milestones add up to {currency}{" "}
-                      {milestonesTotal.toLocaleString()}, not your {currency}{" "}
-                      {goalNum.toLocaleString()} goal. You can still publish and
-                      adjust this later.
+                      Milestones must add up to your {currency} {goalNum.toLocaleString()} funding goal before you can continue. They currently total {currency} {milestonesTotal.toLocaleString()}.
                     </span>
                   </div>
                 )}
               </div>
             )}
-          </form>
+          </div>
 
           <FormError message={state.error} />
+          <ActionMessage state={progressState} />
 
           <div
             style={{
@@ -712,17 +759,23 @@ export function CreateCampaignPage() {
               gap: 12,
             }}
           >
-            {step > 1 ? (
-              <button
-                type="button"
-                className="ms-btn ms-btn--ghost ms-btn--lg"
-                onClick={() => setStep((s) => (s - 1) as Step)}
-              >
-                Back
-              </button>
-            ) : (
-              <span />
-            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {step > 1 && (
+                <button
+                  type="button"
+                  className="ms-btn ms-btn--ghost ms-btn--lg"
+                  onClick={() => setStep((s) => (s - 1) as Step)}
+                >
+                  Back
+                </button>
+              )}
+              <form action={saveProgress}>
+                <input type="hidden" name="draft" value={progressPayload} />
+                <SubmitButton className="ms-btn ms-btn--ghost ms-btn--md" pendingLabel="Saving…">
+                  Save progress
+                </SubmitButton>
+              </form>
+            </div>
             {step < 4 ? (
               <button
                 type="button"
@@ -742,10 +795,11 @@ export function CreateCampaignPage() {
                 <input type="hidden" name="category" value={category} />
                 <input type="hidden" name="location" value={location} />
                 <input type="hidden" name="summary" value={summary} />
+                <input type="hidden" name="imageData" value={imageData} />
                 <input type="hidden" name="goal" value={goal} />
                 <input type="hidden" name="currency" value={currency} />
                 <input type="hidden" name="duration" value={duration} />
-                <input type="hidden" name="milestones" value={JSON.stringify(milestones)} />
+                <input type="hidden" name="milestones" value={JSON.stringify(stages)} />
                 <SubmitButton className="ms-btn ms-btn--primary ms-btn--lg" pendingLabel="Saving…">
                   Save as draft
                 </SubmitButton>

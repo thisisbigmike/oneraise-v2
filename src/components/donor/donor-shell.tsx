@@ -98,7 +98,7 @@ function tabItems(active: DonorActive, reviewCount: number): TabBarItem[] {
   ];
 }
 
-/** Shared donor sidebar/content shell — same nav data, same desktop/mobile
+/** Shared donor sidebar/content shell, same nav data, same desktop/mobile
  *  split, so the section a page belongs to is obvious. */
 export function DonorShell({
   active,

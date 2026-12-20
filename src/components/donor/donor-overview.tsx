@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { PillNav } from "@/components/ui/pill-nav";
 import { Avatar } from "@/components/ui/avatar";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FormSuccess } from "@/components/ui/form-status";
 import { FundingProgress } from "@/components/campaign/funding-progress";
@@ -71,7 +72,7 @@ function NoPledges() {
     >
       <span style={{ fontSize: 15, fontWeight: 600 }}>You haven&apos;t backed a campaign yet</span>
       <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-        Donations sit in escrow and release one milestone at a time — you review each one.
+        Donations sit in escrow and release one milestone at a time, you review each one.
       </span>
       <Link href="/discover" className="ms-btn ms-btn--primary ms-btn--md">
         Discover campaigns
@@ -279,7 +280,7 @@ export function DonorOverview({
                   textDecoration: "none",
                 }}
               >
-                <ImagePlaceholder caption={c.heroCaption} style={{ width: "100%", height: 200 }} />
+                <CampaignArtwork imageUrl={c.imageUrl} caption={c.heroCaption} style={{ width: "100%", height: 200 }} />
                 <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
                   <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {c.category}

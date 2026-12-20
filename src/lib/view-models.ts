@@ -17,7 +17,7 @@ export interface Viewer {
   role: Role;
   roleLabel: string;
   creatorId: number | null;
-  /** The name shown on the account chip — the studio name for creators. */
+  /** The name shown on the account chip, the studio name for creators. */
   displayName: string;
   emailVerified: boolean;
 }
@@ -34,6 +34,20 @@ export interface ActionState {
   link?: string;
   /** What the visitor typed, so a rejected form can be re-filled (React resets forms after an action). */
   values?: Record<string, string>;
+}
+
+export interface CampaignWizardDraft {
+  step: 1 | 2 | 3 | 4;
+  title: string;
+  category: string;
+  location: string;
+  summary: string;
+  imageData: string;
+  imageFileName: string;
+  goal: string;
+  currency: string;
+  duration: string;
+  milestones: { label: string; amount: string; note: string }[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -57,6 +71,7 @@ export interface CampaignCard {
   daysLeft: number;
   timeLeftLabel: string;
   heroCaption: string;
+  imageUrl: string | null;
 }
 
 export interface LandingStats {
@@ -146,6 +161,7 @@ export interface CampaignDetail {
   tiers: Tier[];
   defaultTierIndex: number;
   heroPlaceholder: string;
+  imageUrl: string | null;
 }
 
 /** What the signed-in visitor has to do with this campaign. */
@@ -341,6 +357,7 @@ export interface CreatorOverviewData {
   campaign: CreatorCampaignSummary;
   launched: boolean;
   kycStatus: "none" | "pending" | "verified" | "stale" | "rejected";
+  payoutReady: boolean;
   figures: CreatorFigure[];
   stage: CurrentStage | null;
   ladder: LadderStage[];
@@ -382,10 +399,13 @@ export interface CreatorSettingsData {
   initials: string;
   location: string;
   bio: string;
+  profileImageUrl: string | null;
+  coverImageUrl: string | null;
   kycStatus: "none" | "pending" | "verified" | "stale" | "rejected";
   kycLabel: string;
   documentsMeta: string;
   payoutAccount: string;
+  payoutAccountAdded: boolean;
   payoutCurrency: string;
   nextPayoutNote: string;
   passwordChanged: string;
@@ -579,6 +599,17 @@ export interface AdminCounts {
 
 export interface AdminOverviewData {
   generatedAt: string;
+  creators: {
+    creatorId: number;
+    userId: number | null;
+    name: string;
+    initials: string;
+    location: string;
+    bio: string;
+    verified: boolean;
+    profileImageUrl: string | null;
+    coverImageUrl: string | null;
+  }[];
   stats: { label: string; value: string; meta: string; destructive: boolean }[];
   queues: {
     key: string;
@@ -600,7 +631,7 @@ export interface AdminOverviewData {
 
 export interface EscrowLedgerData {
   totalHeld: string;
-  /** Secondary figures shown beside the total — what is owed out of it next. */
+  /** Secondary figures shown beside the total, what is owed out of it next. */
   summary: { label: string; value: string }[];
   reconciledAt: string;
   byState: { label: string; value: string; pct: number; color: "accent" | "primary" | "destructive" | "warning" }[];
@@ -622,6 +653,13 @@ export interface UserProfileData {
   pledges: { id: number; campaign: string; pledged: string; inEscrow: string; date: string; status: CampaignStatus }[];
   account: { label: string; value: string }[];
   escrowHeld: string;
+  creatorProfile: {
+    creatorId: number;
+    location: string;
+    bio: string;
+    profileImageUrl: string | null;
+    coverImageUrl: string | null;
+  } | null;
 }
 
 export interface UserSearchResult {

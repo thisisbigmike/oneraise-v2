@@ -9,7 +9,7 @@ const csv = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""
 export async function GET() {
   const viewer = await getViewer();
   if (viewer?.role !== "admin") return new Response("Staff only.", { status: 403 });
-  const rows = all<{ at: number; actor_name: string; action: string; target: string; reason: string; amount: number | null; source: string }>(
+  const rows = await all<{ at: number; actor_name: string; action: string; target: string; reason: string; amount: number | null; source: string }>(
     "SELECT at, actor_name, action, target, reason, amount, source FROM audit_log ORDER BY at DESC, id DESC",
   );
   const body = [

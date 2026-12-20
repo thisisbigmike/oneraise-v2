@@ -10,6 +10,7 @@ import { FormSuccess } from "@/components/ui/form-status";
 import { decideModeration } from "@/server/actions/admin";
 import type { ModerationCampaign } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
+import { Select } from "@/components/ui/select";
 
 const STATUS_VARIANT = {
   "Under review": "destructive",
@@ -34,26 +35,7 @@ function PolicySelect() {
       <label htmlFor={id} style={{ fontSize: 13, fontWeight: 500 }}>
         Policy breached
       </label>
-      <div style={{ position: "relative", display: "flex" }}>
-        <select id={id} name="policy" className="ms-input" style={{ appearance: "none", paddingRight: 40, cursor: "pointer", fontSize: 13 }} defaultValue={POLICIES[0]}>
-          {POLICIES.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
-        <span
-          style={{
-            position: "absolute",
-            right: 14,
-            top: "50%",
-            transform: "translateY(-50%)",
-            pointerEvents: "none",
-            color: "hsl(var(--muted-foreground))",
-            display: "flex",
-          }}
-        >
-          <Icon name="chevron-down" size={16} style={{ width: 16, height: 16 }} />
-        </span>
-      </div>
+      <Select id={id} name="policy" options={POLICIES} style={{ fontSize: 13 }} />
     </div>
   );
 }

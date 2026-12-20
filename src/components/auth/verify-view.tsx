@@ -111,7 +111,7 @@ export function VerifyView({
                 {state.link && (
                   // A route handler, not a page: a plain anchor so the browser follows its redirect.
                   <a href={state.link} style={{ fontSize: 13 }}>
-                    No mail is sent in development — open the verification link →
+                    No mail is sent in development, open the verification link →
                   </a>
                 )}
               </FormSuccess>

@@ -1,9 +1,9 @@
 /* ============================================================================
-   utilities.css — the system's semantic utility vocabulary.
+   utilities.css, the system's semantic utility vocabulary.
    These are the plain-CSS equivalents of the Tailwind utilities the source kit
    ships (@utility blocks in theme.css). Names are unchanged so the documented
-   vocabulary — `numeric`, `eyebrow`, `measure`, `reserve`, `motion-control`,
-   `motion-surface`, `progress-grow` — reads the same in either codebase.
+   vocabulary, `numeric`, `eyebrow`, `measure`, `reserve`, `motion-control`,
+   `motion-surface`, `progress-grow`, reads the same in either codebase.
    ========================================================================= */
 
 /* --- Type scale ---------------------------------------------------------- */
@@ -111,7 +111,7 @@
 }
 
 /* --- Motion -------------------------------------------------------------- */
-/* 150ms — hover, focus, press, checked. */
+/* 150ms, hover, focus, press, checked. */
 .motion-control {
   transition-property:
     color, background-color, border-color, outline-color, text-decoration-color,
@@ -119,7 +119,7 @@
   transition-timing-function: var(--ease-out);
   transition-duration: var(--duration-control);
 }
-/* 250ms — dialogs, popovers, drawers, accordions, anything that resizes. */
+/* 250ms, dialogs, popovers, drawers, accordions, anything that resizes. */
 .motion-surface {
   transition-property:
     color, background-color, border-color, outline-color, text-decoration-color,

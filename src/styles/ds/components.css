@@ -1,5 +1,5 @@
 /* ============================================================================
-   components.css — styling for the reusable primitives.
+   components.css, styling for the reusable primitives.
    Every value here is copied from the source kit's Tailwind classes, resolved
    to the literal it compiles to (p-5 → 20px, gap-1.5 → 6px, size-7 → 28px).
    No colour appears except through a token.
@@ -29,7 +29,7 @@
   transition-duration: var(--duration-control);
 }
 /* A single pixel of travel on press. Enough to feel mechanical, not enough to
-   read as movement — and transform is what reduced-motion users lose first. */
+   read as movement, and transform is what reduced-motion users lose first. */
 .ms-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -45,7 +45,7 @@
 }
 
 /* Green is the only large colour block the system allows, and only at control
-   scale — never as a page or section background. */
+   scale, never as a page or section background. */
 .ms-btn--primary {
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
@@ -214,7 +214,7 @@ textarea.ms-input {
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
 }
-/* Lime fill with #14532D text — the only legal use of lime outside a bar. */
+/* Lime fill with #14532D text, the only legal use of lime outside a bar. */
 .ms-badge--funded {
   background-color: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
@@ -441,7 +441,7 @@ textarea.ms-input {
 .ms-tabs__list:not([data-ready="true"]) .ms-tabs__indicator {
   display: none;
 }
-/* Active tab is a surface pill on a sage track, not a green block — green never
+/* Active tab is a surface pill on a sage track, not a green block, green never
    fills a large area, and a tab strip repeated across a page adds up. */
 .ms-tabs__trigger {
   position: relative;
@@ -466,8 +466,8 @@ textarea.ms-input {
 .ms-tabs__trigger[data-state="active"] {
   color: hsl(var(--foreground));
 }
-/* Until the indicator takes over — first paint, and any strip that renders
-   without one — the active trigger paints the pill itself, so the strip is
+/* Until the indicator takes over, first paint, and any strip that renders
+   without one, the active trigger paints the pill itself, so the strip is
    never briefly missing one. */
 .ms-tabs__list:not([data-ready="true"]) .ms-tabs__trigger[data-state="active"] {
   background-color: hsl(var(--surface));

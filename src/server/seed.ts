@@ -1,4 +1,3 @@
-import type { DatabaseSync } from "node:sqlite";
 import { hashPassword } from "./password";
 
 /**
@@ -7,7 +6,7 @@ import { hashPassword } from "./password";
  * Every date is relative to the moment of seeding, so a fresh database always
  * has a review window closing tonight, a dispute past its deadline, and so on.
  *
- * Figures a page shows (raised, backers, escrow, refunds) are never stored —
+ * Figures a page shows (raised, backers, escrow, refunds) are never stored,
  * they are computed from these rows. Backers beyond the named ones are
  * generated deterministically so totals match what each campaign reports.
  */
@@ -96,7 +95,7 @@ const LOCATIONS = [
   "Paris, France", "Lisbon, Portugal", "Toronto, Canada", "New York, USA", "Chicago, USA", "Mumbai, India",
 ];
 
-/** mulberry32 — a small deterministic PRNG so the generated backers are stable. */
+/** mulberry32, a small deterministic PRNG so the generated backers are stable. */
 function prng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -168,14 +167,16 @@ function distributePledges(
   return result;
 }
 
-export function seedDatabase(conn: DatabaseSync): void {
+export type SeedValue = string | number | null;
+
+/** Runs one INSERT and returns the new row's id. */
+export type SeedInsert = (sql: string, ...params: SeedValue[]) => number;
+
+export function seedDatabase(insert: SeedInsert): void {
   const now = Date.now();
   const daysAgo = (d: number) => Math.round(now - d * DAY);
   const hoursAgo = (h: number) => Math.round(now - h * HOUR);
   const hoursFromNow = (h: number) => Math.round(now + h * HOUR);
-
-  const insert = (sql: string, ...params: (string | number | null)[]) =>
-    Number(conn.prepare(sql).run(...params).lastInsertRowid);
 
   /* ---------------------------------------------------------------- */
   /* People                                                           */
@@ -564,7 +565,7 @@ export function seedDatabase(conn: DatabaseSync): void {
       updates: [
         {
           title: "Pit relining evidence submitted",
-          body: "Thirty-one of thirty pits are relined with laterite and potash mortar. Photos and the materials receipt are up for review — the dispute window closes in 72 hours.",
+          body: "Thirty-one of thirty pits are relined with laterite and potash mortar. Photos and the materials receipt are up for review, the dispute window closes in 72 hours.",
           daysAgo: 2.4,
         },
         {
@@ -590,7 +591,7 @@ export function seedDatabase(conn: DatabaseSync): void {
         "A 1920s Vandercook and eleven cases of Welsh-cut type have sat idle in a Powys barn for a decade. This raise fits out a working bindery around them and puts the first run on the shelf.",
       summaryShort: "A 1920s Vandercook and eleven cases of Welsh-cut type have sat idle in a Powys barn for a decade.",
       story: [
-        "The press came out of a closed Cardiff print works in 2014 and has sat under a tarpaulin since. It still turns freely. The type — eleven cases of a Welsh-cut face nobody else runs — came with it, uncatalogued.",
+        "The press came out of a closed Cardiff print works in 2014 and has sat under a tarpaulin since. It still turns freely. The type, eleven cases of a Welsh-cut face nobody else runs, came with it, uncatalogued.",
         "This raise puts both back to work: the press tuned and printing, a proper bindery built around it so a finished, sewn book can leave the barn rather than just loose sheets, and then the first edition itself.",
         "Stage four opens the barn itself, running short composing courses so the skill doesn't leave with whoever taught it last.",
       ],
@@ -627,7 +628,7 @@ export function seedDatabase(conn: DatabaseSync): void {
           submittedHoursAgo: 9 * 24,
           windowEndsInHours: -6 * 24,
           evidenceNote:
-            "The new sewing stitcher is installed and commissioned. First hand-bound proof off it attached — full run of 40 starts next week.",
+            "The new sewing stitcher is installed and commissioned. First hand-bound proof off it attached, full run of 40 starts next week.",
           evidence: ["Bindery, new stitcher", "First bound proof"],
           document: "Delivery note · stitcher",
         },
@@ -663,7 +664,7 @@ export function seedDatabase(conn: DatabaseSync): void {
         },
         {
           title: "Type cases sorted",
-          body: "All eleven cases catalogued by point size. Two are missing their descenders — a type founder in Bristol is casting replacements.",
+          body: "All eleven cases catalogued by point size. Two are missing their descenders, a type founder in Bristol is casting replacements.",
           daysAgo: 20,
         },
         {
@@ -684,7 +685,7 @@ export function seedDatabase(conn: DatabaseSync): void {
         "Sheffield's allotment waiting list runs to nine years. This raise builds a shared seed library so every plot holder starts a season without buying in from scratch.",
       summaryShort: "Sheffield's allotment waiting list runs nine years. This builds a shared seed library for every plot holder.",
       story: [
-        "There are 34 allotment sites across Sheffield and one seed catalogue between them — whatever each plot holder happens to save. Varieties adapted to the city's clay and short season get lost when a plot changes hands.",
+        "There are 34 allotment sites across Sheffield and one seed catalogue between them, whatever each plot holder happens to save. Varieties adapted to the city's clay and short season get lost when a plot changes hands.",
         "The library gives every site a cabinet, a register, and a standing invitation to borrow rather than buy. Three stages: build the cabinets, catalogue what's already being grown, then run distribution through the borrowing table each spring.",
       ],
       hero: "Allotment seed library · 16:10",
@@ -767,8 +768,8 @@ export function seedDatabase(conn: DatabaseSync): void {
         "The 1892 signal box at Ridgeway Halt has been derelict since the line closed in 1967. This raise restores the frame, the block instruments and the levers, stage by stage, back to working order.",
       summaryShort: "The 1892 signal box at Ridgeway Halt has been derelict since the line closed in 1967.",
       story: [
-        "Ridgeway Halt closed with the line in 1967. The signal box survived because nobody got round to demolishing it — sixty years of damp took care of most of the rest.",
-        "Six stages, most now done: the structure is sound, the roof is back on, and the block instruments — sent to a specialist in York — are restored and back in place. What's left is the lever frame and, finally, opening the doors.",
+        "Ridgeway Halt closed with the line in 1967. The signal box survived because nobody got round to demolishing it, sixty years of damp took care of most of the rest.",
+        "Six stages, most now done: the structure is sound, the roof is back on, and the block instruments, sent to a specialist in York, are restored and back in place. What's left is the lever frame and, finally, opening the doors.",
         "The Trust runs on volunteer labour for everything except specialist trades, which is where the escrow goes: roofers, the signalling restorer, and a structural engineer who signs off each stage before it's submitted.",
       ],
       hero: "Signal box restoration · 16:10",
@@ -997,7 +998,7 @@ export function seedDatabase(conn: DatabaseSync): void {
       location: "Sheffield, UK",
       summary: "Six raised winter beds at the Manor Fields site, so plot holders can grow through the cold months.",
       summaryShort: "Six raised winter beds at Manor Fields.",
-      story: ["Soil first, then frames, then planting — so the beds are ready for the first frost."],
+      story: ["Soil first, then frames, then planting, so the beds are ready for the first frost."],
       hero: "Raised beds · 16:10",
       currency: "GBP",
       status: "live",
@@ -1506,9 +1507,9 @@ export function seedDatabase(conn: DatabaseSync): void {
       },
     ],
     extra: 2,
-    extraNotes: ["Same objection — the before photo looks like the same pit as the after photo."],
+    extraNotes: ["Same objection, the before photo looks like the same pit as the after photo."],
     response: {
-      note: "The two receipts we hold cover the whole batch — the second was paid in cash at the potash market and we have the seller's book, photographed. Adding it now. The before image is pit 9, not pit 14. Reshooting today.",
+      note: "The two receipts we hold cover the whole batch, the second was paid in cash at the potash market and we have the seller's book, photographed. Adding it now. The before image is pit 9, not pit 14. Reshooting today.",
       hoursAgo: 26,
     },
   });
@@ -1522,11 +1523,11 @@ export function seedDatabase(conn: DatabaseSync): void {
     complaints: [
       {
         name: "Tunde Musa",
-        note: "Terms say a supplier receipt for the stitcher. What's attached is a delivery note with no price on it — that's not a receipt.",
+        note: "Terms say a supplier receipt for the stitcher. What's attached is a delivery note with no price on it, that's not a receipt.",
       },
       {
         name: "Ruth Adebayo",
-        note: "Agree with Tunde. Also this milestone was meant to include the guillotine, not just the stitcher — the update three weeks ago mentioned both.",
+        note: "Agree with Tunde. Also this milestone was meant to include the guillotine, not just the stitcher, the update three weeks ago mentioned both.",
       },
     ],
     extra: 59,
@@ -1535,7 +1536,7 @@ export function seedDatabase(conn: DatabaseSync): void {
       "The guillotine was meant to be part of this stage.",
     ],
     response: {
-      note: "You're right that it's a delivery note — the invoice follows 30 days from the supplier, standard for them. The guillotine is in stage three, not this one; the update was about ordering it, not receiving it. Sorry that read as included here.",
+      note: "You're right that it's a delivery note, the invoice follows 30 days from the supplier, standard for them. The guillotine is in stage three, not this one; the update was about ordering it, not receiving it. Sorry that read as included here.",
       hoursAgo: 4 * 24,
     },
   });
@@ -1549,7 +1550,7 @@ export function seedDatabase(conn: DatabaseSync): void {
     complaints: [
       {
         name: "Sarah Kessler",
-        note: "No fitter's invoice attached, only the two photos. Terms specifically call for an invoice — this was already asked for once in the comments and never added.",
+        note: "No fitter's invoice attached, only the two photos. Terms specifically call for an invoice, this was already asked for once in the comments and never added.",
       },
       {
         name: "David Okafor",
@@ -1566,7 +1567,7 @@ export function seedDatabase(conn: DatabaseSync): void {
       decision: "refund",
       by: ruth,
       hoursAgo: 9,
-      reason: "Dispute upheld. Kiln lining not evidenced after two requests — no fitter's invoice was ever added.",
+      reason: "Dispute upheld. Kiln lining not evidenced after two requests, no fitter's invoice was ever added.",
     },
   });
   dispute({
@@ -1579,11 +1580,11 @@ export function seedDatabase(conn: DatabaseSync): void {
     complaints: [
       {
         name: "Lise Hansen",
-        note: "Both photos look staged in what could be any workshop — nothing in frame ties this to the studio specifically. Would like a wider shot showing the actual location.",
+        note: "Both photos look staged in what could be any workshop, nothing in frame ties this to the studio specifically. Would like a wider shot showing the actual location.",
       },
       {
         name: "Peter Nkemdirim",
-        note: "Same concern as Lise. This creator already had a dispute upheld on a different campaign — asking for more care here before this releases.",
+        note: "Same concern as Lise. This creator already had a dispute upheld on a different campaign, asking for more care here before this releases.",
       },
     ],
     extra: 10,
@@ -1605,7 +1606,7 @@ export function seedDatabase(conn: DatabaseSync): void {
     extra: 0,
     extraNotes: [],
     response: {
-      note: "You're right that the shelf only shows sixty-two — the rest are in a second cupboard, out of frame. Adding a photo of the full set and the paper index today.",
+      note: "You're right that the shelf only shows sixty-two, the rest are in a second cupboard, out of frame. Adding a photo of the full set and the paper index today.",
       hoursAgo: 19 * 24,
     },
     resolution: {
@@ -1807,6 +1808,6 @@ export function seedDatabase(conn: DatabaseSync): void {
   audit(daysAgo(9), tomi, "Tomi Musa", "Identity", "Rootwork Collective · verified", "Three documents on file, all checks clear, payout name matches.", null, TOMI_IP);
   audit(daysAgo(9), tomi, "Tomi Musa", "Release", "Ridgeway signal box restoration · milestone 04", "Window closed with no disputes. Evidence complete against terms.", 38000, TOMI_IP);
   audit(daysAgo(3), ruth, "Ruth Ade", "Hold", "Rootwork Collective's winter beds · milestone 01", "Held pending the soil supplier's delivery note.", 3400, RUTH_IP);
-  audit(hoursAgo(9), ruth, "Ruth Ade", "Refund", "Restoring the Cowdray kiln · milestone 02 · case D-1184", "Dispute upheld. Kiln lining not evidenced after two requests — no fitter's invoice was ever added.", 16000, RUTH_IP);
+  audit(hoursAgo(9), ruth, "Ruth Ade", "Refund", "Restoring the Cowdray kiln · milestone 02 · case D-1184", "Dispute upheld. Kiln lining not evidenced after two requests, no fitter's invoice was ever added.", 16000, RUTH_IP);
   audit(hoursAgo(3), null, "System", "Hold", "Kestrel Forge kitchen knives · milestone 02", "Automatic hold. Identity documents older than 12 months.", 12300, "internal");
 }

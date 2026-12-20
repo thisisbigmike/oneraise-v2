@@ -1,8 +1,8 @@
 /**
  * Display formatting shared by the server data layer and client components.
  * Everything the UI shows as money, a date or a countdown goes through here so
- * the whole site speaks one format. Dates render in West Africa Time — the
- * platform's operating timezone — so server and client always agree.
+ * the whole site speaks one format. Dates render in West Africa Time, the
+ * platform's operating timezone, so server and client always agree.
  */
 
 export const DAY = 86_400_000;
@@ -115,7 +115,7 @@ export function daysUntil(end: number, now = Date.now()): number {
   return Math.max(0, Math.ceil((end - now) / DAY));
 }
 
-/** "18 days left", "39 hours left", "Ended" — the funding clock on a card. */
+/** "18 days left", "39 hours left", "Ended", the funding clock on a card. */
 export function timeLeft(end: number | null, now = Date.now()): string {
   if (end == null) return "Not launched";
   const diff = end - now;
@@ -124,7 +124,7 @@ export function timeLeft(end: number | null, now = Date.now()): string {
   return `${plural(Math.ceil(diff / DAY), "day")} left`;
 }
 
-/** "HH:MM:SS" countdown to `end` — used by the live release clock. */
+/** "HH:MM:SS" countdown to `end`, used by the live release clock. */
 export function countdown(end: number, now = Date.now()): string {
   const diff = Math.max(0, end - now);
   const h = Math.floor(diff / HOUR);

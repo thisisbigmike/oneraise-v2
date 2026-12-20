@@ -65,15 +65,16 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
     timeLeftLabel: timeLeft(c.ends_at, now),
     heroCaption: c.hero_caption,
+    imageUrl: c.image_data ? `/campaign-image/${encodeURIComponent(c.slug)}` : null,
   };
 }
 
-function cardsFor(rows: CampaignRow[], now: number): CampaignCard[] {
-  const milestones = milestonesByCampaign(rows.map((c) => c.id));
+async function cardsFor(rows: CampaignRow[], now: number): Promise<CampaignCard[]> {
+  const milestones = await milestonesByCampaign(rows.map((c) => c.id));
   return rows.map((c) => toCard(c, milestones.get(c.id) ?? [], now));
 }
 
-/** Start of the current month and year, in UTC — close enough for "this month" figures. */
+/** Start of the current month and year, in UTC, close enough for "this month" figures. */
 function periodStarts(now: number) {
   const d = new Date(now);
   return {
@@ -89,19 +90,19 @@ export async function getLandingData(): Promise<{
 }> {
   await connection();
   const now = Date.now();
-  const rows = campaignsWhere("c.status != 'draft'");
+  const rows = await campaignsWhere("c.status != 'draft'");
   const open = rows.filter((c) => acceptsPledges(c, now));
   const held = rows.reduce((s, c) => s + escrowBalance(c), 0);
-  const donors = get<{ n: number }>("SELECT COUNT(DISTINCT COALESCE('u' || user_id, backer_name)) AS n FROM pledges")!.n;
+  const donors = (await get<{ n: number }>("SELECT COUNT(DISTINCT COALESCE('u' || user_id, backer_name)) AS n FROM pledges"))!.n;
   const { month, year } = periodStarts(now);
-  const releasedThisMonth = get<{ n: number }>(
+  const releasedThisMonth = (await get<{ n: number }>(
     "SELECT COALESCE(SUM(gross), 0) AS n FROM payouts WHERE released_at >= ?",
     month,
-  )!.n;
-  const refundedThisYear = get<{ n: number }>(
+  ))!.n;
+  const refundedThisYear = (await get<{ n: number }>(
     "SELECT COALESCE(SUM(amount), 0) AS n FROM refunds WHERE status = 'paid' AND paid_at >= ?",
     year,
-  )!.n;
+  ))!.n;
   const monthName = monthOf(now);
 
   return {
@@ -121,7 +122,7 @@ export async function getLandingData(): Promise<{
       { value: usd(refundedThisYear), label: "Refunded to donors this year", mobileLabel: "Refunded this year" },
       { value: "5 days", label: "Deadline to resolve any dispute", mobileLabel: "To resolve a dispute" },
     ],
-    live: cardsFor(
+    live: await cardsFor(
       [...open].sort((a, b) => b.backers - a.backers).slice(0, 3),
       now,
     ),
@@ -132,18 +133,59 @@ export async function getLandingData(): Promise<{
 export async function getDiscoverCampaigns(): Promise<CampaignCard[]> {
   await connection();
   const now = Date.now();
-  const rows = campaignsWhere("c.status = 'live'").sort((a, b) => {
+  const rows = (await campaignsWhere("c.status = 'live'")).sort((a, b) => {
     const aOpen = acceptsPledges(a, now);
     const bOpen = acceptsPledges(b, now);
     if (aOpen !== bOpen) return aOpen ? -1 : 1;
     return aOpen ? (a.ends_at ?? 0) - (b.ends_at ?? 0) : (b.ends_at ?? 0) - (a.ends_at ?? 0);
   });
-  return cardsFor(rows, now);
+  return await cardsFor(rows, now);
+}
+
+export async function getCreatorProfile(id: number): Promise<{
+  id: number;
+  name: string;
+  initials: string;
+  location: string;
+  bio: string;
+  profileImageUrl: string | null;
+  coverImageUrl: string | null;
+  verified: boolean;
+  campaigns: CampaignCard[];
+  raised: string;
+} | null> {
+  await connection();
+  const creator = await get<{
+    id: number;
+    name: string;
+    initials: string;
+    location: string;
+    bio: string;
+    profile_image_data: string | null;
+    cover_image_data: string | null;
+    kyc_status: string;
+  }>("SELECT id, name, initials, location, bio, profile_image_data, cover_image_data, kyc_status FROM creators WHERE id = ?", id);
+  if (!creator) return null;
+
+  const rows = (await campaignsWhere("c.creator_id = ? AND c.status NOT IN ('draft', 'taken_down')", id))
+    .sort((a, b) => b.created_at - a.created_at);
+  return {
+    id: creator.id,
+    name: creator.name,
+    initials: creator.initials,
+    location: creator.location,
+    bio: creator.bio,
+    profileImageUrl: creator.profile_image_data ? `/creator-image/${id}/profile` : null,
+    coverImageUrl: creator.cover_image_data ? `/creator-image/${id}/cover` : null,
+    verified: creator.kyc_status === "verified",
+    campaigns: await cardsFor(rows, Date.now()),
+    raised: usd(rows.reduce((sum, campaign) => sum + campaign.raised, 0)),
+  };
 }
 
 export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string } | null> {
   await connection();
-  const row = get<{ title: string; summary: string }>("SELECT title, summary FROM campaigns WHERE slug = ?", slug);
+  const row = await get<{ title: string; summary: string }>("SELECT title, summary FROM campaigns WHERE slug = ?", slug);
   return row ?? null;
 }
 
@@ -220,35 +262,35 @@ export async function getCampaignPage(
 ): Promise<{ detail: CampaignDetail; viewerState: CampaignViewerState } | null> {
   await connection();
   const now = Date.now();
-  const c = campaignBySlug(slug);
+  const c = await campaignBySlug(slug);
   if (!c) return null;
   // Drafts are visible only to their creator and to staff.
   if (c.status === "draft" && viewer?.creatorId !== c.creator_id && viewer?.role !== "admin") return null;
 
-  const milestones = milestonesByCampaign([c.id]).get(c.id) ?? [];
-  const disputes = openDisputesByMilestone(milestones.map((m) => m.id));
-  const updates = all<{ id: number; title: string; body: string; created_at: number }>(
+  const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
+  const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
+  const updates = await all<{ id: number; title: string; body: string; created_at: number }>(
     "SELECT id, title, body, created_at FROM updates WHERE campaign_id = ? ORDER BY created_at DESC",
     c.id,
   );
-  const backers = all<{ id: number; backer_name: string; amount: number }>(
+  const backers = await all<{ id: number; backer_name: string; amount: number }>(
     `SELECT p.id, p.backer_name, p.amount
      FROM pledges p
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT 12`,
     c.id,
   );
-  const tiers = all<{ id: number; amount: number; label: string; stock: number | null; taken: number }>(
+  const tiers = await all<{ id: number; amount: number; label: string; stock: number | null; taken: number }>(
     `SELECT t.id, t.amount, t.label, t.stock, (SELECT COUNT(*) FROM pledges p WHERE p.tier_id = t.id) AS taken
      FROM tiers t WHERE t.campaign_id = ? ORDER BY t.position`,
     c.id,
   );
-  const creatorStats = get<{ campaigns: number; released: number }>(
+  const creatorStats = (await get<{ campaigns: number; released: number }>(
     `SELECT (SELECT COUNT(*) FROM campaigns WHERE creator_id = ? AND status != 'draft') AS campaigns,
             (SELECT COUNT(*) FROM milestones m JOIN campaigns x ON x.id = m.campaign_id
              WHERE x.creator_id = ? AND m.state = 'released') AS released`,
     c.creator_id,
     c.creator_id,
-  )!;
+  ))!;
 
   const released = milestones.filter((m) => m.state === "released");
   const next = milestones.find((m) => m.state !== "released" && m.state !== "refunded");
@@ -290,7 +332,7 @@ export async function getCampaignPage(
             value: usd(next.amount),
             meta: `${next.label} · ${PHASE_LABEL[phaseOf(next, disputes.has(next.id), now)].toLowerCase()}`,
           }
-        : { label: "Next release", value: "—", meta: "Every stage has settled" },
+        : { label: "Next release", value: "Not available", meta: "Every stage has settled" },
     ],
     raised: usd(c.raised),
     goalLabel: goalLabel(c),
@@ -324,6 +366,7 @@ export async function getCampaignPage(
     }),
     defaultTierIndex: tiers.length > 1 ? 1 : 0,
     heroPlaceholder: c.hero_caption,
+    imageUrl: c.image_data ? `/campaign-image/${encodeURIComponent(c.slug)}` : null,
   };
 
   let viewerState: CampaignViewerState = {
@@ -334,12 +377,12 @@ export async function getCampaignPage(
     pledgedTotal: null,
   };
   if (viewer) {
-    const following = get("SELECT 1 FROM follows WHERE user_id = ? AND creator_id = ?", viewer.id, c.creator_id) != null;
-    const pledged = get<{ n: number | null }>(
+    const following = await get("SELECT 1 FROM follows WHERE user_id = ? AND creator_id = ?", viewer.id, c.creator_id) != null;
+    const pledged = (await get<{ n: number | null }>(
       "SELECT SUM(amount) AS n FROM pledges WHERE user_id = ? AND campaign_id = ?",
       viewer.id,
       c.id,
-    )!.n;
+    ))!.n;
     viewerState = {
       signedIn: true,
       initials: viewer.initials,
@@ -353,21 +396,21 @@ export async function getCampaignPage(
 }
 
 /**
- * The campaign card the auth screens show — the one the visitor came from if
+ * The campaign card the auth screens show, the one the visitor came from if
  * we know it, otherwise the most-backed campaign still open.
  */
 export async function getContextCampaign(slug?: string | null): Promise<ContextCampaign | null> {
   await connection();
   const now = Date.now();
-  let c = slug ? campaignBySlug(slug) : undefined;
+  let c = slug ? await campaignBySlug(slug) : undefined;
   if (!c || c.status === "draft") {
-    c = campaignsWhere("c.status = 'live'")
+    c = (await campaignsWhere("c.status = 'live'"))
       .filter((row) => acceptsPledges(row, now))
       .sort((a, b) => b.raised - a.raised)[0];
   }
   if (!c) return null;
-  const milestones = milestonesByCampaign([c.id]).get(c.id) ?? [];
-  const disputes = openDisputesByMilestone(milestones.map((m) => m.id));
+  const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
+  const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
   return {
     slug: c.slug,
     title: c.title,

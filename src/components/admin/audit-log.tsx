@@ -161,8 +161,8 @@ export function AuditLog({ entries }: { entries: AuditEntry[] }) {
                 className="numeric"
                 style={{
                   fontSize: 13,
-                  fontWeight: e.amount === "—" ? 400 : 600,
-                  color: e.amount === "—" ? "hsl(var(--muted-foreground))" : undefined,
+                  fontWeight: e.amount === "Not available" ? 400 : 600,
+                  color: e.amount === "Not available" ? "hsl(var(--muted-foreground))" : undefined,
                 }}
               >
                 {e.amount}

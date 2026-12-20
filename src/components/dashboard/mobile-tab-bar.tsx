@@ -9,7 +9,7 @@ export interface TabBarItem {
   dot?: boolean;
 }
 
-/** Bottom tab bar — the mobile replacement for the dashboard sidebar. */
+/** Bottom tab bar, the mobile replacement for the dashboard sidebar. */
 export function MobileTabBar({ items }: { items: TabBarItem[] }) {
   return (
     <div

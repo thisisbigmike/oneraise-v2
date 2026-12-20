@@ -97,7 +97,7 @@ export function ForgotView() {
       </p>
       {sent && state.link && (
         <Link href={state.link} style={{ fontSize: 13 }}>
-          (No mail is sent in development — open the reset link →)
+          (No mail is sent in development, open the reset link →)
         </Link>
       )}
     </AuthShell>

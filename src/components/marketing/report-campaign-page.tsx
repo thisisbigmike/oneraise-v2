@@ -7,6 +7,7 @@ import { Footer } from "@/components/landing/footer";
 import { Icon } from "@/components/ui/icon";
 import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
 import { reportCampaign } from "@/server/actions/public";
+import { Select } from "@/components/ui/select";
 
 const REASONS = [
   "Not a real project",
@@ -119,7 +120,7 @@ export function ReportCampaignPage({ initialCampaign }: { initialCampaign: strin
                     color: "hsl(var(--muted-foreground))",
                   }}
                 >
-                  Thanks — this is now in a moderator&apos;s queue. We
+                  Thanks, this is now in a moderator&apos;s queue. We
                   don&apos;t share who filed a report with the campaign&apos;s
                   creator.
                 </span>
@@ -164,40 +165,7 @@ export function ReportCampaignPage({ initialCampaign }: { initialCampaign: strin
                 >
                   Reason
                 </label>
-                <div style={{ position: "relative", display: "flex" }}>
-                  <select
-                    id="report-reason"
-                    name="reason"
-                    className="ms-input"
-                    style={{
-                      appearance: "none",
-                      paddingRight: 40,
-                      cursor: "pointer",
-                    }}
-                    defaultValue={REASONS[0]}
-                  >
-                    {REASONS.map((r) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </select>
-                  <span
-                    style={{
-                      position: "absolute",
-                      right: 14,
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      pointerEvents: "none",
-                      color: "hsl(var(--muted-foreground))",
-                      display: "flex",
-                    }}
-                  >
-                    <Icon
-                      name="chevron-down"
-                      size={16}
-                      style={{ width: 16, height: 16 }}
-                    />
-                  </span>
-                </div>
+                <Select id="report-reason" name="reason" options={REASONS} />
                 <FieldError message={errors.reason} />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

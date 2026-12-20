@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Header } from "@/components/landing/header";
 import { Footer } from "@/components/landing/footer";
 import { Icon } from "@/components/ui/icon";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { count } from "@/lib/format";
@@ -168,8 +168,9 @@ export function DiscoverPage({ campaigns }: { campaigns: CampaignCard[] }) {
                   flexDirection: "column",
                 }}
               >
-                <ImagePlaceholder
+                <CampaignArtwork
                   caption={c.heroCaption}
+                  imageUrl={c.imageUrl}
                   style={{ width: "100%", height: 190 }}
                 />
                 <div

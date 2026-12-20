@@ -228,7 +228,7 @@ export const campaignDetails: Record<string, CampaignDetail> = {
       },
     ],
     story: [
-      "The press came out of a closed Cardiff print works in 2014 and has sat under a tarpaulin since. It still turns freely. The type — eleven cases of a Welsh-cut face nobody else runs — came with it, uncatalogued.",
+      "The press came out of a closed Cardiff print works in 2014 and has sat under a tarpaulin since. It still turns freely. The type, eleven cases of a Welsh-cut face nobody else runs, came with it, uncatalogued.",
       "This raise puts both back to work: the press tuned and printing, the type sorted and cased, and a proper bindery built around them so a finished, sewn book can leave the barn rather than just loose sheets.",
       "Stage four opens the barn itself, running short composing courses so the skill doesn't leave with whoever taught it last.",
     ],
@@ -236,7 +236,7 @@ export const campaignDetails: Record<string, CampaignDetail> = {
       {
         date: "20 Aug",
         title: "Type cases sorted",
-        body: "All eleven cases catalogued by point size. Two are missing their descenders — a type founder in Bristol is casting replacements.",
+        body: "All eleven cases catalogued by point size. Two are missing their descenders, a type founder in Bristol is casting replacements.",
       },
       {
         date: "4 Aug",
@@ -314,7 +314,7 @@ export const campaignDetails: Record<string, CampaignDetail> = {
       },
     ],
     story: [
-      "There are 34 allotment sites across Sheffield and one seed catalogue between them — whatever each plot holder happens to save. Varieties adapted to the city's clay and short season get lost when a plot changes hands.",
+      "There are 34 allotment sites across Sheffield and one seed catalogue between them, whatever each plot holder happens to save. Varieties adapted to the city's clay and short season get lost when a plot changes hands.",
       "The library gives every site a cabinet, a register, and a standing invitation to borrow rather than buy. Three stages: build the cabinets, catalogue what's already being grown, then run distribution through the borrowing table each spring.",
     ],
     updates: [
@@ -426,8 +426,8 @@ export const campaignDetails: Record<string, CampaignDetail> = {
       },
     ],
     story: [
-      "Ridgeway Halt closed with the line in 1967. The signal box survived because nobody got round to demolishing it — sixty years of damp took care of most of the rest.",
-      "Six stages, most now done: the structure is sound, the roof is back on, and the block instruments — sent to a specialist in York — are restored and back in place. What's left is the lever frame and, finally, opening the doors.",
+      "Ridgeway Halt closed with the line in 1967. The signal box survived because nobody got round to demolishing it, sixty years of damp took care of most of the rest.",
+      "Six stages, most now done: the structure is sound, the roof is back on, and the block instruments, sent to a specialist in York, are restored and back in place. What's left is the lever frame and, finally, opening the doors.",
       "The Trust runs on volunteer labour for everything except specialist trades, which is where the escrow goes: roofers, the signalling restorer, and a structural engineer who signs off each stage before it's submitted.",
     ],
     updates: [

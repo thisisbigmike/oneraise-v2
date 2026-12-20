@@ -11,7 +11,7 @@ import { getLandingData } from "@/server/queries/public";
 export interface LandingPageProps {
   /** The platform's escrow position band ("Where the money sits"). */
   showEscrowBand?: boolean;
-  /** Which CTA leads in the hero and closing band — donors or creators. */
+  /** Which CTA leads in the hero and closing band, donors or creators. */
   ctaOrder?: "donor-first" | "creator-first";
 }
 

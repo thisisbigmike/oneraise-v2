@@ -45,7 +45,7 @@ export function DecisionPanel({
   reasonName?: string;
   /**
    * Called when the decision is recorded. A decision often resolves the item
-   * this panel belongs to, so the panel may unmount straight away — a parent
+   * this panel belongs to, so the panel may unmount straight away, a parent
    * that stays on screen should show the confirmation.
    */
   onRecorded?: (message: string) => void;

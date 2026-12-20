@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
 import { useViewer } from "@/components/viewer-context";
 import { sendContactMessage } from "@/server/actions/public";
+import { Select } from "@/components/ui/select";
 
 const TOPICS = [
   "A donation",
@@ -68,7 +69,7 @@ export function ContactPage() {
               }}
             >
               For anything about a live dispute, use the review or case screen
-              directly — it reaches a moderator faster. For everything else,
+              directly, it reaches a moderator faster. For everything else,
               tell us what&apos;s going on and we&apos;ll get back within one
               working day.
             </p>
@@ -181,40 +182,7 @@ export function ContactPage() {
                 >
                   What&apos;s this about
                 </label>
-                <div style={{ position: "relative", display: "flex" }}>
-                  <select
-                    id="contact-topic"
-                    name="topic"
-                    className="ms-input"
-                    style={{
-                      appearance: "none",
-                      paddingRight: 40,
-                      cursor: "pointer",
-                    }}
-                    defaultValue={TOPICS[0]}
-                  >
-                    {TOPICS.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                  <span
-                    style={{
-                      position: "absolute",
-                      right: 14,
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      pointerEvents: "none",
-                      color: "hsl(var(--muted-foreground))",
-                      display: "flex",
-                    }}
-                  >
-                    <Icon
-                      name="chevron-down"
-                      size={16}
-                      style={{ width: 16, height: 16 }}
-                    />
-                  </span>
-                </div>
+                <Select id="contact-topic" name="topic" options={TOPICS} />
                 <FieldError message={errors.topic} />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { BackerStack } from "@/components/campaign/backer-stack";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { FieldError, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { createPledge, toggleFollow } from "@/server/actions/public";
@@ -244,7 +245,7 @@ function TabStrip({
    * index: the labels are different widths, and different again on mobile.
    *
    * Both compositions are mounted at once and the breakpoint hides one, so the
-   * hidden strip measures zero — it is left alone until a resize reports real
+   * hidden strip measures zero, it is left alone until a resize reports real
    * boxes, which is also what catches the web fonts landing and the strip being
    * reflowed by its column.
    */
@@ -762,7 +763,7 @@ const CLOSED_LABEL: Partial<Record<CampaignDetail["status"], string>> = {
   funded: "Funding has closed",
   failed: "This campaign didn't reach its goal",
   refunded: "This campaign was refunded",
-  paused: "Paused — not taking donations",
+  paused: "Paused, not taking donations",
   draft: "Not published yet",
 };
 
@@ -900,7 +901,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           >
             <Avatar initials={detail.creator.initials} size={44} fontSize={14} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{detail.creator.name}</span>
+              <Link href={`/creators/${detail.creator.id}`} style={{ fontSize: 15, fontWeight: 600, color: "inherit", textDecoration: "none" }}>{detail.creator.name}</Link>
               <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
                 {detail.creator.location} · {detail.creator.meta}
               </span>
@@ -936,7 +937,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 36, minWidth: 0 }}>
-              <ImagePlaceholder caption={detail.heroPlaceholder} style={{ width: "100%", aspectRatio: "792 / 495", borderRadius: 12 }} />
+              <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", aspectRatio: "792 / 495", borderRadius: 12 }} />
 
               <div
                 style={{
@@ -1184,7 +1185,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           end={<ShareButton compact />}
         />
 
-        <ImagePlaceholder caption={detail.heroPlaceholder} style={{ width: "100%", height: 244 }} />
+        <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", height: 244 }} />
 
         {/* Centred at a reading width once a tablet stretches the phone composition past it. */}
         <div style={{ padding: "20px 20px 176px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 760, margin: "0 auto" }}>
@@ -1214,7 +1215,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           >
             <Avatar initials={detail.creator.initials} size={40} fontSize={13} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
-              <span style={{ fontSize: 14, fontWeight: 600 }}>{detail.creator.name}</span>
+              <Link href={`/creators/${detail.creator.id}`} style={{ fontSize: 14, fontWeight: 600, color: "inherit", textDecoration: "none" }}>{detail.creator.name}</Link>
               <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
                 {detail.creator.location} · {detail.creator.meta.split(" · ")[0]}
               </span>
@@ -1472,7 +1473,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 12, borderTop: "1px solid hsl(var(--border))" }}>
               <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>Your donation</span>
               <span className="numeric" style={{ fontSize: 17, fontWeight: 600 }}>
-                {choice ? `${choice.amount} · ${detail.milestones.length} stages` : "—"}
+                {choice ? `${choice.amount} · ${detail.milestones.length} stages` : "Not available"}
               </span>
             </div>
             <button

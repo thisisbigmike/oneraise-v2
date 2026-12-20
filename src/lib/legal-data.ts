@@ -17,7 +17,7 @@ export const termsContent: ContentPageData = {
   title: "Terms of use",
   updated: "Last updated 1 August 2026",
   intro:
-    "These terms cover everyone who uses OneRaise — donors donating to a campaign, creators publishing one, and anyone browsing. They describe what escrow does and does not promise, and what happens when a milestone is disputed.",
+    "These terms cover everyone who uses OneRaise, donors donating to a campaign, creators publishing one, and anyone browsing. They describe what escrow does and does not promise, and what happens when a milestone is disputed.",
   sections: [
     {
       heading: "1. What OneRaise is",
@@ -35,7 +35,7 @@ export const termsContent: ContentPageData = {
     {
       heading: "3. Donations and escrow",
       paragraphs: [
-        "A donation is charged to your payment method when you make it and held in escrow, not paid to the creator. Escrow releases in the amounts and on the schedule the campaign's published milestones set out — see our escrow and refund policy for the full mechanics.",
+        "A donation is charged to your payment method when you make it and held in escrow, not paid to the creator. Escrow releases in the amounts and on the schedule the campaign's published milestones set out, see our escrow and refund policy for the full mechanics.",
       ],
     },
     {
@@ -78,9 +78,9 @@ export const privacyContent: ContentPageData = {
         "Account details you give us at signup, payment and payout information handled by our processor, and the evidence, messages and decisions that pass through a campaign's milestones and disputes.",
       ],
       list: [
-        "Identity — name, email, country, and for creators the documents an identity check requires",
-        "Payment — card or bank details, held by our payment processor, never stored on our servers in full",
-        "Activity — donations, milestone reviews, disputes raised, and support requests",
+        "Identity, name, email, country, and for creators the documents an identity check requires",
+        "Payment, card or bank details, held by our payment processor, never stored on our servers in full",
+        "Activity, donations, milestone reviews, disputes raised, and support requests",
       ],
     },
     {
@@ -94,7 +94,7 @@ export const privacyContent: ContentPageData = {
     {
       heading: "Who we share it with",
       paragraphs: [
-        "Our payment processor, to move money. A moderator, to review a dispute you are party to — they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
+        "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
       ],
     },
     {
@@ -122,7 +122,7 @@ export const cookiesContent: ContentPageData = {
     {
       heading: "Essential cookies",
       paragraphs: [
-        "Required for the site to function — keeping you signed in, remembering your session across pages, and protecting against cross-site request forgery. These cannot be turned off without breaking sign-in.",
+        "Required for the site to function, keeping you signed in, remembering your session across pages, and protecting against cross-site request forgery. These cannot be turned off without breaking sign-in.",
       ],
     },
     {
@@ -156,7 +156,7 @@ export const guidelinesContent: ContentPageData = {
     {
       heading: "1. Milestones must be real and specific",
       paragraphs: [
-        'A campaign needs a defined milestone breakdown before it can publish — what each stage delivers, roughly when, and for how much. "We\'ll figure it out as we go" is not a milestone plan.',
+        'A campaign needs a defined milestone breakdown before it can publish, what each stage delivers, roughly when, and for how much. "We\'ll figure it out as we go" is not a milestone plan.',
       ],
     },
     {
@@ -205,10 +205,10 @@ export const howEscrowWorksContent: ContentPageData = {
         "A donation moves through four stages, the same way for every campaign on the platform.",
       ],
       list: [
-        "Donated — you pick a tier and pay. The charge settles, and the full amount moves into escrow.",
-        "Held — nothing releases at launch. Your donation sits against the campaign's total until a milestone it funds is submitted.",
-        "Submitted — the creator posts evidence for a milestone: photographs, receipts, a written note, matched against the terms that stage was funded on. A dispute window opens, typically 72 hours.",
-        "Released or disputed — if the window closes with no dispute, that milestone's share of escrow moves to the creator automatically. If a donor disputes it, the whole milestone freezes until a moderator records a decision.",
+        "Donated, you pick a tier and pay. The charge settles, and the full amount moves into escrow.",
+        "Held, nothing releases at launch. Your donation sits against the campaign's total until a milestone it funds is submitted.",
+        "Submitted, the creator posts evidence for a milestone: photographs, receipts, a written note, matched against the terms that stage was funded on. A dispute window opens, typically 72 hours.",
+        "Released or disputed, if the window closes with no dispute, that milestone's share of escrow moves to the creator automatically. If a donor disputes it, the whole milestone freezes until a moderator records a decision.",
       ],
     },
     {
@@ -220,13 +220,13 @@ export const howEscrowWorksContent: ContentPageData = {
     {
       heading: "What a dispute actually holds",
       paragraphs: [
-        "A dispute freezes the entire milestone's escrow, not just the share belonging to the donor who raised it — a single donor can pause a $20,000 release while a moderator looks at the evidence. That is deliberate: it means one donor's concern gets a real hearing rather than being outvoted by everyone who didn't notice.",
+        "A dispute freezes the entire milestone's escrow, not just the share belonging to the donor who raised it, a single donor can pause a $20,000 release while a moderator looks at the evidence. That is deliberate: it means one donor's concern gets a real hearing rather than being outvoted by everyone who didn't notice.",
       ],
     },
     {
       heading: "What happens if a milestone fails",
       paragraphs: [
-        "If a moderator upholds a dispute, or a creator misses a milestone's deadline without submitting evidence, that stage's held funds are refunded to every donor, split in proportion to what they donated. Later, not-yet-funded stages simply never charge — a partially completed campaign never takes money for work it never attempted.",
+        "If a moderator upholds a dispute, or a creator misses a milestone's deadline without submitting evidence, that stage's held funds are refunded to every donor, split in proportion to what they donated. Later, not-yet-funded stages simply never charge, a partially completed campaign never takes money for work it never attempted.",
       ],
     },
   ],
@@ -266,7 +266,7 @@ export const escrowAndRefundPolicyContent: ContentPageData = {
     {
       heading: "Refund timing and method",
       paragraphs: [
-        "Refunds are issued to the original payment method and typically land within 3 to 5 working days. If the original card has expired or the payout otherwise fails, we contact the donor to arrange a bank transfer instead — see a failed refund's status in your account for details.",
+        "Refunds are issued to the original payment method and typically land within 3 to 5 working days. If the original card has expired or the payout otherwise fails, we contact the donor to arrange a bank transfer instead, see a failed refund's status in your account for details.",
       ],
     },
     {
@@ -294,7 +294,7 @@ export const payoutTermsContent: ContentPageData = {
     {
       heading: "Platform fee",
       paragraphs: [
-        "OneRaise takes a 2.5% fee from each milestone at the moment it releases — nothing is charged until a stage actually pays out, so an unfunded or refunded milestone costs you nothing.",
+        "OneRaise takes a 2.5% fee from each milestone at the moment it releases, nothing is charged until a stage actually pays out, so an unfunded or refunded milestone costs you nothing.",
       ],
     },
     {

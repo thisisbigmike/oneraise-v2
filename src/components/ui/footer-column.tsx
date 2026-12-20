@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
+import { BrandLogoMark } from "@/components/ui/brand-logo-mark";
 import styles from "./footer-column.module.css";
 
 /**
  * The four-column site footer: brand and socials on the left, link columns and
  * contact details on the right, legal line underneath.
  *
- * Ported from a Tailwind component onto this kit's design system — tokens from
+ * Ported from a Tailwind component onto this kit's design system, tokens from
  * colors.css, `Icon` for the Lucide glyphs, and a CSS module for the
  * breakpoints and hover states that inline styles can't express.
  *
@@ -17,7 +18,7 @@ import styles from "./footer-column.module.css";
 export interface FooterLink {
   text: string;
   href: string;
-  /** Draws the pulsing dot — used for a "live" destination such as chat. */
+  /** Draws the pulsing dot, used for a "live" destination such as chat. */
   hasIndicator?: boolean;
 }
 
@@ -116,9 +117,7 @@ export function FooterColumns({
         <div className={styles.columns}>
           <div className={styles.brand}>
             <Link href={company.href} className={`font-display ${styles.wordmark}`}>
-              <span aria-hidden="true" className={`font-display ${styles.mark}`}>
-                {company.initials}
-              </span>
+              <BrandLogoMark size={34} />
               {company.name}
             </Link>
 

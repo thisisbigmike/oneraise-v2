@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { count } from "@/lib/format";
 import type { CampaignCard } from "@/lib/view-models";
@@ -26,8 +26,9 @@ function CampaignCardDesktop({ campaign }: { campaign: CampaignCard }) {
       }}
     >
       <div className="ms-campaign__media" style={{ aspectRatio: "auto" }}>
-        <ImagePlaceholder
+        <CampaignArtwork
           caption={caption(campaign)}
+          imageUrl={campaign.imageUrl}
           style={{ width: "100%", height: 240 }}
         />
       </div>
@@ -91,8 +92,9 @@ function CampaignCardMobile({ campaign }: { campaign: CampaignCard }) {
         color: "hsl(var(--foreground))",
       }}
     >
-      <ImagePlaceholder
+      <CampaignArtwork
         caption={caption(campaign)}
+        imageUrl={campaign.imageUrl}
         style={{ width: "100%", height: 218 }}
       />
       <div

@@ -8,7 +8,8 @@ import { getViewer } from "../auth";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
-import type { ActionState, Viewer } from "@/lib/view-models";
+import type { ActionState, CampaignWizardDraft, Viewer } from "@/lib/view-models";
+import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -20,9 +21,9 @@ async function creatorViewer(): Promise<Viewer & { creatorId: number }> {
   return viewer as Viewer & { creatorId: number };
 }
 
-/** A milestone the signed-in creator owns — or a refusal. */
-function ownMilestone(viewer: { creatorId: number }, milestoneId: number): MilestoneRow {
-  const m = get<MilestoneRow & { creator_id: number }>(
+/** A milestone the signed-in creator owns, or a refusal. */
+async function ownMilestone(viewer: { creatorId: number }, milestoneId: number): Promise<MilestoneRow> {
+  const m = await get<MilestoneRow & { creator_id: number }>(
     "SELECT m.*, c.creator_id FROM milestones m JOIN campaigns c ON c.id = m.campaign_id WHERE m.id = ?",
     milestoneId,
   );
@@ -54,10 +55,10 @@ function refreshCreator() {
 export async function saveStageDraft(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
-    const m = ownMilestone(viewer, Number(formData.get("milestone")));
+    const m = await ownMilestone(viewer, Number(formData.get("milestone")));
     if (m.state !== "current") return { error: "Only a stage in progress can be edited." };
     const note = text(formData.get("note")).slice(0, 600);
-    run("UPDATE milestones SET evidence_note = ? WHERE id = ?", note, m.id);
+    await run("UPDATE milestones SET evidence_note = ? WHERE id = ?", note, m.id);
     refreshCreator();
     return { ok: true, message: "Draft saved." };
   });
@@ -66,17 +67,17 @@ export async function saveStageDraft(_prev: ActionState, formData: FormData): Pr
 export async function addEvidence(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
-    const m = ownMilestone(viewer, Number(formData.get("milestone")));
+    const m = await ownMilestone(viewer, Number(formData.get("milestone")));
     if (m.state !== "current") return { error: "Evidence can only be added while the stage is in progress." };
     const kind = formData.get("kind") === "document" ? "document" : "photo";
     const caption = text(formData.get("caption")).slice(0, 80);
     if (caption.length < 3) return { fieldErrors: { caption: "Describe what it shows, e.g. “Pit 16, after”." } };
     if (kind === "document") {
-      run("UPDATE milestones SET evidence_document = ? WHERE id = ?", caption, m.id);
+      await run("UPDATE milestones SET evidence_document = ? WHERE id = ?", caption, m.id);
     } else {
       const list = evidenceList(m);
       if (list.length >= 8) return { error: "Eight photos is the limit for one stage." };
-      run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify([...list, caption]), m.id);
+      await run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify([...list, caption]), m.id);
     }
     refreshCreator();
     return { ok: true };
@@ -85,13 +86,13 @@ export async function addEvidence(_prev: ActionState, formData: FormData): Promi
 
 export async function removeEvidence(formData: FormData): Promise<void> {
   const viewer = await creatorViewer();
-  const m = ownMilestone(viewer, Number(formData.get("milestone")));
+  const m = await ownMilestone(viewer, Number(formData.get("milestone")));
   if (m.state !== "current") return;
   if (formData.get("kind") === "document") {
-    run("UPDATE milestones SET evidence_document = NULL WHERE id = ?", m.id);
+    await run("UPDATE milestones SET evidence_document = NULL WHERE id = ?", m.id);
   } else {
     const index = Number(formData.get("index"));
-    run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify(evidenceList(m).filter((_, i) => i !== index)), m.id);
+    await run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify(evidenceList(m).filter((_, i) => i !== index)), m.id);
   }
   refreshCreator();
 }
@@ -100,22 +101,22 @@ export async function removeEvidence(formData: FormData): Promise<void> {
 export async function submitStage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
-    const m = ownMilestone(viewer, Number(formData.get("milestone")));
+    const m = await ownMilestone(viewer, Number(formData.get("milestone")));
     if (m.state !== "current") return { error: "This stage has already been submitted." };
     const note = text(formData.get("note")) || m.evidence_note;
     if (note.length < 20) return { fieldErrors: { note: "Write donors a note of at least a sentence about what was done." } };
     if (evidenceList(m).length === 0) return { error: "Attach at least one evidence photo before submitting." };
-    const c = campaignById(m.campaign_id)!;
+    const c = (await campaignById(m.campaign_id))!;
     const now = Date.now();
-    tx(() => {
-      run(
+    await tx(async () => {
+      await run(
         "UPDATE milestones SET state = 'submitted', evidence_note = ?, submitted_at = ?, window_ends_at = ? WHERE id = ?",
         note.slice(0, 600),
         now,
         now + REVIEW_WINDOW,
         m.id,
       );
-      run(
+      await run(
         "INSERT INTO updates (campaign_id, title, body, created_at) VALUES (?, ?, ?, ?)",
         c.id,
         `${m.label} evidence submitted`,
@@ -132,22 +133,22 @@ export async function submitStage(_prev: ActionState, formData: FormData): Promi
 export async function withdrawStage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
-    const m = ownMilestone(viewer, Number(formData.get("milestone")));
+    const m = await ownMilestone(viewer, Number(formData.get("milestone")));
     if (m.state !== "submitted") return { error: "Only a submitted stage can be withdrawn." };
     const now = Date.now();
-    tx(() => {
-      run("UPDATE milestones SET state = 'current', submitted_at = NULL, window_ends_at = NULL, held_by = NULL, held_at = NULL WHERE id = ?", m.id);
-      run("DELETE FROM milestone_reviews WHERE milestone_id = ?", m.id);
-      run(
+    await tx(async () => {
+      await run("UPDATE milestones SET state = 'current', submitted_at = NULL, window_ends_at = NULL, held_by = NULL, held_at = NULL WHERE id = ?", m.id);
+      await run("DELETE FROM milestone_reviews WHERE milestone_id = ?", m.id);
+      await run(
         `UPDATE disputes SET status = 'withdrawn', decided_at = ?, reason = 'The creator withdrew the submission.' WHERE milestone_id = ? AND ${OPEN_DISPUTE}`,
         now,
         m.id,
       );
-      run(
+      await run(
         "INSERT INTO updates (campaign_id, title, body, created_at) VALUES (?, ?, ?, ?)",
         m.campaign_id,
         `${m.label} submission withdrawn`,
-        `We've withdrawn stage ${stageNumber(m.position)} to add more evidence. It goes back up for review when it's ready — nothing has moved from escrow.`,
+        `We've withdrawn stage ${stageNumber(m.position)} to add more evidence. It goes back up for review when it's ready, nothing has moved from escrow.`,
         now,
       );
     });
@@ -160,14 +161,14 @@ export async function respondToDispute(_prev: ActionState, formData: FormData): 
   return guarded(async () => {
     const viewer = await creatorViewer();
     const response = text(formData.get("response"));
-    if (response.length < 20) return { fieldErrors: { response: "Answer what the donors raised — at least a sentence." } };
-    const d = get<{ id: number; milestone_id: number; status: string }>(
+    if (response.length < 20) return { fieldErrors: { response: "Answer what the donors raised, at least a sentence." } };
+    const d = await get<{ id: number; milestone_id: number; status: string }>(
       `SELECT id, milestone_id, status FROM disputes WHERE id = ? AND ${OPEN_DISPUTE}`,
       Number(formData.get("dispute")),
     );
     if (!d) return { error: "That case has already been decided." };
-    ownMilestone(viewer, d.milestone_id);
-    run(
+    await ownMilestone(viewer, d.milestone_id);
+    await run(
       "UPDATE disputes SET creator_response = ?, creator_response_at = ?, status = 'in_review' WHERE id = ?",
       response.slice(0, 2000),
       Date.now(),
@@ -180,7 +181,7 @@ export async function respondToDispute(_prev: ActionState, formData: FormData): 
 
 async function activeCampaignId(viewer: { creatorId: number }): Promise<number | null> {
   const chosen = (await cookies()).get(ACTIVE_CAMPAIGN_COOKIE)?.value;
-  const rows = all<{ id: number; slug: string; status: string }>(
+  const rows = await all<{ id: number; slug: string; status: string }>(
     "SELECT id, slug, status FROM campaigns WHERE creator_id = ? ORDER BY created_at DESC",
     viewer.creatorId,
   );
@@ -198,7 +199,7 @@ export async function postUpdate(_prev: ActionState, formData: FormData): Promis
     if (Object.keys(fieldErrors).length) return { fieldErrors };
     const campaignId = await activeCampaignId(viewer);
     if (!campaignId) return { error: "Create a campaign before posting updates." };
-    run("INSERT INTO updates (campaign_id, title, body, created_at) VALUES (?, ?, ?, ?)", campaignId, title, body, Date.now());
+    await run("INSERT INTO updates (campaign_id, title, body, created_at) VALUES (?, ?, ?, ?)", campaignId, title, body, Date.now());
     refreshCreator();
     return { ok: true, message: "Published. Every donor on this campaign can now read it." };
   });
@@ -211,20 +212,131 @@ export async function updateStudio(_prev: ActionState, formData: FormData): Prom
     const location = text(formData.get("location"));
     const bio = text(formData.get("bio"));
     const fieldErrors: Record<string, string> = {};
+    const imageValues: Partial<Record<"profile_image_data" | "cover_image_data", string>> = {};
     if (name.length < 2 || name.length > 80) fieldErrors.name = "Use between 2 and 80 characters.";
     if (location.length < 2 || location.length > 80) fieldErrors.location = "Where the work happens, e.g. “Kano, Nigeria”.";
     if (bio.length > 600) fieldErrors.bio = "Keep it under 600 characters.";
+    for (const [field, column] of [["profileImage", "profile_image_data"], ["coverImage", "cover_image_data"]] as const) {
+      const file = formData.get(field);
+      if (!(file instanceof File) || file.size === 0) continue;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        fieldErrors[field] = "Choose a JPG, PNG or WebP image.";
+      } else if (file.size > 2 * 1024 * 1024) {
+        fieldErrors[field] = "Image must be 2 MB or smaller.";
+      } else {
+        const bytes = Buffer.from(await file.arrayBuffer());
+        imageValues[column] = `data:${file.type};base64,${bytes.toString("base64")}`;
+      }
+    }
+    const existingImages = await get<{ profile_image_data: string | null; cover_image_data: string | null }>(
+      "SELECT profile_image_data, cover_image_data FROM creators WHERE id = ?",
+      viewer.creatorId,
+    );
+    if (!imageValues.profile_image_data && !existingImages?.profile_image_data) {
+      fieldErrors.profileImage = "Add a profile picture to complete your public profile.";
+    }
+    if (!imageValues.cover_image_data && !existingImages?.cover_image_data) {
+      fieldErrors.coverImage = "Add a cover picture to complete your public profile.";
+    }
     if (Object.keys(fieldErrors).length) return { fieldErrors };
-    run("UPDATE creators SET name = ?, initials = ?, location = ?, bio = ? WHERE id = ?", name, initialsOf(name), location, bio, viewer.creatorId);
+    await run(
+      "UPDATE creators SET name = ?, initials = ?, location = ?, bio = ?, profile_image_data = COALESCE(?, profile_image_data), cover_image_data = COALESCE(?, cover_image_data) WHERE id = ?",
+      name, initialsOf(name), location, bio, imageValues.profile_image_data ?? null, imageValues.cover_image_data ?? null, viewer.creatorId,
+    );
     refreshCreator();
     return { ok: true, message: "Studio profile saved." };
+  });
+}
+
+export async function saveCreatorProfileImage(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const viewer = await creatorViewer();
+    const kind = formData.get("kind");
+    if (kind !== "profile" && kind !== "cover") return { error: "Choose a profile or cover picture." };
+    const file = formData.get("image");
+    if (!(file instanceof File) || file.size === 0) return { fieldErrors: { image: "Choose an image to upload." } };
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return { fieldErrors: { image: "Choose a JPG, PNG or WebP image." } };
+    }
+    if (file.size > 2 * 1024 * 1024) return { fieldErrors: { image: "Image must be 2 MB or smaller." } };
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const data = `data:${file.type};base64,${bytes.toString("base64")}`;
+    const column = kind === "profile" ? "profile_image_data" : "cover_image_data";
+    await run(`UPDATE creators SET ${column} = ? WHERE id = ?`, data, viewer.creatorId);
+    revalidatePath(`/creators/${viewer.creatorId}`);
+    revalidatePath("/creator/settings");
+    return { ok: true, message: kind === "profile" ? "Profile picture updated." : "Cover picture updated." };
+  });
+}
+
+export async function saveCreatorLocation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const viewer = await creatorViewer();
+    const location = text(formData.get("location"));
+    if (location.length < 2 || location.length > 80) {
+      return { fieldErrors: { location: "Enter a location between 2 and 80 characters." } };
+    }
+    await run("UPDATE creators SET location = ? WHERE id = ?", location, viewer.creatorId);
+    revalidatePath(`/creators/${viewer.creatorId}`);
+    revalidatePath("/creator/settings");
+    return { ok: true, message: "Profile location updated." };
+  });
+}
+
+export async function addPayoutAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const viewer = await creatorViewer();
+    const kind = text(formData.get("kind"));
+    const fieldErrors: Record<string, string> = {};
+    let accountLabel = "";
+    let currency = "";
+    let details: Record<string, string>;
+
+    if (kind === "local") {
+      const bankName = text(formData.get("bankName"));
+      const accountName = text(formData.get("accountName"));
+      const accountNumber = text(formData.get("accountNumber"));
+      const country = text(formData.get("country"));
+      currency = text(formData.get("currency"));
+      if (bankName.length < 2 || bankName.length > 100) fieldErrors.bankName = "Enter the bank name.";
+      if (accountName.length < 2 || accountName.length > 100) fieldErrors.accountName = "Enter the account holder name.";
+      if (!/^[a-zA-Z0-9 -]{6,34}$/.test(accountNumber)) fieldErrors.accountNumber = "Enter a valid account number.";
+      if (country.length < 2 || country.length > 80) fieldErrors.country = "Enter the account country.";
+      if (!CAMPAIGN_CURRENCIES.includes(currency)) fieldErrors.currency = "Choose a supported currency.";
+      details = { kind, bankName, accountName, accountNumber, country, currency };
+      accountLabel = `Bank transfer · ${bankName} · ending ${accountNumber.slice(-4)}`;
+    } else if (kind === "crypto") {
+      const asset = text(formData.get("asset")).toUpperCase();
+      const network = text(formData.get("network"));
+      const walletAddress = text(formData.get("walletAddress"));
+      if (!/^[A-Z0-9]{2,12}$/.test(asset)) fieldErrors.asset = "Enter a valid coin or token symbol, e.g. USDC.";
+      if (network.length < 2 || network.length > 60) fieldErrors.network = "Enter the blockchain network.";
+      if (walletAddress.length < 12 || walletAddress.length > 160 || /\s/.test(walletAddress)) fieldErrors.walletAddress = "Enter a valid wallet address.";
+      currency = asset;
+      details = { kind, asset, network, walletAddress };
+      accountLabel = `Crypto · ${asset} · ${network} · ${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`;
+    } else {
+      return { fieldErrors: { kind: "Choose a payout method." } };
+    }
+
+    if (Object.keys(fieldErrors).length) return { fieldErrors };
+    const result = await run(
+      "UPDATE creators SET payout_account = ?, payout_details = ?, payout_currency = ?, kyc_status = CASE WHEN kyc_status = 'verified' THEN 'stale' ELSE kyc_status END, kyc_verified_at = CASE WHEN kyc_status = 'verified' THEN NULL ELSE kyc_verified_at END WHERE id = ? AND payout_account IS NULL",
+      accountLabel,
+      JSON.stringify(details),
+      currency,
+      viewer.creatorId,
+    );
+    if (!result.changes) return { error: "A payout account is already on file. Contact support to change it." };
+    refreshCreator();
+    return { ok: true, message: "Payout account saved. Submit identity documents so we can verify it before releases." };
   });
 }
 
 export async function switchCampaign(formData: FormData): Promise<void> {
   const viewer = await creatorViewer();
   const slug = text(formData.get("slug"));
-  if (!get("SELECT 1 FROM campaigns WHERE slug = ? AND creator_id = ?", slug, viewer.creatorId)) return;
+  if (!await get("SELECT 1 FROM campaigns WHERE slug = ? AND creator_id = ?", slug, viewer.creatorId)) return;
   (await cookies()).set(ACTIVE_CAMPAIGN_COOKIE, slug, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   refreshCreator();
 }
@@ -237,9 +349,9 @@ export async function switchCampaign(formData: FormData): Promise<void> {
 export async function submitIdentityDocuments(): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
-    const creator = get<{ kyc_status: string }>("SELECT kyc_status FROM creators WHERE id = ?", viewer.creatorId)!;
+    const creator = (await get<{ kyc_status: string }>("SELECT kyc_status FROM creators WHERE id = ?", viewer.creatorId))!;
     if (creator.kyc_status === "verified") return { ok: true, message: "You're already verified." };
-    const open = get<{ id: number }>(
+    const open = await get<{ id: number }>(
       "SELECT id FROM identity_checks WHERE creator_id = ? AND status IN ('incomplete', 'ready', 'resubmitted')",
       viewer.creatorId,
     );
@@ -256,11 +368,11 @@ export async function submitIdentityDocuments(): Promise<ActionState> {
         : { label: "Name match · clear", variant: "neutral" },
     ]);
     const status = creator.kyc_status === "rejected" ? "resubmitted" : "ready";
-    tx(() => {
+    await tx(async () => {
       if (open) {
-        run("UPDATE identity_checks SET status = ?, documents = ?, checks = ?, submitted_at = ? WHERE id = ?", status, documents, checks, Date.now(), open.id);
+        await run("UPDATE identity_checks SET status = ?, documents = ?, checks = ?, submitted_at = ? WHERE id = ?", status, documents, checks, Date.now(), open.id);
       } else {
-        run(
+        await run(
           "INSERT INTO identity_checks (creator_id, status, documents, checks, submitted_at) VALUES (?, ?, ?, ?, ?)",
           viewer.creatorId,
           status,
@@ -269,7 +381,7 @@ export async function submitIdentityDocuments(): Promise<ActionState> {
           Date.now(),
         );
       }
-      if (creator.kyc_status !== "stale") run("UPDATE creators SET kyc_status = 'pending' WHERE id = ?", viewer.creatorId);
+      if (creator.kyc_status !== "stale") await run("UPDATE creators SET kyc_status = 'pending' WHERE id = ?", viewer.creatorId);
     });
     refreshCreator();
     return { ok: true, message: "Documents submitted. A moderator usually decides within two working days." };
@@ -279,18 +391,15 @@ export async function submitIdentityDocuments(): Promise<ActionState> {
 /** A verified creator can publish a draft straight away. */
 export async function publishCampaign(formData: FormData): Promise<void> {
   const viewer = await creatorViewer();
-  const c = get<{ id: number; creator_id: number }>("SELECT id, creator_id FROM campaigns WHERE slug = ?", text(formData.get("slug")));
+  const c = await get<{ id: number; creator_id: number }>("SELECT id, creator_id FROM campaigns WHERE slug = ?", text(formData.get("slug")));
   if (!c || c.creator_id !== viewer.creatorId) return;
-  const kyc = get<{ kyc_status: string; barred_at: number | null }>("SELECT kyc_status, barred_at FROM creators WHERE id = ?", viewer.creatorId)!;
-  if (kyc.kyc_status !== "verified" || kyc.barred_at) return;
-  launchCampaign(c.id);
+  const kyc = (await get<{ kyc_status: string; barred_at: number | null; payout_account: string | null }>("SELECT kyc_status, barred_at, payout_account FROM creators WHERE id = ?", viewer.creatorId))!;
+  if (kyc.kyc_status !== "verified" || !kyc.payout_account || kyc.barred_at) return;
+  await launchCampaign(c.id);
   refreshCreator();
 }
 
-const CATEGORIES = ["Craft & material", "Type & print", "Growing", "Restoration", "Clay & kiln", "Other"];
-const CURRENCIES = ["USD", "GBP", "EUR", "NGN"];
-
-function slugify(title: string): string {
+async function slugify(title: string): Promise<string> {
   const base = title
     .toLowerCase()
     .normalize("NFKD")
@@ -301,12 +410,63 @@ function slugify(title: string): string {
     .slice(0, 60)
     .replace(/-$/, "") || "campaign";
   let slug = base;
-  for (let i = 2; get("SELECT 1 FROM campaigns WHERE slug = ?", slug); i++) slug = `${base}-${i}`;
+  for (let i = 2; await get("SELECT 1 FROM campaigns WHERE slug = ?", slug); i++) slug = `${base}-${i}`;
   return slug;
 }
 
 export async function createCampaign(prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(() => createCampaignUnguarded(prev, formData));
+}
+
+export async function saveCampaignWizardProgress(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.role === "admin") return { error: "Sign in with a creator account to save this campaign." };
+  const raw = formData.get("draft");
+  if (typeof raw !== "string" || raw.length > 1_500_000) return { error: "This draft is too large to save. Choose a smaller image." };
+
+  let parsed: Partial<CampaignWizardDraft>;
+  try {
+    parsed = JSON.parse(raw) as Partial<CampaignWizardDraft>;
+  } catch {
+    return { error: "This draft could not be read. Try saving again." };
+  }
+  if (![1, 2, 3, 4].includes(parsed.step as number)) return { error: "This draft has an invalid step. Refresh and try again." };
+  const strings = [parsed.title, parsed.category, parsed.location, parsed.summary, parsed.imageData, parsed.imageFileName, parsed.goal, parsed.currency, parsed.duration];
+  if (strings.some((value) => typeof value !== "string")) return { error: "This draft is incomplete. Refresh and try again." };
+  if (parsed.imageData && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(parsed.imageData)) {
+    return { error: "The campaign image could not be saved. Choose it again." };
+  }
+  if (parsed.imageData && (parsed.imageData.length > 1_200_000 || Math.floor((parsed.imageData.length - "data:image/jpeg;base64,".length) * 3 / 4) > 850 * 1024)) {
+    return { error: "This draft image is too large. Choose a smaller image." };
+  }
+  if (!Array.isArray(parsed.milestones) || parsed.milestones.length > 10 || parsed.milestones.some((m) =>
+    !m || typeof m.label !== "string" || typeof m.amount !== "string" || typeof m.note !== "string"
+  )) return { error: "The stage details could not be saved. Refresh and try again." };
+
+  const draft: CampaignWizardDraft = {
+    step: parsed.step as CampaignWizardDraft["step"],
+    title: parsed.title!.slice(0, 120),
+    category: parsed.category!.slice(0, 80),
+    location: parsed.location!.slice(0, 80),
+    summary: parsed.summary!.slice(0, 600),
+    imageData: parsed.imageData!.slice(0, 1_200_000),
+    imageFileName: parsed.imageFileName!.slice(0, 255),
+    goal: parsed.goal!.slice(0, 20),
+    currency: parsed.currency!.slice(0, 8),
+    duration: parsed.duration!.slice(0, 3),
+    milestones: parsed.milestones.map((m) => ({
+      label: m.label.slice(0, 80),
+      amount: m.amount.slice(0, 20),
+      note: m.note.slice(0, 600),
+    })),
+  };
+  await run(
+    "INSERT INTO campaign_drafts (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at",
+    viewer.id,
+    JSON.stringify(draft),
+    Date.now(),
+  );
+  return { ok: true, message: "Progress saved. You can return to this page to continue." };
 }
 
 async function createCampaignUnguarded(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -318,57 +478,76 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   const category = text(formData.get("category"));
   const location = text(formData.get("location"));
   const summary = text(formData.get("summary"));
+  const imageData = text(formData.get("imageData"));
   const goal = Math.round(Number(formData.get("goal")));
   const currency = text(formData.get("currency"));
   const duration = Math.round(Number(formData.get("duration")));
   let milestones: { label: string; amount: number; note: string }[] = [];
   try {
-    milestones = (JSON.parse(text(formData.get("milestones"))) as { label: string; amount: string | number; note: string }[]).map((m) => ({
-      label: String(m.label ?? "").trim().slice(0, 80),
-      amount: Math.round(Number(m.amount)),
-      note: String(m.note ?? "").trim().slice(0, 600),
-    }));
+    milestones = (JSON.parse(text(formData.get("milestones"))) as { label: string; amount: string | number; note: string }[])
+      .map((m) => ({
+        label: String(m.label ?? "").trim().slice(0, 80),
+        amount: Math.round(Number(m.amount)),
+        note: String(m.note ?? "").trim().slice(0, 600),
+      }))
+      // A row left completely blank is not a stage.
+      .filter((m) => m.label || m.amount || m.note);
   } catch {
     return { error: "The milestones couldn't be read. Try again." };
   }
 
   const problems: string[] = [];
+  if (!imageData) {
+    problems.push("a campaign image");
+  } else {
+    const encodedImage = imageData.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/)?.[1];
+    const imageSize = encodedImage ? Math.floor((encodedImage.length * 3) / 4) : Infinity;
+    if (!encodedImage || imageSize > 850 * 1024) problems.push("a valid campaign image under 850 KB");
+  }
   if (title.length < 6 || title.length > 120) problems.push("a title of 6–120 characters");
-  if (!CATEGORIES.includes(category)) problems.push("a category");
+  if (!CAMPAIGN_CATEGORIES.includes(category)) problems.push("a category");
   if (location.length < 2) problems.push("a location");
   if (summary.length < 20) problems.push("a summary of at least a sentence");
   if (!(goal > 0 && goal <= 10_000_000)) problems.push("a funding goal");
-  if (!CURRENCIES.includes(currency)) problems.push("a currency");
+  if (!CAMPAIGN_CURRENCIES.includes(currency)) problems.push("a currency");
   if (!(duration >= 7 && duration <= 90)) problems.push("a funding period of 7–90 days");
-  if (milestones.length === 0 || milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0))) {
-    problems.push("between 1 and 10 stages, each with a name and an amount");
+  if (milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0))) {
+    problems.push("at most 10 stages, each with a name and an amount");
+  }
+  if (milestones.length > 0 && milestones.reduce((sum, milestone) => sum + milestone.amount, 0) !== goal) {
+    problems.push("stage amounts that add up exactly to the funding goal");
   }
   if (problems.length) return { error: `Add ${problems.join(", ")} before saving.` };
+  // Stages are optional: without any, the whole goal is held as one stage
+  // and released once the creator shows the project is done.
+  if (milestones.length === 0) {
+    milestones = [{ label: WHOLE_PROJECT_STAGE, amount: goal, note: "The finished project, shown with photographs and receipts." }];
+  }
 
   const now = Date.now();
-  const slug = slugify(title);
-  const creatorId = tx(() => {
+  const slug = await slugify(title);
+  const creatorId = await tx(async () => {
     let id = viewer.creatorId;
     if (id == null) {
       // A donor starting a campaign gets a creator profile, as the sign-up screen promises.
-      const user = get<{ name: string; country: string }>("SELECT name, country FROM users WHERE id = ?", viewer.id)!;
-      id = run(
-        "INSERT INTO creators (owner_user_id, name, initials, location, country, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      const user = (await get<{ name: string; country: string }>("SELECT name, country FROM users WHERE id = ?", viewer.id))!;
+      id = (await run(
+        "INSERT INTO creators (owner_user_id, name, initials, location, country, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
         viewer.id,
         user.name,
         initialsOf(user.name),
         location,
         user.country,
         now,
-      ).lastId;
-      run("UPDATE users SET role = 'creator' WHERE id = ?", viewer.id);
+      )).lastId;
+      await run("UPDATE users SET role = 'creator' WHERE id = ?", viewer.id);
     }
-    const creator = get<{ barred_at: number | null }>("SELECT barred_at FROM creators WHERE id = ?", id)!;
+    const creator = (await get<{ barred_at: number | null }>("SELECT barred_at FROM creators WHERE id = ?", id))!;
     if (creator.barred_at) throw new Refusal("This creator account is barred from publishing campaigns.");
-    const campaignId = run(
+    const campaignId = (await run(
       `INSERT INTO campaigns (slug, creator_id, title, short_title, category, location, summary, summary_short, story,
-         hero_caption, currency, goal, status, duration_days, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+         hero_caption, image_data, currency, goal, status, duration_days, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?) RETURNING id`,
       slug,
       id,
       title,
@@ -379,13 +558,14 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
       summary.length > 140 ? `${summary.slice(0, 138).trimEnd()}…` : summary,
       JSON.stringify([summary]),
       `${category} · 16:10`,
+      imageData || null,
       currency,
       goal,
       duration,
       now,
-    ).lastId;
-    milestones.forEach((m, i) =>
-      run(
+    )).lastId;
+    for (const [i, m] of milestones.entries()) {
+      await run(
         "INSERT INTO milestones (campaign_id, position, label, description, terms, amount, state) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
         campaignId,
         i + 1,
@@ -393,20 +573,22 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
         m.note || m.label,
         m.note || `${m.label}, evidenced with photographs and a receipt.`,
         m.amount,
-      ),
-    );
+      );
+    }
     // Every campaign starts with three plain tiers; the creator can rename them later.
-    [
-      [25, "Supporter — an update at every stage"],
-      [100, "Backer — your name on the thank-you page"],
-      [500, "Patron — a thank-you from the studio"],
-    ].forEach(([amount, label], i) =>
-      run("INSERT INTO tiers (campaign_id, position, amount, label) VALUES (?, ?, ?, ?)", campaignId, i + 1, amount, label),
-    );
+    const tiers = [
+      [25, "Supporter, an update at every stage"],
+      [100, "Backer, your name on the thank-you page"],
+      [500, "Patron, a thank-you from the studio"],
+    ] as const;
+    for (const [i, [amount, label]] of tiers.entries()) {
+      await run("INSERT INTO tiers (campaign_id, position, amount, label) VALUES (?, ?, ?, ?)", campaignId, i + 1, amount, label);
+    }
+    await run("DELETE FROM campaign_drafts WHERE user_id = ?", viewer.id);
     return id;
   });
 
-  const kyc = get<{ kyc_status: string }>("SELECT kyc_status FROM creators WHERE id = ?", creatorId)!.kyc_status;
+  const kyc = (await get<{ kyc_status: string }>("SELECT kyc_status FROM creators WHERE id = ?", creatorId))!.kyc_status;
   (await cookies()).set(ACTIVE_CAMPAIGN_COOKIE, slug, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/", "layout");
   return {
@@ -414,7 +596,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     message:
       kyc === "verified"
         ? "Saved as a draft. You're verified, so you can publish it from your dashboard whenever you're ready."
-        : "Saved as a draft. It publishes once a moderator verifies your identity — submit your documents from the dashboard.",
+        : "Saved as a draft. It publishes once a moderator verifies your identity, submit your documents from the dashboard.",
     link: "/creator",
   };
 }
