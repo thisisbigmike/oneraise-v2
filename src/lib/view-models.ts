@@ -401,6 +401,7 @@ export interface NextPayout {
 }
 
 export interface CreatorSettingsData {
+  creatorId: number;
   studioName: string;
   initials: string;
   location: string;
@@ -507,8 +508,11 @@ export interface ReleaseRow {
 export interface IdentityPanel {
   creator: string;
   documentsCount: string;
-  items: { label: string; meta: string; submitted: boolean }[];
+  /** `url` opens the uploaded file (admins only); demo records have none. */
+  items: { label: string; meta: string; submitted: boolean; url: string | null; kind: "image" | "pdf" | null; name: string | null }[];
   checks: { label: string; variant: BadgeVariant }[];
+  /** The payout account the bank statement should match, or null when none is on file. */
+  payout: string | null;
 }
 
 export interface IdentityRow {

@@ -7,6 +7,8 @@ import { all, get, run, tx } from "../db";
 import { getViewer } from "../auth";
 import { seal } from "../secret-box";
 import { removeFile, storeDataUrl, storeFile } from "../files";
+import { head } from "@vercel/blob";
+import { IDENTITY_DOCUMENTS, IDENTITY_FILE_TYPES, IDENTITY_MAX_BYTES, identityFolder } from "@/lib/identity";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
@@ -350,30 +352,48 @@ export async function switchCampaign(formData: FormData): Promise<void> {
 }
 
 /**
- * Identity documents. There is no file storage in this build, so submitting
- * marks the three required documents as received and puts the check in front
- * of a moderator.
+ * Identity documents. The browser uploads each file straight to the private
+ * Blob store (/api/identity-upload); this action receives only their paths,
+ * checks each is a real file in the creator's own folder, and puts the check in
+ * front of a moderator, who opens the files from the identity queue.
  */
-export async function submitIdentityDocuments(): Promise<ActionState> {
+export async function submitIdentityDocuments(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
     const creator = (await get<{ kyc_status: string }>("SELECT kyc_status FROM creators WHERE id = ?", viewer.creatorId))!;
     if (creator.kyc_status === "verified") return { ok: true, message: "You're already verified." };
-    const open = await get<{ id: number }>(
-      "SELECT id FROM identity_checks WHERE creator_id = ? AND status IN ('incomplete', 'ready', 'resubmitted')",
+
+    const folder = identityFolder(viewer.creatorId);
+    const items = [];
+    for (const doc of IDENTITY_DOCUMENTS) {
+      const pathname = text(formData.get(doc.key));
+      if (!pathname.startsWith(folder) || pathname.includes("..")) return { error: `Upload your ${doc.label.toLowerCase()} first.` };
+      const file = await head(pathname).catch(() => null);
+      if (!file || !IDENTITY_FILE_TYPES.includes(file.contentType) || file.size > IDENTITY_MAX_BYTES) {
+        return { error: `Your ${doc.label.toLowerCase()} didn't upload. Choose it again.` };
+      }
+      items.push({
+        label: doc.label,
+        meta: doc.meta,
+        submitted: true,
+        pathname,
+        contentType: file.contentType,
+        size: file.size,
+        name: text(formData.get(`${doc.key}Name`)).slice(0, 120) || doc.label,
+      });
+    }
+
+    const open = await get<{ id: number; documents: string }>(
+      "SELECT id, documents FROM identity_checks WHERE creator_id = ? AND status IN ('incomplete', 'ready', 'resubmitted')",
       viewer.creatorId,
     );
-    const documents = JSON.stringify([
-      { label: "Photo ID", meta: "Government-issued ID", submitted: true },
-      { label: "Address proof", meta: "Utility bill or bank statement", submitted: true },
-      { label: "Bank statement", meta: "Matches the payout account", submitted: true },
-    ]);
+    const documents = JSON.stringify(items);
+    // No automated screening runs yet; a moderator reviews the files themselves.
     const checks = JSON.stringify([
-      { label: "Sanctions list · clear", variant: "neutral" },
-      { label: "Document forgery · clear", variant: "neutral" },
-      creator.kyc_status === "rejected" || creator.kyc_status === "stale"
-        ? { label: creator.kyc_status === "rejected" ? "Resubmitted after rejection" : "Re-verification", variant: "outline" }
-        : { label: "Name match · clear", variant: "neutral" },
+      { label: "Review the files by hand", variant: "outline" },
+      ...(creator.kyc_status === "rejected" || creator.kyc_status === "stale"
+        ? [{ label: creator.kyc_status === "rejected" ? "Resubmitted after rejection" : "Re-verification", variant: "outline" }]
+        : []),
     ]);
     const status = creator.kyc_status === "rejected" ? "resubmitted" : "ready";
     await tx(async () => {
@@ -391,6 +411,13 @@ export async function submitIdentityDocuments(): Promise<ActionState> {
       }
       if (creator.kyc_status !== "stale") await run("UPDATE creators SET kyc_status = 'pending' WHERE id = ?", viewer.creatorId);
     });
+    // Files from the submission these replace aren't needed any more.
+    if (open) {
+      const kept = new Set(items.map((i) => i.pathname));
+      for (const old of JSON.parse(open.documents) as { pathname?: string }[]) {
+        if (old.pathname && !kept.has(old.pathname)) await removeFile(old.pathname);
+      }
+    }
     refreshCreator();
     return { ok: true, message: "Documents submitted. A moderator usually decides within two working days." };
   });

@@ -421,6 +421,7 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
     viewer.creatorId,
   );
   return {
+    creatorId: viewer.creatorId!,
     studioName: cr.name,
     initials: cr.initials || initialsOf(cr.name),
     location: cr.location,

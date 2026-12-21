@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
+import { unseal } from "../secret-box";
 import {
   OPEN_DISPUTE,
   available,
@@ -310,14 +311,26 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
     name: string;
     structure: string;
     country: string;
+    payout_account: string | null;
+    payout_details: string | null;
   }>(
-    `SELECT ic.id, ic.creator_id, ic.status, ic.documents, ic.checks, ic.submitted_at, cr.name, cr.structure, cr.country
+    `SELECT ic.id, ic.creator_id, ic.status, ic.documents, ic.checks, ic.submitted_at, cr.name, cr.structure, cr.country,
+            cr.payout_account, cr.payout_details
      FROM identity_checks ic JOIN creators cr ON cr.id = ic.creator_id
      WHERE ic.status IN ('incomplete', 'ready', 'resubmitted') ORDER BY ic.submitted_at`,
   );
   let blockedDrafts = 0;
   const rows = await Promise.all(checks.map(async (ic) => {
-    const items = JSON.parse(ic.documents) as IdentityPanel["items"];
+    const stored = JSON.parse(ic.documents) as { label: string; meta: string; submitted: boolean; pathname?: string; contentType?: string; name?: string }[];
+    // Uploaded files open through /admin/identity/<check>/<index>; the Blob path itself never reaches the browser.
+    const items: IdentityPanel["items"] = stored.map((d, i) => ({
+      label: d.label,
+      meta: d.meta,
+      submitted: d.submitted,
+      url: d.pathname ? `/admin/identity/${ic.id}/${i}` : null,
+      kind: d.pathname ? (d.contentType === "application/pdf" ? "pdf" : "image") : null,
+      name: d.name ?? null,
+    }));
     const checkBadges = JSON.parse(ic.checks) as IdentityPanel["checks"];
     const submitted = items.filter((i) => i.submitted).length;
     const blockedRelease = await get<{ amount: number }>(
@@ -363,7 +376,7 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
       submitted: ago(ic.submitted_at, now),
       blocking,
       status: IDENTITY_STATUS[ic.status] ?? "Incomplete",
-      panel: { creator: ic.name, documentsCount: `${submitted} of ${items.length}`, items, checks: checkBadges },
+      panel: { creator: ic.name, documentsCount: `${submitted} of ${items.length}`, items, checks: checkBadges, payout: payoutToMatch(ic.payout_account, ic.payout_details) },
       options,
     } satisfies IdentityRow;
   }));
@@ -371,6 +384,15 @@ export async function getIdentityQueue(): Promise<{ rows: IdentityRow[]; summary
     rows,
     summary: `${count(rows.length)} pending · ${plural(blockedDrafts, "campaign")} blocked from going live`,
   };
+}
+
+/** Enough of the payout account to check against a bank statement: holder, bank and last four digits. */
+function payoutToMatch(label: string | null, sealed: string | null): string | null {
+  if (!sealed) return label;
+  const d = JSON.parse(unseal(sealed)) as Record<string, string>;
+  return d.kind === "local"
+    ? `${d.accountName} · ${d.bankName} · ending ${d.accountNumber.slice(-4)} · ${d.country}`
+    : `${d.asset} on ${d.network} · ${d.walletAddress.slice(0, 6)}…${d.walletAddress.slice(-4)}`;
 }
 
 /* ------------------------------------------------------------------ */
