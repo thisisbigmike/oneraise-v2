@@ -54,6 +54,20 @@ export async function sendUnlockEmail(user: { name: string; email: string }, tok
   });
 }
 
+/** Sent when a Google account is first used to sign in to an existing account. */
+export async function sendGoogleLinkedEmail(user: { name: string; email: string; role: string }) {
+  await sendMail({
+    to: user.email,
+    subject: "You can now sign in to OneRaise with Google",
+    heading: "Google sign-in is on",
+    paragraphs: [
+      `${user.name}, your OneRaise account was just signed in to with the Google account for ${user.email}. From now on that Google account opens it too, alongside your password.`,
+    ],
+    action: { label: "Review your account", href: user.role === "creator" ? "/creator/settings" : user.role === "admin" ? "/account/two-factor" : "/donor/settings" },
+    footnote: "If this wasn't you, change your Google password, then choose a new OneRaise password and sign out other devices from your account.",
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Donations                                                           */
 /* ------------------------------------------------------------------ */

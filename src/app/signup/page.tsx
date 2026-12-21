@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SignUpView } from "@/components/auth/signup-view";
 import { getViewer, safeNext } from "@/server/auth";
 import { getContextCampaign } from "@/server/queries/public";
+import { googleEnabled } from "@/server/google";
 import { campaignSlugFrom, homeFor } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Create an account | OneRaise" };
@@ -19,5 +20,5 @@ export default async function SignUpPage({
 
   const campaign = await getContextCampaign(campaignSlugFrom(next));
   const initialRole = params.role === "creator" || next === "/create-campaign" ? "creator" : "donor";
-  return <SignUpView next={next} campaign={campaign} initialRole={initialRole} />;
+  return <SignUpView next={next} campaign={campaign} initialRole={initialRole} google={googleEnabled()} />;
 }

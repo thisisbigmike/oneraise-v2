@@ -692,6 +692,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     suspended_at: number | null;
     two_factor: number;
     manages_admins: number;
+    google_sub: string | null;
     last_sign_in_at: number | null;
   }>("SELECT * FROM users WHERE id = ?", userId);
   if (!u) return null;
@@ -757,6 +758,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     account: [
       { label: "Country", value: `${u.country} · ${currencyFor(u.country).split(" · ")[0]}` },
       { label: "Two-factor", value: u.two_factor ? "On" : "Off" },
+      { label: "Google sign-in", value: u.google_sub ? "Linked" : "Not linked" },
       { label: "Sessions", value: plural(sessions, "device") },
       { label: "Last sign-in", value: u.last_sign_in_at ? dateTime(u.last_sign_in_at, now) : "Never" },
     ],

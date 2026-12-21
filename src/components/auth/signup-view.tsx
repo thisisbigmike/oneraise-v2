@@ -10,8 +10,9 @@ import { COUNTRY_NAMES } from "@/lib/countries";
 import { signUp } from "@/server/actions/auth";
 import type { ContextCampaign } from "@/lib/view-models";
 import { Select } from "@/components/ui/select";
+import { GoogleSignIn, googleHref } from "@/components/auth/google-button";
 
-type Role = "donor" | "creator";
+export type Role = "donor" | "creator";
 
 function StepDots({ step }: { step: 1 | 2 }) {
   return (
@@ -25,7 +26,7 @@ function StepDots({ step }: { step: 1 | 2 }) {
   );
 }
 
-function RoleFork({ role, setRole }: { role: Role; setRole: (r: Role) => void }) {
+export function RoleFork({ role, setRole }: { role: Role; setRole: (r: Role) => void }) {
   const options: { key: Role; icon: string; title: string; body: string }[] = [
     {
       key: "donor",
@@ -128,10 +129,13 @@ export function SignUpView({
   next,
   campaign,
   initialRole,
+  google,
 }: {
   next: string | null;
   campaign: ContextCampaign | null;
   initialRole: Role;
+  /** Sign in with Google is configured. */
+  google: boolean;
 }) {
   const [state, action] = useActionState(signUp, {});
   const [step, setStep] = useState<1 | 2>(1);
@@ -278,6 +282,8 @@ export function SignUpView({
               </button>
             </div>
           </div>
+
+          {google && <GoogleSignIn href={googleHref(next, role)} />}
 
           <form action={action} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <input type="hidden" name="role" value={role} />

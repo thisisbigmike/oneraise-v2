@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -10,6 +11,7 @@ import { hashPassword, passwordProblem, verifyPassword } from "../password";
 import { guardForm } from "../guard";
 import { sendResetEmail, sendUnlockEmail, sendVerifyEmail } from "../notify";
 import { isTrustedDevice, startChallenge, twoFactorUser } from "../two-factor";
+import { clearPendingSignUp, pendingSignUp } from "../google";
 import { HOUR, MINUTE, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
 import type { ActionState } from "@/lib/view-models";
@@ -94,42 +96,92 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   }
   if (Object.keys(fieldErrors).length) return { fieldErrors, values: { firstName, lastName, email, country } };
 
-  const now = Date.now();
-  const userId = await tx(async () => {
-    const id = (await run(
-      `INSERT INTO users (email, password_hash, name, country, role, notify_prefs, password_changed_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      email,
-      hashPassword(password),
-      name,
-      country,
-      role,
-      JSON.stringify(
-        role === "creator"
-          ? { due_approaching: true, payout_landed: true, every_pledge: false }
-          : { window_closing: true, refund_issued: true, creator_updates: false, new_campaigns: false },
-      ),
-      now,
-      now,
-    )).lastId;
-    if (role === "creator") {
-      await run(
-        "INSERT INTO creators (owner_user_id, name, initials, location, country, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        id,
-        name,
-        initialsOf(name),
-        country,
-        country,
-        now,
-      );
-    }
-    return id;
-  });
+  const userId = await createAccount({ email, passwordHash: hashPassword(password), name, country, role, googleSub: null });
   const verifyToken = await issueToken(userId, "verify", 30 * MINUTE);
   after(() => sendVerifyEmail({ name, email }, verifyToken));
   await createSession(userId);
   revalidatePath("/", "layout");
   redirect(next ? `/welcome?next=${encodeURIComponent(next)}` : "/welcome");
+}
+
+/** A new donor or creator account (and a creator's profile). A Google account arrives with its email already verified. */
+async function createAccount(a: { email: string; passwordHash: string; name: string; country: string; role: "donor" | "creator"; googleSub: string | null }) {
+  const now = Date.now();
+  return await tx(async () => {
+    const id = (await run(
+      `INSERT INTO users (email, password_hash, name, country, role, notify_prefs, google_sub, email_verified_at, password_changed_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      a.email,
+      a.passwordHash,
+      a.name,
+      a.country,
+      a.role,
+      JSON.stringify(
+        a.role === "creator"
+          ? { due_approaching: true, payout_landed: true, every_pledge: false }
+          : { window_closing: true, refund_issued: true, creator_updates: false, new_campaigns: false },
+      ),
+      a.googleSub,
+      a.googleSub ? now : null,
+      now,
+      now,
+    )).lastId;
+    if (a.role === "creator") {
+      await run(
+        "INSERT INTO creators (owner_user_id, name, initials, location, country, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        id,
+        a.name,
+        initialsOf(a.name),
+        a.country,
+        a.country,
+        now,
+      );
+    }
+    return id;
+  });
+}
+
+/**
+ * The rest of a sign-up that started with Google (/signup/google): Google has
+ * verified the email; this asks for country, role and the terms. The account
+ * gets a random password nobody knows; "Forgot password?" sets a real one.
+ */
+export async function finishGoogleSignUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const pending = await pendingSignUp();
+  if (!pending) return { error: "Your Google sign-in expired. Choose Continue with Google again." };
+  const firstName = text(formData.get("firstName"));
+  const lastName = text(formData.get("lastName"));
+  const name = `${firstName} ${lastName}`;
+  const country = text(formData.get("country"));
+  const role = formData.get("role") === "creator" ? "creator" : "donor";
+
+  const fieldErrors: Record<string, string> = {};
+  if (!firstName) fieldErrors.firstName = "Enter your first name.";
+  if (!lastName) fieldErrors.lastName = "Enter your last name.";
+  if (!COUNTRIES.includes(country)) fieldErrors.country = "Choose your country of residence.";
+  if (formData.get("terms") !== "on") fieldErrors.terms = "Agree to the terms to create an account.";
+  const values = { firstName, lastName, country, role };
+  const blocked = await guardForm("sign-up");
+  if (blocked) return { error: blocked, values };
+  if (Object.keys(fieldErrors).length) return { fieldErrors, values };
+  // Someone may have signed up with this email, or this Google account, since.
+  if (await get("SELECT 1 FROM users WHERE email = ? OR google_sub = ?", pending.email, pending.sub)) {
+    await clearPendingSignUp();
+    return { error: "An account already uses that email or Google account. Sign in instead." };
+  }
+
+  const userId = await createAccount({
+    email: pending.email,
+    passwordHash: hashPassword(randomBytes(32).toString("base64url")),
+    name,
+    country,
+    role,
+    googleSub: pending.sub,
+  });
+  await clearPendingSignUp();
+  await createSession(userId);
+  revalidatePath("/", "layout");
+  redirect(pending.next ? `/welcome?next=${encodeURIComponent(pending.next)}` : "/welcome");
 }
 
 export async function signOut(): Promise<void> {

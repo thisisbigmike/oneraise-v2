@@ -465,6 +465,9 @@ const MIGRATIONS = [
   "CREATE TABLE IF NOT EXISTS rate_limits (key TEXT NOT NULL, window_start BIGINT NOT NULL, count BIGINT NOT NULL, PRIMARY KEY (key, window_start))",
   // The seed used to mark accounts as having two-factor with no secret behind it.
   "UPDATE users SET two_factor = 0 WHERE two_factor = 1 AND totp_secret IS NULL",
+  // Sign in with Google: the Google account's stable id (src/server/google.ts).
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT",
+  "CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub)",
 ];
 
 /**
