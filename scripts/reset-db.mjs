@@ -1,9 +1,9 @@
 // Drops every table in the Postgres database at DATABASE_URL. The next request
 // re-creates and re-seeds it, with every date relative to that moment.
 //
-// The Neon database is connected to every Vercel environment, so unless
-// DATABASE_URL has been pointed elsewhere this is the production database too.
-// It does nothing without --yes.
+// `vercel env pull .env.local` points DATABASE_URL at oneraise-dev, the
+// database for local work and previews; production has its own. It still
+// prints the host it is about to wipe, and does nothing without --yes.
 import pg from "pg";
 
 const url = process.env.DATABASE_URL;
@@ -13,7 +13,7 @@ if (!url) {
 }
 const host = new URL(url).hostname;
 if (!process.argv.includes("--yes")) {
-  console.error(`This drops every table in the database on ${host} — production too, if that is where it points.`);
+  console.error(`This drops every table in the database on ${host}.`);
   console.error("Run again with --yes to go ahead: npm run db:reset -- --yes");
   process.exit(1);
 }

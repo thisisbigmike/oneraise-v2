@@ -1,7 +1,8 @@
 // Sets the password of an existing account in the database at DATABASE_URL,
 // asking for it at a hidden prompt so it never lands in shell history.
 //
-//   npm run user:password -- tomi@example.org
+//   npm run user:password -- tomi@example.org              (oneraise-dev)
+//   npm run user:password:production -- tomi@example.org   (the live site; see README)
 //
 // This is how a seeded admin account gets a password: admins are seeded with
 // one nobody knows rather than the published demo password. Saving a new
