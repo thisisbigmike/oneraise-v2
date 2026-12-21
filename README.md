@@ -94,6 +94,23 @@ database (production's, for the live site):
 UPDATE users SET manages_admins = 1 WHERE email = 'someone@example.org' AND role = 'admin';
 ```
 
+### Admin tools
+
+Beyond the queues (disputes, releases, identity, refunds, moderation):
+
+- **Inbox:** contact-form messages, open until someone marks them handled.
+  Every admin is emailed when one arrives.
+- **Campaigns:** every campaign with search and status filters. Pause, resume,
+  or take down and refund, each with a reason that goes in the audit log.
+- **Users:** besides reset, two-factor reset, export and suspend, a locked
+  account can be unlocked, and a creator's payout account can be removed when
+  they ask to change it. They're emailed to add the new one, and a verified
+  creator needs a fresh identity check before the next release.
+- **Newsletter:** footer sign-ups, with unsubscribe and a CSV export of
+  current subscribers for an email tool.
+- **Emails:** every email production asked Resend to send, with failures and
+  their errors (`email_log`).
+
 ### Two-factor
 
 Any account can turn on two-factor at `/account/two-factor` (linked from the

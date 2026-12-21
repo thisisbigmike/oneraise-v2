@@ -213,3 +213,40 @@ export async function notifyRefund(batchCode: string | null) {
     });
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Support                                                             */
+/* ------------------------------------------------------------------ */
+
+/** A new contact-form message: every admin hears about it, so none sits unseen. */
+export async function notifySupportMessage(messageId: number) {
+  const m = await get<{ name: string; email: string; topic: string; message: string }>("SELECT name, email, topic, message FROM contact_messages WHERE id = ?", messageId);
+  if (!m) return;
+  const admins = await all<{ email: string }>("SELECT email FROM users WHERE role = 'admin' AND suspended_at IS NULL");
+  for (const a of admins) {
+    await sendMail({
+      to: a.email,
+      subject: `Support: ${m.topic} from ${m.name}`,
+      heading: `${m.name} wrote in about ${m.topic.toLowerCase()}`,
+      paragraphs: [m.message.length > 600 ? `${m.message.slice(0, 600)}…` : m.message, `Reply to them at ${m.email}, then mark it handled in the inbox.`],
+      action: { label: "Open the inbox", href: "/admin/inbox" },
+    });
+  }
+}
+
+/** Support removed a creator's payout account: tell them how to add the new one. */
+export async function notifyPayoutCleared(userId: number) {
+  const u = await get<{ name: string; email: string }>("SELECT name, email FROM users WHERE id = ?", userId);
+  if (!u) return;
+  await sendMail({
+    to: u.email,
+    subject: "Add your new OneRaise payout account",
+    heading: "Your payout account was removed",
+    paragraphs: [
+      "As you asked, OneRaise support removed the payout account on file. Add the new one in your settings.",
+      "Releases stay paused until the new account is added and your identity check is confirmed again.",
+    ],
+    action: { label: "Add a payout account", href: "/creator/settings" },
+    footnote: "If you didn't ask for this, reply to this email or contact support straight away.",
+  });
+}

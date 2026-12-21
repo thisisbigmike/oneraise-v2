@@ -19,8 +19,12 @@ export type AdminActive =
   | "identity"
   | "refunds"
   | "moderation"
+  | "inbox"
   | "escrow"
+  | "campaigns"
   | "users"
+  | "newsletter"
+  | "emails"
   | "audit";
 
 const badge = (n: number) => (n > 0 ? String(n) : undefined);
@@ -83,6 +87,14 @@ function adminGroups(
           badge: badge(counts.moderation),
           badgeVariant: "neutral",
         },
+        {
+          icon: "mail",
+          label: "Inbox",
+          href: "/admin/inbox",
+          active: active === "inbox",
+          badge: badge(counts.inbox),
+          badgeVariant: "neutral",
+        },
       ],
     },
     {
@@ -95,10 +107,28 @@ function adminGroups(
           active: active === "escrow",
         },
         {
+          icon: "sprout",
+          label: "Campaigns",
+          href: "/admin/campaigns",
+          active: active === "campaigns",
+        },
+        {
           icon: "users",
           label: "Users",
           href: "/admin/users",
           active: active === "users",
+        },
+        {
+          icon: "bell",
+          label: "Newsletter",
+          href: "/admin/newsletter",
+          active: active === "newsletter",
+        },
+        {
+          icon: "arrow-up-right",
+          label: "Emails",
+          href: "/admin/emails",
+          active: active === "emails",
         },
         {
           icon: "file-text",
@@ -122,7 +152,7 @@ function MobileTopBar({ initials }: { initials: string }) {
   );
 }
 
-/** Below 1024 the sidebar is gone and nine destinations will not fit a
+/** Below 1024 the sidebar is gone and thirteen destinations will not fit a
  *  bottom tab bar, so they become one sideways-scrolling row of pills. */
 function MobileSectionNav({ groups }: { groups: { label?: string; items: SidebarItem[] }[] }) {
   return (
