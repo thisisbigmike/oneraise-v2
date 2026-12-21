@@ -8,7 +8,7 @@ const csv = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 /** Every published campaign's escrow position as CSV. */
 export async function GET() {
   const viewer = await getViewer();
-  if (viewer?.role !== "admin" || !viewer.twoFactor) return new Response("Staff only, with two-factor on.", { status: 403 });
+  if (viewer?.role !== "admin" || !viewer.twoFactor || !viewer.permissions.includes("escrow")) return new Response("Staff only, with two-factor on and access to this area.", { status: 403 });
   const now = Date.now();
   const rows = (await campaignsWhere("c.status != 'draft'")).sort((a, b) => escrowBalance(b) - escrowBalance(a));
   const body = [

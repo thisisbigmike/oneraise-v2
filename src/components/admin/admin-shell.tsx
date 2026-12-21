@@ -9,6 +9,7 @@ import {
 } from "@/components/dashboard/sidebar-nav";
 import { getAdminCounts } from "@/server/queries/admin";
 import type { AdminCounts, Viewer } from "@/lib/view-models";
+import type { AdminPermission } from "@/lib/admin-permissions";
 import styles from "@/styles/responsive.module.css";
 import dash from "@/styles/dashboard.module.css";
 
@@ -29,10 +30,27 @@ export type AdminActive =
 
 const badge = (n: number) => (n > 0 ? String(n) : undefined);
 
+/** The permission each admin section needs (src/lib/admin-permissions.ts). */
+const SECTION_PERMISSION: Record<string, AdminPermission> = {
+  "/admin/disputes": "disputes",
+  "/admin/releases": "releases",
+  "/admin/identity": "identity",
+  "/admin/refunds": "refunds",
+  "/admin/moderation": "moderation",
+  "/admin/inbox": "inbox",
+  "/admin/escrow": "escrow",
+  "/admin/campaigns": "campaigns",
+  "/admin/users": "users",
+  "/admin/newsletter": "newsletter",
+  "/admin/emails": "emails",
+  "/admin/audit": "audit",
+};
+
 function adminGroups(
   active: AdminActive,
   counts: AdminCounts,
   ownsCreator: boolean,
+  permissions: AdminPermission[],
 ): { label?: string; items: SidebarItem[] }[] {
   const groups: { label?: string; items: SidebarItem[] }[] = [
     {
@@ -140,6 +158,11 @@ function adminGroups(
       ],
     },
   ];
+  // Only the sections this admin may use; a group left empty disappears.
+  for (const group of groups) group.items = group.items.filter((item) => !SECTION_PERMISSION[item.href] || permissions.includes(SECTION_PERMISSION[item.href]));
+  const visible = groups.filter((group) => group.items.length > 0);
+  groups.length = 0;
+  groups.push(...visible);
   // The creator/admin switch: an admin who also runs a campaign.
   if (ownsCreator) {
     groups.push({ label: "Your campaigns", items: [{ icon: "arrow-right", label: "Creator dashboard", href: "/creator", active: false }] });
@@ -205,7 +228,7 @@ export async function AdminShell({
   mobileTopBar?: ReactNode;
 }) {
   const counts = await getAdminCounts();
-  const groups = adminGroups(active, counts, viewer.creatorId != null);
+  const groups = adminGroups(active, counts, viewer.creatorId != null, viewer.permissions);
   return (
     <div style={{ background: "hsl(var(--canvas))" }}>
       <div style={{ display: "flex", minHeight: "100vh" }}>

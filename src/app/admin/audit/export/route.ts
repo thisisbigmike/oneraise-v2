@@ -8,7 +8,7 @@ const csv = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""
 /** The full audit log as CSV, newest first. */
 export async function GET() {
   const viewer = await getViewer();
-  if (viewer?.role !== "admin" || !viewer.twoFactor) return new Response("Staff only, with two-factor on.", { status: 403 });
+  if (viewer?.role !== "admin" || !viewer.twoFactor || !viewer.permissions.includes("audit")) return new Response("Staff only, with two-factor on and access to this area.", { status: 403 });
   const rows = await all<{ at: number; actor_name: string; action: string; target: string; reason: string; amount: number | null; source: string }>(
     "SELECT at, actor_name, action, target, reason, amount, source FROM audit_log ORDER BY at DESC, id DESC",
   );

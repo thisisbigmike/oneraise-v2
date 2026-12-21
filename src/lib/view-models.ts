@@ -1,3 +1,4 @@
+import type { AdminPermission } from "./admin-permissions";
 /**
  * The shapes the UI renders. The server data layer (src/server/queries)
  * computes these from the database; components only ever see these, never raw
@@ -24,6 +25,8 @@ export interface Viewer {
   managesAdmins: boolean;
   /** Signs in with an authenticator code as well as a password. */
   twoFactor: boolean;
+  /** Admin areas this account may use (src/lib/admin-permissions.ts); empty for non-admins. */
+  permissions: AdminPermission[];
 }
 
 export type BadgeVariant = "neutral" | "outline" | "primary" | "funded" | "warning" | "destructive";
@@ -635,7 +638,8 @@ export interface AdminOverviewData {
     badge: string;
     badgeVariant: BadgeVariant;
   }[];
-  lastActions: { id: number; time: string; moderator: string; action: string; amount: string }[];
+  /** Null for an admin without the audit log. */
+  lastActions: { id: number; time: string; moderator: string; action: string; amount: string }[] | null;
   triage: {
     banner: { title: string; meta: string } | null;
     counts: { label: string; value: string }[];
@@ -664,6 +668,8 @@ export interface UserProfileData {
   verified: boolean;
   suspended: boolean;
   managesAdmins: boolean;
+  /** What an admin may do; null for everyone else. */
+  adminPermissions: AdminPermission[] | null;
   figures: { label: string; value: string }[];
   pledges: { id: number; campaign: string; pledged: string; inEscrow: string; date: string; status: CampaignStatus }[];
   account: { label: string; value: string }[];

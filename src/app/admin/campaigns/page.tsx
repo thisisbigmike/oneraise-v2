@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { CampaignsAdmin } from "@/components/admin/campaigns-admin";
-import { requireViewer } from "@/server/auth";
+import { requireAdmin } from "@/server/auth";
 import { getAdminCampaigns } from "@/server/queries/admin-tools";
 
 export const metadata: Metadata = { title: "Campaigns | OneRaise Admin" };
 
 export default async function AdminCampaignsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
-  const viewer = await requireViewer("/admin/campaigns", ["admin"]);
+  const viewer = await requireAdmin("/admin/campaigns", "campaigns");
   const params = await searchParams;
   const q = (params.q ?? "").trim();
   const status = params.status ?? "";
