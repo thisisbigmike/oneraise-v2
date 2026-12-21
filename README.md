@@ -14,23 +14,43 @@ npm run dev              # http://localhost:3000
 ```
 
 The site is fully dynamic. Every page renders per request from a Postgres
-database on Neon, provisioned through the Vercel Marketplace, which sets
-`DATABASE_URL` on every Vercel environment; `vercel env pull` copies it into
-`.env.local` for local development. On the first request against an empty
-database the schema is created and seeded, with every date relative to that
-moment, so a fresh database always has a review window closing tonight and a
-dispute at its deadline.
+database on Neon, provisioned through the Vercel Marketplace. On the first
+request against an empty database the schema is created and seeded, with
+every date relative to that moment, so a fresh database always has a review
+window closing tonight and a dispute at its deadline.
 
-**Local development and production share this one database** unless you point
-`DATABASE_URL` in `.env.local` somewhere else (a Neon branch, say). Anything
-you do locally — sign-ups, donations, releases — shows up on the live site.
+There are two databases, each a Neon resource connected to the Vercel project:
+
+| Resource | Vercel environments | Holds |
+| --- | --- | --- |
+| `oneraise-db` | Production | The live site's data |
+| `oneraise-dev` | Preview, Development | Seeded demo data for local work and pull-request previews |
+
+`vercel env pull .env.local` fetches the Development settings, so local work
+and every preview deployment use `oneraise-dev` and never touch the live site.
+Previews share that one database with each other and with local development.
 
 ```bash
-npm run db:reset -- --yes   # drop every table; the next request re-seeds
+npm run db:reset -- --yes   # drop every table in oneraise-dev; the next request re-seeds
 ```
 
 `db:reset` refuses without `--yes` and prints which database host it would
-wipe, because with the shared setup that is production.
+wipe.
+
+### Working on production data
+
+Nothing local reaches production by default. When a task really needs it,
+pull the production settings into a file Next.js never loads, use it, and
+delete it:
+
+```bash
+vercel env pull --environment=production .env.production.admin
+npm run user:password:production -- tomi@example.org
+rm .env.production.admin
+```
+
+Don't use `vercel env run -e production` for this: it lets the values in
+`.env.local` win, so the command would quietly run against `oneraise-dev`.
 
 ### Demo accounts
 
@@ -54,8 +74,9 @@ npm run user:password -- tomi@example.org
 ```
 
 It asks for the new password at a hidden prompt, signs the account out
-everywhere, and works for any account, not only admins. Like `db:reset`, it
-acts on whatever database `DATABASE_URL` points at — production, by default.
+everywhere, and works for any account, not only admins. It acts on
+`oneraise-dev`; for the live site use `user:password:production` as described
+under [Working on production data](#working-on-production-data).
 
 ### Adding admins
 
@@ -67,7 +88,7 @@ profile, otherwise to donor. While someone is an admin, their creator
 dashboard is unavailable.
 
 Nobody can grant the power to manage admins from the site. Set it in the
-database:
+database (production's, for the live site):
 
 ```sql
 UPDATE users SET manages_admins = 1 WHERE email = 'someone@example.org' AND role = 'admin';
@@ -85,7 +106,7 @@ site these links therefore go nowhere until a mail service is added.
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Pooled Postgres connection string (set by the Neon integration) |
+| `DATABASE_URL` | Pooled Postgres connection string (set by the Neon integration, per environment) |
 | `DATABASE_URL_UNPOOLED` | Direct connection, used by `npm run db:reset` when present |
 | `ONERAISE_EMAIL_PREVIEW` | `1` shows auth links on screen in production builds |
 
