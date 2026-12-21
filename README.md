@@ -203,6 +203,37 @@ The `review-reminders` schedule (`vercel.json`) runs
 trigger makes that function private: only Vercel's scheduler can call it.
 Schedules run in Production; Preview schedules start disabled.
 
+### Sign in with Google
+
+**Continue with Google** sits on the sign-in page and on step 2 of sign-up
+(`src/server/google.ts`, `src/app/auth/google/`). It uses OpenID Connect with
+PKCE, state and nonce, and keeps the site's own sessions:
+
+- **A Google account already linked** signs straight in.
+- **An existing account with the same email** gets the Google account linked, and its owner is emailed. If that
+  account's email was never verified, its password, sessions and two-factor are cleared first: whoever set them may
+  not own the address, and Google has just shown who does.
+- **No account yet:** `/signup/google` asks for account type, name, country and the terms. Google has already
+  verified the email; the account gets a random password, and "Forgot password?" sets a real one.
+- **Two-factor still applies.** Google replaces the password, not the code.
+- **Suspended accounts** are refused. So is a Google account whose email Google hasn't verified.
+
+Setting it up, in [Google Cloud console](https://console.cloud.google.com):
+
+1. Create a project, then open **Google Auth Platform**.
+2. In **Branding**, set the app name, support email and authorized domain `oneraiseapp.com`. In **Audience**, choose
+   External and publish the app. The scopes used (`openid email profile`) need no Google review.
+3. In **Clients**, create a **Web application** client.
+   - Redirect URIs: `https://www.oneraiseapp.com/auth/google/callback`, plus
+     `http://localhost:3000/auth/google/callback` for local work.
+   - JavaScript origins: the same two origins.
+4. Add the client ID and secret to Vercel (Production), then redeploy:
+   - `vercel env add GOOGLE_CLIENT_ID production`
+   - `vercel env add GOOGLE_CLIENT_SECRET production`, marked Sensitive.
+
+Previews have no fixed address to register with Google, so leave the variables out of Preview: the buttons stay hidden
+there.
+
 ### Error tracking
 
 Errors go to Rollbar (added through the Vercel Marketplace, connected to
@@ -240,6 +271,7 @@ suites on every pull request, with a Postgres service container.
 | `ONERAISE_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts payout details and two-factor secrets (`src/server/secret-box.ts`). Production has its own; Preview and Development share one because they share `oneraise-dev`. Losing it makes that data unreadable |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store for uploads (set by Vercel per environment) |
 | `RESEND_API_KEY` | Resend API key, Production only. Without it no email is sent |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google (Google Cloud OAuth client). Without them the Google buttons are hidden |
 | `ONERAISE_EMAIL_PREVIEW` | `1` shows auth links on screen in production builds |
 
 ## How it fits together

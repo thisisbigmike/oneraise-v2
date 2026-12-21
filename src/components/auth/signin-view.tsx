@@ -8,17 +8,24 @@ import { Icon } from "@/components/ui/icon";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { signIn } from "@/server/actions/auth";
+import { GoogleSignIn, googleHref } from "@/components/auth/google-button";
 import type { ContextCampaign } from "@/lib/view-models";
 
 export function SignInView({
   next,
   campaign,
   notice,
+  googleError,
+  google,
   demoHint,
 }: {
   next: string | null;
   campaign: ContextCampaign | null;
   notice: string | null;
+  /** Why a Google sign-in came back without signing in. */
+  googleError: string | null;
+  /** Sign in with Google is configured. */
+  google: boolean;
   demoHint: boolean;
 }) {
   const [state, action] = useActionState(signIn, {});
@@ -96,6 +103,9 @@ export function SignInView({
       </div>
 
       {notice && <FormSuccess message={notice} />}
+      {googleError && <FormError message={googleError} />}
+
+      {google && <GoogleSignIn href={googleHref(next)} />}
 
       <form action={action} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {next && <input type="hidden" name="next" value={next} />}
