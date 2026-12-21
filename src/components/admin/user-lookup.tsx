@@ -8,7 +8,8 @@ import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-status";
-import { clearPayoutAccount, resetTwoFactor, sendResetFor, setAdmin, setSuspended, unlockSignIn } from "@/server/actions/admin";
+import { clearPayoutAccount, resetTwoFactor, sendResetFor, setAdmin, setAdminAccess, setSuspended, unlockSignIn } from "@/server/actions/admin";
+import { AdminAccessPanel, GrantAdminForm } from "./admin-access";
 import type { UserProfileData, UserRoleFilter, UserSearchData } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
 import styles from "./user-lookup.module.css";
@@ -56,9 +57,10 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
   const [twoFactorState, clearTwoFactor] = useActionState(resetTwoFactor, {});
   const [suspendState, suspend] = useActionState(setSuspended, {});
   const [adminState, toggleAdmin] = useActionState(setAdmin, {});
+  const [accessState, saveAccess] = useActionState(setAdminAccess, {});
   const [unlockState, unlock] = useActionState(unlockSignIn, {});
   const [payoutState, clearPayout] = useActionState(clearPayoutAccount, {});
-  const last = [resetState, twoFactorState, suspendState, adminState, unlockState, payoutState].find((s) => s.ok || s.error);
+  const last = [resetState, twoFactorState, suspendState, adminState, accessState, unlockState, payoutState].find((s) => s.ok || s.error);
   const isAdmin = profile.role === "Admin";
   // The server refuses these too; this only stops offering them.
   const otherAdmin = isAdmin && !canManageAdmins;
@@ -123,17 +125,27 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
             </span>
           </form>
         )}
-        {canManageAdmins && (
+        {profile.adminPermissions && (
+          <AdminAccessPanel
+            // Saved access closes the editor and starts it afresh next time.
+            key={`${profile.managesAdmins}:${profile.adminPermissions.join(",")}`}
+            userId={profile.id}
+            permissions={profile.adminPermissions}
+            managesAdmins={profile.managesAdmins}
+            canEdit={canManageAdmins && !isSelf}
+            action={saveAccess}
+            error={accessState.fieldErrors?.permission}
+          />
+        )}
+        {canManageAdmins && !isAdmin && (
+          <GrantAdminForm userId={profile.id} action={toggleAdmin} error={adminState.fieldErrors?.permission} disabled={isSelf || profile.suspended} />
+        )}
+        {canManageAdmins && isAdmin && (
           <form action={toggleAdmin}>
             <input type="hidden" name="user" value={profile.id} />
-            <input type="hidden" name="admin" value={isAdmin ? "0" : "1"} />
-            <SubmitButton
-              className="ms-btn ms-btn--secondary ms-btn--md"
-              style={{ width: "100%" }}
-              disabled={isSelf || (!isAdmin && profile.suspended)}
-              pendingLabel="Saving…"
-            >
-              {isAdmin ? "Remove admin rights" : "Make admin"}
+            <input type="hidden" name="admin" value="0" />
+            <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={isSelf} pendingLabel="Saving…">
+              Remove admin rights
             </SubmitButton>
           </form>
         )}
@@ -158,8 +170,8 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
         )}
         {canManageAdmins && !isAdmin && (
           <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>
-            An admin can release and refund escrow and read every account.
-            {profile.creatorProfile && " Their creator dashboard is hidden while they are one."}
+            A new admin turns on two-factor before their first admin page.
+            {profile.creatorProfile && " They keep their creator dashboard, but another admin decides on their own campaigns."}
           </span>
         )}
         <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>

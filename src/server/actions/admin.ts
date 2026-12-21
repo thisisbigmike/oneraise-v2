@@ -23,6 +23,7 @@ import {
 } from "../domain";
 import { HOUR, usd } from "@/lib/format";
 import type { ActionState } from "@/lib/view-models";
+import { ADMIN_PERMISSIONS, ALL_PERMISSIONS, presetName, type AdminPermission } from "@/lib/admin-permissions";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -40,10 +41,11 @@ async function notOwnCampaign(actor: { id: number | null }, campaignId: number) 
 type Staff = Actor & { managesAdmins: boolean };
 
 /** Every admin action re-checks the role: rendering a button is not a permission. */
-async function staff(): Promise<Staff> {
+async function staff(permission?: AdminPermission): Promise<Staff> {
   const viewer = await getViewer();
   if (!viewer || viewer.role !== "admin") throw new Refusal("Only trust & safety staff can do that.");
   if (!viewer.twoFactor) throw new Refusal("Turn on two-factor before using admin tools.");
+  if (permission && !viewer.permissions.includes(permission)) throw new Refusal("Your admin access doesn't include this. Ask an admin who manages admins.");
   return { id: viewer.id, name: viewer.name, source: await clientIp(), managesAdmins: viewer.managesAdmins };
 }
 
@@ -70,7 +72,7 @@ async function quietly(fn: () => Promise<unknown>): Promise<void> {
 
 export async function decideDispute(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("disputes");
     const option = text(formData.get("option"));
     const reason = text(formData.get("reason"));
     if (reason.length < 10) return { fieldErrors: { reason: "Record why, both parties see this reason." } };
@@ -136,7 +138,7 @@ async function releaseState(m: MilestoneRow): Promise<ReleaseState | null> {
 
 export async function releaseFromQueue(formData: FormData): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("releases");
     const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", Number(formData.get("milestone")));
     const state = m ? await releaseState(m) : null;
     if (!m || (state !== "clear" && state !== "held")) throw new Refusal("Not releasable.");
@@ -152,7 +154,7 @@ export async function releaseFromQueue(formData: FormData): Promise<void> {
 
 export async function holdRelease(formData: FormData): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("releases");
     const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", Number(formData.get("milestone")));
     if (!m || await releaseState(m) !== "clear") throw new Refusal("Not holdable.");
     await notOwnCampaign(actor, m.campaign_id);
@@ -166,7 +168,7 @@ export async function holdRelease(formData: FormData): Promise<void> {
 
 export async function releaseAllClear(): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("releases");
     // The batch skips the admin's own campaigns; another admin releases those.
     const due = await all<MilestoneRow>(
       `SELECT m.* FROM milestones m JOIN campaigns c ON c.id = m.campaign_id JOIN creators cr ON cr.id = c.creator_id
@@ -187,7 +189,7 @@ export async function releaseAllClear(): Promise<void> {
 
 export async function decideIdentity(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("identity");
     const option = text(formData.get("option"));
     const note = text(formData.get("reason"));
     if (note.length < 5) return { fieldErrors: { reason: "Leave a note for the audit log." } };
@@ -264,14 +266,14 @@ async function runBatch(actor: Actor, batchId: number) {
 
 export async function runRefundBatch(formData: FormData): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("refunds");
     await tx(async () => await runBatch(actor, Number(formData.get("batch"))));
   });
 }
 
 export async function runQueuedBatches(): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("refunds");
     const batches = await all<{ id: number }>(
       `SELECT b.id FROM refund_batches b WHERE b.status = 'queued'
        AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.batch_id = b.id AND r.status = 'failed')`,
@@ -284,7 +286,7 @@ export async function runQueuedBatches(): Promise<void> {
 
 export async function resolveFailedRefund(formData: FormData): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("refunds");
     const r = await get<{ id: number; batch_id: number; amount: number; failure_action: string | null; backer_name: string; code: string }>(
       `SELECT r.id, r.batch_id, r.amount, r.failure_action, p.backer_name, b.code
        FROM refunds r JOIN pledges p ON p.id = r.pledge_id JOIN refund_batches b ON b.id = r.batch_id
@@ -302,7 +304,7 @@ export async function resolveFailedRefund(formData: FormData): Promise<void> {
 
 export async function decideModeration(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("moderation");
     const option = text(formData.get("option"));
     const policy = text(formData.get("policy"));
     const c = await campaignById(Number(formData.get("campaign")));
@@ -353,6 +355,28 @@ async function targetUser(formData: FormData, actor: Staff) {
   return user;
 }
 
+interface Access {
+  manages: boolean;
+  permissions: AdminPermission[];
+}
+
+/** The access form: an admin who manages admins has everything; anyone else needs at least one area. */
+function readAccess(formData: FormData): Access | null {
+  if (formData.get("manage") === "1") return { manages: true, permissions: ALL_PERMISSIONS };
+  const chosen = new Set(formData.getAll("permission").map(String));
+  const permissions = ALL_PERMISSIONS.filter((p) => chosen.has(p));
+  return permissions.length ? { manages: false, permissions } : null;
+}
+
+function describeAccess({ manages, permissions }: Access): string {
+  if (manages) return "full access, and can manage admins";
+  const labels = ADMIN_PERMISSIONS.filter((p) => permissions.includes(p.key)).map((p) => p.label);
+  return `${presetName(permissions)} (${labels.join(", ")})`;
+}
+
+// NULL stored permissions mean everything; only managers are stored that way.
+const storedAccess = (access: Access) => [access.manages ? 1 : 0, access.manages ? null : JSON.stringify(access.permissions)] as const;
+
 export async function setAdmin(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const actor = await staff();
@@ -361,26 +385,44 @@ export async function setAdmin(_prev: ActionState, formData: FormData): Promise<
     if (formData.get("admin") === "1") {
       if (user.role === "admin") return { error: `${user.name} is already an admin.` };
       if (user.suspended_at) return { error: "Reinstate the account before making it an admin." };
+      const access = readAccess(formData);
+      if (!access) return { fieldErrors: { permission: "Choose at least one area they can work in." } };
       await tx(async () => {
-        await run("UPDATE users SET role = 'admin' WHERE id = ?", user.id);
-        await audit(actor, "Account", `${user.name} · made admin`, `Admin rights granted to ${user.email}.`, null);
+        await run("UPDATE users SET role = 'admin', manages_admins = ?, admin_permissions = ? WHERE id = ?", ...storedAccess(access), user.id);
+        await audit(actor, "Account", `${user.name} · made admin`, `Admin rights granted to ${user.email}: ${describeAccess(access)}.`, null);
       });
-      return { ok: true, message: `${user.name} is now an admin.` };
+      return { ok: true, message: `${user.name} is now an admin: ${describeAccess(access)}.` };
     }
     if (user.role !== "admin") return { error: `${user.name} isn't an admin.` };
     // Someone who still owns a creator profile goes back to being its creator.
     const role = (await get("SELECT 1 FROM creators WHERE owner_user_id = ?", user.id)) ? "creator" : "donor";
     await tx(async () => {
-      await run("UPDATE users SET role = ?, manages_admins = 0, staff_title = NULL WHERE id = ?", role, user.id);
+      await run("UPDATE users SET role = ?, manages_admins = 0, admin_permissions = NULL, staff_title = NULL WHERE id = ?", role, user.id);
       await audit(actor, "Account", `${user.name} · admin removed`, `Admin rights removed; now a ${role}.`, null);
     });
     return { ok: true, message: `${user.name} is no longer an admin.` };
   });
 }
 
-export async function setSuspended(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function setAdminAccess(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const actor = await staff();
+    if (!actor.managesAdmins) throw new Refusal("Only an admin who manages admins can do that.");
+    const user = await targetUser(formData, actor);
+    if (user.role !== "admin") return { error: `${user.name} isn't an admin.` };
+    const access = readAccess(formData);
+    if (!access) return { fieldErrors: { permission: "Choose at least one area they can work in." } };
+    await tx(async () => {
+      await run("UPDATE users SET manages_admins = ?, admin_permissions = ? WHERE id = ?", ...storedAccess(access), user.id);
+      await audit(actor, "Account", `${user.name} · admin access changed`, `Now ${describeAccess(access)}.`, null);
+    });
+    return { ok: true, message: `Saved. ${user.name} now has ${describeAccess(access)}.` };
+  });
+}
+
+export async function setSuspended(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const actor = await staff("users");
     const user = await targetUser(formData, actor);
     const suspend = formData.get("suspend") === "1";
     await tx(async () => {
@@ -394,7 +436,7 @@ export async function setSuspended(_prev: ActionState, formData: FormData): Prom
 
 export async function sendResetFor(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("users");
     const user = await targetUser(formData, actor);
     const token = await issueToken(user.id, "reset", 24 * HOUR);
     after(() => sendResetEmail(user, token, { bySupport: true }));
@@ -409,7 +451,7 @@ export async function sendResetFor(_prev: ActionState, formData: FormData): Prom
 
 export async function resetTwoFactor(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("users");
     const user = await targetUser(formData, actor);
     await tx(async () => {
       await clearTwoFactor(user.id);
@@ -425,7 +467,7 @@ export async function resetTwoFactor(_prev: ActionState, formData: FormData): Pr
 
 export async function setMessageStatus(formData: FormData): Promise<void> {
   await quietly(async () => {
-    const actor = await staff();
+    const actor = await staff("inbox");
     const handled = formData.get("status") === "handled";
     await run(
       "UPDATE contact_messages SET status = ?, handled_at = ?, handled_by = ? WHERE id = ?",
@@ -440,7 +482,7 @@ export async function setMessageStatus(formData: FormData): Promise<void> {
 /** Pause, resume or take down any campaign, reported or not. */
 export async function decideCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("campaigns");
     const c = await campaignById(Number(formData.get("campaign")));
     if (!c) throw new Refusal("That campaign no longer exists.");
     await notOwnCampaign(actor, c.id);
@@ -481,7 +523,7 @@ export async function decideCampaign(_prev: ActionState, formData: FormData): Pr
  */
 export async function clearPayoutAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("users");
     const user = await targetUser(formData, actor);
     const reason = text(formData.get("reason"));
     if (reason.length < 10) return { fieldErrors: { reason: "Note how the creator asked and how you confirmed it's them." } };
@@ -504,7 +546,7 @@ export async function clearPayoutAccount(_prev: ActionState, formData: FormData)
 
 export async function unlockSignIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
-    const actor = await staff();
+    const actor = await staff("users");
     const user = await targetUser(formData, actor);
     if (!(await lockedUntil(user.email))) return { error: "Sign-in isn't locked." };
     await tx(async () => {
@@ -518,7 +560,7 @@ export async function unlockSignIn(_prev: ActionState, formData: FormData): Prom
 
 export async function setNewsletterSubscription(formData: FormData): Promise<void> {
   await quietly(async () => {
-    await staff();
+    await staff("newsletter");
     const subscribed = formData.get("subscribed") === "1";
     await run("UPDATE newsletter_subscribers SET unsubscribed_at = ? WHERE id = ?", subscribed ? null : Date.now(), Number(formData.get("subscriber")));
   });

@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import type { AdminOverviewData } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
+import { FormError } from "@/components/ui/form-status";
 
-export function AdminOverview({ data }: { data: AdminOverviewData }) {
+export function AdminOverview({ data, notice }: { data: AdminOverviewData; notice?: string | null }) {
   return (
     <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
       <div className={dash.page} style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        {notice && <FormError message={notice} />}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "8px 24px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
@@ -82,6 +84,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
           ) : <p style={{ margin: 0, color: "hsl(var(--muted-foreground))", fontSize: 13 }}>No creators yet.</p>}
         </section>
 
+        {data.queues.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, letterSpacing: "-0.010em", fontWeight: 600, margin: 0 }}>
             Queues
@@ -119,7 +122,9 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
             ))}
           </div>
         </div>
+        )}
 
+        {data.lastActions && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 20 }}>
             <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, letterSpacing: "-0.010em", fontWeight: 600, margin: 0 }}>
@@ -155,7 +160,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
                 </span>
               ))}
             </div>
-            {data.lastActions.map((row, i) => (
+            {data.lastActions.map((row, i, rows) => (
               <div
                 key={row.id}
                 style={{
@@ -164,7 +169,7 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
                   minWidth: 720,
                   gap: 14,
                   padding: "13px 20px",
-                  borderBottom: i === data.lastActions.length - 1 ? undefined : "1px solid hsl(var(--border))",
+                  borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",
                   alignItems: "center",
                 }}
               >
@@ -187,15 +192,17 @@ export function AdminOverview({ data }: { data: AdminOverviewData }) {
             ))}
           </div>
         </div>
+        )}
       </div>
     </div>
   );
 }
 
-export function AdminTriageMobile({ data }: { data: AdminOverviewData }) {
+export function AdminTriageMobile({ data, notice }: { data: AdminOverviewData; notice?: string | null }) {
   const { triage } = data;
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: "20px 20px 28px", display: "flex", flexDirection: "column", gap: 20 }}>
+      {notice && <FormError message={notice} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
           Platform

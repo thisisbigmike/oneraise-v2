@@ -60,6 +60,7 @@ import type {
   UserSearchData,
   Viewer,
 } from "@/lib/view-models";
+import { ALL_PERMISSIONS, parsePermissions } from "@/lib/admin-permissions";
 
 /* ------------------------------------------------------------------ */
 /* Disputes                                                            */
@@ -692,6 +693,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     suspended_at: number | null;
     two_factor: number;
     manages_admins: number;
+    admin_permissions: string | null;
     last_sign_in_at: number | null;
   }>("SELECT * FROM users WHERE id = ?", userId);
   if (!u) return null;
@@ -747,6 +749,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     verified: u.email_verified_at != null,
     suspended: u.suspended_at != null,
     managesAdmins: u.role === "admin" && u.manages_admins === 1,
+    adminPermissions: u.role !== "admin" ? null : u.manages_admins === 1 ? ALL_PERMISSIONS : (parsePermissions(u.admin_permissions) ?? ALL_PERMISSIONS),
     figures: [
       { label: "In escrow", value: usd(held) },
       { label: "Lifetime donated", value: usd(lifetime) },
