@@ -11,17 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${meta.title} | OneRaise`,
     description: meta.summary,
-    // A shared campaign link shows the campaign, with its own photo when it has one.
-    // Setting openGraph here drops the root card, so it is named again as the fallback.
-    openGraph: {
-      type: "website",
-      siteName: "OneRaise",
-      title: meta.title,
-      description: meta.summary,
-      images: meta.imageUrl
-        ? [{ url: meta.imageUrl, alt: meta.title }]
-        : [{ url: "/opengraph-image", width: 1200, height: 630, alt: "OneRaise: money follows the work." }],
-    },
+    // The card image is drawn by ./opengraph-image.tsx; this is its text.
+    openGraph: { type: "website", siteName: "OneRaise", title: meta.title, description: meta.summary },
   };
 }
 

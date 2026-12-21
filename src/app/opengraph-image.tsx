@@ -1,32 +1,18 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { OG, OG_SIZE, OgBrand, ogFonts } from "@/components/og/og-parts";
 
 /*
  * The card chat apps and social sites show when a OneRaise link is shared.
- * It is drawn in the dark palette (colors.css) with the lime accent, and the
- * milestone staircase from the logo mark carries the idea: money moves up one
- * stage at a time. Built once at build time; nothing here reads the request.
- *
- * ImageResponse can't read woff2 or variable fonts, so assets/og holds static
- * TTF instances of the site's Fraunces and Inter.
+ * The milestone staircase from the logo mark carries the idea: money moves up
+ * one stage at a time. Built once at build time; nothing here reads the request.
+ * Campaign links get their own card (campaigns/[slug]/opengraph-image.tsx).
  */
 
 export const alt = "OneRaise: money follows the work. Donations wait in escrow and release one milestone at a time.";
-export const size = { width: 1200, height: 630 };
+export const size = OG_SIZE;
 export const contentType = "image/png";
 
-const CANVAS = "#0C1F16";
-const SURFACE = "#12291E";
-const HAIRLINE = "#2A4636";
-const INK = "#E9EDE3";
-const INK_MUTED = "#9BAF98";
-const GREEN = "#166534";
-const SAGE = "#DDE7D0";
-const LIME = "#A3E635";
-const LIME_ON = "#14532D";
-
-const font = (file: string) => readFile(join(process.cwd(), "assets/og", file));
+const { canvas: CANVAS, surface: SURFACE, hairline: HAIRLINE, ink: INK, inkMuted: INK_MUTED, lime: LIME, limeOn: LIME_ON } = OG;
 
 /** The three treads of the staircase: where each stage's node and label sit. */
 const STAGES = [
@@ -58,7 +44,6 @@ function Pill({ children, primary }: { children: string; primary?: boolean }) {
 }
 
 export default async function Image() {
-  const [fraunces, inter, interSemibold] = await Promise.all([font("fraunces-600.ttf"), font("inter-400.ttf"), font("inter-600.ttf")]);
 
   return new ImageResponse(
     (
@@ -93,17 +78,7 @@ export default async function Image() {
         ))}
 
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "60px 0 64px 72px", width: 760 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <svg width="56" height="56" viewBox="0 0 40 40">
-              <rect x="1" y="1" width="38" height="38" rx="12" fill={GREEN} />
-              <path d="M9 29h7v-7h7v-7h8" stroke={SAGE} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <path d="M26 10h5v5" stroke="#FCFBF6" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <circle cx="9" cy="29" r="2.2" fill="#FCFBF6" />
-              <circle cx="16" cy="22" r="1.6" fill="#FCFBF6" />
-              <circle cx="23" cy="15" r="1.6" fill="#FCFBF6" />
-            </svg>
-            <div style={{ fontFamily: "Fraunces", fontSize: 40, letterSpacing: "-0.01em" }}>OneRaise</div>
-          </div>
+          <OgBrand />
 
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontFamily: "Fraunces", fontSize: 86, lineHeight: 1.04, letterSpacing: "-0.02em", maxWidth: 640 }}>
@@ -121,13 +96,6 @@ export default async function Image() {
         </div>
       </div>
     ),
-    {
-      ...size,
-      fonts: [
-        { name: "Fraunces", data: fraunces, style: "normal", weight: 600 },
-        { name: "Inter", data: inter, style: "normal", weight: 400 },
-        { name: "Inter", data: interSemibold, style: "normal", weight: 600 },
-      ],
-    },
+    { ...size, fonts: await ogFonts() },
   );
 }
