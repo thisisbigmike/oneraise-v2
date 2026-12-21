@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
 import { unseal } from "../secret-box";
+import { lockedUntil } from "../account";
 import {
   OPEN_DISPUTE,
   available,
@@ -700,7 +701,9 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     bio: string;
     profile_image_path: string | null;
     cover_image_path: string | null;
-  }>("SELECT id, location, bio, profile_image_path, cover_image_path FROM creators WHERE owner_user_id = ?", userId) : null;
+    payout_account: string | null;
+  }>("SELECT id, location, bio, profile_image_path, cover_image_path, payout_account FROM creators WHERE owner_user_id = ?", userId) : null;
+  const locked = await lockedUntil(u.email);
   const pledges = await all<{ id: number; campaign_id: number; amount: number; created_at: number; refunded: number }>(
     `SELECT p.id, p.campaign_id, p.amount, p.created_at, COALESCE((SELECT SUM(amount) FROM refunds r WHERE r.pledge_id = p.id), 0) AS refunded
      FROM pledges p WHERE p.user_id = ? ORDER BY p.created_at DESC`,
@@ -764,7 +767,9 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
       bio: creator.bio,
       profileImageUrl: versioned(`/creator-image/${creator.id}/profile`, creator.profile_image_path),
       coverImageUrl: versioned(`/creator-image/${creator.id}/cover`, creator.cover_image_path),
+      payoutAccount: creator.payout_account,
     } : null,
+    lockedUntil: locked ? dateTime(locked, now) : null,
   };
 }
 
@@ -815,6 +820,7 @@ export async function getAdminCounts(): Promise<AdminCounts> {
     identity: await n("SELECT COUNT(*) AS n FROM identity_checks WHERE status IN ('incomplete', 'ready', 'resubmitted')"),
     refunds: await n("SELECT COUNT(*) AS n FROM refund_batches WHERE status = 'queued'"),
     moderation: await n("SELECT COUNT(DISTINCT COALESCE(campaign_id, -id)) AS n FROM reports WHERE status = 'open'"),
+    inbox: await n("SELECT COUNT(*) AS n FROM contact_messages WHERE status = 'open'"),
   };
 }
 

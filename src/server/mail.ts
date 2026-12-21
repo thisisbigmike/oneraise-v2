@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import { run } from "./db";
 import { reportError } from "./rollbar";
 import { SITE_URL } from "@/lib/site";
 
@@ -54,6 +55,19 @@ ${mail.footnote ? `<p style="font-size:12px;line-height:1.5;color:#78716C;margin
   return { text, html };
 }
 
+/** Record a send for Admin → Emails. Logging must never stop the email itself. */
+async function log(mail: Mail, status: "sent" | "failed", providerId: string | null, error: string | null) {
+  await run(
+    "INSERT INTO email_log (at, to_email, subject, status, provider_id, error) VALUES (?, ?, ?, ?, ?, ?)",
+    Date.now(),
+    mail.to,
+    mail.subject,
+    status,
+    providerId,
+    error,
+  ).catch((e) => console.error("email_log insert failed", e));
+}
+
 /** Send one message. False when mail is off here or Resend refused it; failures go to Rollbar, never to the caller. */
 export async function sendMail(mail: Mail): Promise<boolean> {
   if (!resend) {
@@ -61,10 +75,12 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     return false;
   }
   try {
-    const { error } = await resend.emails.send({ from: FROM, to: mail.to, subject: mail.subject, ...render(mail) });
+    const { data, error } = await resend.emails.send({ from: FROM, to: mail.to, subject: mail.subject, ...render(mail) });
     if (error) throw new Error(`Resend: ${error.name}: ${error.message}`);
+    await log(mail, "sent", data?.id ?? null, null);
     return true;
   } catch (error) {
+    await log(mail, "failed", null, (error as Error).message?.slice(0, 500) ?? String(error));
     await reportError(error, { mail: mail.subject });
     return false;
   }

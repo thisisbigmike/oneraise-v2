@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { all, get, run, tx } from "../db";
 import { clientIp, getViewer } from "../auth";
-import { PREVIEW_LINKS, issueToken } from "../account";
+import { PREVIEW_LINKS, issueToken, lockedUntil } from "../account";
 import { clearTwoFactor } from "../two-factor";
-import { notifyRefund, notifyStageReleased, sendResetEmail } from "../notify";
+import { notifyPayoutCleared, notifyRefund, notifyStageReleased, sendResetEmail } from "../notify";
 import {
   DISPUTE_DEADLINE,
   DomainError,
@@ -394,5 +394,109 @@ export async function resetTwoFactor(_prev: ActionState, formData: FormData): Pr
       await audit(actor, "Account", `${user.name} · two-factor reset`, "Two-factor cleared by support; the user sets it up again from their account.", null);
     });
     return { ok: true, message: `Two-factor reset for ${user.name}.` };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Support inbox, campaigns, payouts, newsletter                       */
+/* ------------------------------------------------------------------ */
+
+export async function setMessageStatus(formData: FormData): Promise<void> {
+  await quietly(async () => {
+    const actor = await staff();
+    const handled = formData.get("status") === "handled";
+    await run(
+      "UPDATE contact_messages SET status = ?, handled_at = ?, handled_by = ? WHERE id = ?",
+      handled ? "handled" : "open",
+      handled ? Date.now() : null,
+      handled ? actor.id : null,
+      Number(formData.get("message")),
+    );
+  });
+}
+
+/** Pause, resume or take down any campaign, reported or not. */
+export async function decideCampaign(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const actor = await staff();
+    const c = await campaignById(Number(formData.get("campaign")));
+    if (!c) throw new Refusal("That campaign no longer exists.");
+    const option = text(formData.get("option"));
+    const reason = text(formData.get("reason"));
+    if (reason.length < 10) return { fieldErrors: { reason: "Say why in a sentence; it goes in the audit log." } };
+
+    if (option === "pause") {
+      if (c.status !== "live") throw new Refusal("Only a live campaign can be paused.");
+      await tx(async () => {
+        await run("UPDATE campaigns SET status = 'paused', paused_until = NULL WHERE id = ?", c.id);
+        await audit(actor, "Moderation", `${c.title} · paused`, reason, null);
+      });
+      return { ok: true, message: `${c.title} is paused. It stays off new donations until you resume it.` };
+    }
+    if (option === "resume") {
+      if (c.status !== "paused") throw new Refusal("Only a paused campaign can be resumed.");
+      await tx(async () => {
+        await run("UPDATE campaigns SET status = 'live', paused_until = NULL WHERE id = ?", c.id);
+        await audit(actor, "Moderation", `${c.title} · resumed`, reason, null);
+      });
+      return { ok: true, message: `${c.title} is live again.` };
+    }
+    if (option === "takedown") {
+      if (!["draft", "live", "paused"].includes(c.status)) throw new Refusal("This campaign has already ended.");
+      const code = await refundCampaign(c.id, actor, reason, "Campaign taken down", "taken_down", "Takedown");
+      after(() => notifyRefund(code));
+      return { ok: true, message: `${c.title} is taken down.${code ? ` Refund batch ${code} is queued for its donors.` : ""}` };
+    }
+    return { error: "Choose a decision." };
+  });
+}
+
+/**
+ * Support's half of "contact support to change the payout account": remove
+ * the one on file so the creator can add the new one. A verified creator goes
+ * back to needing a fresh identity check, which holds releases until then.
+ */
+export async function clearPayoutAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const actor = await staff();
+    const user = await targetUser(formData, actor);
+    const reason = text(formData.get("reason"));
+    if (reason.length < 10) return { fieldErrors: { reason: "Note how the creator asked and how you confirmed it's them." } };
+    const creator = await get<{ id: number; payout_account: string | null }>("SELECT id, payout_account FROM creators WHERE owner_user_id = ?", user.id);
+    if (!creator?.payout_account) return { error: "There's no payout account on file to remove." };
+    await tx(async () => {
+      await run(
+        `UPDATE creators SET payout_account = NULL, payout_details = NULL,
+           kyc_status = CASE WHEN kyc_status = 'verified' THEN 'stale' ELSE kyc_status END,
+           kyc_verified_at = CASE WHEN kyc_status = 'verified' THEN NULL ELSE kyc_verified_at END
+         WHERE id = ?`,
+        creator.id,
+      );
+      await audit(actor, "Identity", `${user.name} · payout account removed (${creator.payout_account})`, reason, null);
+    });
+    after(() => notifyPayoutCleared(user.id));
+    return { ok: true, message: `Removed. ${user.name} has been emailed to add the new account; releases wait for a fresh identity check.` };
+  });
+}
+
+export async function unlockSignIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const actor = await staff();
+    const user = await targetUser(formData, actor);
+    if (!(await lockedUntil(user.email))) return { error: "Sign-in isn't locked." };
+    await tx(async () => {
+      // A success after the failures is what lifts the lock (account.ts).
+      await run("INSERT INTO login_attempts (email, at, ip, success) VALUES (?, ?, 'admin', 1)", user.email, Date.now());
+      await audit(actor, "Account", `${user.name} · sign-in unlocked`, "Unlocked by support.", null);
+    });
+    return { ok: true, message: `${user.name} can sign in again.` };
+  });
+}
+
+export async function setNewsletterSubscription(formData: FormData): Promise<void> {
+  await quietly(async () => {
+    await staff();
+    const subscribed = formData.get("subscribed") === "1";
+    await run("UPDATE newsletter_subscribers SET unsubscribed_at = ? WHERE id = ?", subscribed ? null : Date.now(), Number(formData.get("subscriber")));
   });
 }

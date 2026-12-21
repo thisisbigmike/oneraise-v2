@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ActionMessage, SubmitButton } from "@/components/ui/form-status";
-import { resetTwoFactor, sendResetFor, setAdmin, setSuspended } from "@/server/actions/admin";
+import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-status";
+import { clearPayoutAccount, resetTwoFactor, sendResetFor, setAdmin, setSuspended, unlockSignIn } from "@/server/actions/admin";
 import type { UserProfileData, UserRoleFilter, UserSearchData } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
 import styles from "./user-lookup.module.css";
@@ -56,7 +56,9 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
   const [twoFactorState, clearTwoFactor] = useActionState(resetTwoFactor, {});
   const [suspendState, suspend] = useActionState(setSuspended, {});
   const [adminState, toggleAdmin] = useActionState(setAdmin, {});
-  const last = [resetState, twoFactorState, suspendState, adminState].find((s) => s.ok || s.error);
+  const [unlockState, unlock] = useActionState(unlockSignIn, {});
+  const [payoutState, clearPayout] = useActionState(clearPayoutAccount, {});
+  const last = [resetState, twoFactorState, suspendState, adminState, unlockState, payoutState].find((s) => s.ok || s.error);
   const isAdmin = profile.role === "Admin";
   // The server refuses these too; this only stops offering them.
   const otherAdmin = isAdmin && !canManageAdmins;
@@ -86,6 +88,41 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
         <a href={`/admin/users/${profile.id}/export`} className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }}>
           Export their data
         </a>
+        {profile.lockedUntil && (
+          <form action={unlock} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <input type="hidden" name="user" value={profile.id} />
+            <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={locked} pendingLabel="Unlocking…">
+              Unlock sign-in
+            </SubmitButton>
+            <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Locked after failed passwords until {profile.lockedUntil}.</span>
+          </form>
+        )}
+        {profile.creatorProfile?.payoutAccount && !payoutState.ok && (
+          <form action={clearPayout} style={{ display: "flex", flexDirection: "column", gap: 6, padding: 12, borderRadius: 10, background: "hsl(var(--canvas))" }}>
+            <input type="hidden" name="user" value={profile.id} />
+            <span style={{ fontSize: 13, fontWeight: 500 }}>Payout account</span>
+            <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{profile.creatorProfile.payoutAccount}</span>
+            <label htmlFor="payout-reason" style={{ fontSize: 12, fontWeight: 500 }}>
+              Why, and how you confirmed it&apos;s them
+            </label>
+            <textarea
+              id="payout-reason"
+              name="reason"
+              rows={2}
+              className="ms-input"
+              placeholder="e.g. Asked by email from their account address; new bank after a branch closure."
+              aria-invalid={payoutState.fieldErrors?.reason ? true : undefined}
+              style={{ height: "auto", padding: "8px 10px", fontSize: 13 }}
+            />
+            <FieldError message={payoutState.fieldErrors?.reason} />
+            <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={locked} pendingLabel="Removing…">
+              Remove payout account
+            </SubmitButton>
+            <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>
+              The creator is emailed to add the new one. A verified creator needs a fresh identity check before the next release.
+            </span>
+          </form>
+        )}
         {canManageAdmins && (
           <form action={toggleAdmin}>
             <input type="hidden" name="user" value={profile.id} />

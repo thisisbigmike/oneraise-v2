@@ -605,6 +605,8 @@ export interface AdminCounts {
   identity: number;
   refunds: number;
   moderation: number;
+  /** Open support messages. */
+  inbox: number;
 }
 
 export interface AdminOverviewData {
@@ -670,7 +672,57 @@ export interface UserProfileData {
     bio: string;
     profileImageUrl: string | null;
     coverImageUrl: string | null;
+    /** The masked payout account on file, or null. */
+    payoutAccount: string | null;
   } | null;
+  /** When sign-in is locked after failed passwords, until when. */
+  lockedUntil: string | null;
+}
+
+export interface InboxMessage {
+  id: number;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  received: string;
+  status: "open" | "handled";
+  handled: string | null;
+  /** Admin → Users link when the sender was signed in. */
+  accountUrl: string | null;
+}
+
+export interface AdminCampaignRow {
+  id: number;
+  slug: string;
+  title: string;
+  creator: string;
+  status: string;
+  dbStatus: "draft" | "live" | "paused" | "refunded" | "failed" | "taken_down";
+  raised: string;
+  goal: string;
+  held: string;
+  backers: number;
+  started: string;
+  openReports: number;
+  options: DecisionOption[];
+}
+
+export interface NewsletterRow {
+  id: number;
+  email: string;
+  accountUrl: string | null;
+  subscribed: string;
+  unsubscribed: string | null;
+}
+
+export interface EmailLogRow {
+  id: number;
+  at: string;
+  to: string;
+  subject: string;
+  status: "sent" | "failed";
+  error: string | null;
 }
 
 export interface UserSearchResult {

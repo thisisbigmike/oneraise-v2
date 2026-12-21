@@ -6,7 +6,7 @@ import { get, run } from "../db";
 import { getViewer } from "../auth";
 import { acceptsPledges, campaignBySlug } from "../domain";
 import { guardForm } from "../guard";
-import { notifyPledge } from "../notify";
+import { notifyPledge, notifySupportMessage } from "../notify";
 import { usd } from "@/lib/format";
 import { parseDonationAmount } from "@/lib/donation";
 import type { ActionState } from "@/lib/view-models";
@@ -108,8 +108,8 @@ export async function sendContactMessage(_prev: ActionState, formData: FormData)
   if (Object.keys(fieldErrors).length) return { fieldErrors };
   const blocked = await guardForm("contact");
   if (blocked) return { error: blocked };
-  await run(
-    "INSERT INTO contact_messages (user_id, name, email, topic, message, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  const saved = await run(
+    "INSERT INTO contact_messages (user_id, name, email, topic, message, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
     viewer?.id ?? null,
     name,
     email,
@@ -117,6 +117,7 @@ export async function sendContactMessage(_prev: ActionState, formData: FormData)
     message,
     Date.now(),
   );
+  after(() => notifySupportMessage(saved.lastId!));
   return { ok: true };
 }
 
