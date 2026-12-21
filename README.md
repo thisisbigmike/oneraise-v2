@@ -80,18 +80,30 @@ under [Working on production data](#working-on-production-data).
 
 ### Adding admins
 
-An admin who manages admins sees **Make admin** and **Remove admin rights** on
-any account in Admin → Users. Other admins don't see them, and can't suspend or
-reset another admin's account either. Each change is in the audit log.
-Removing admin rights returns the account to creator if it owns a creator
-profile, otherwise to donor. While someone is an admin, their creator
-dashboard is unavailable.
+An admin who manages admins sees **Make admin…** on any account in
+Admin → Users, and chooses what the new admin can see and do: start from a
+preset (Full access, Support, Trust & safety, Finance), then tick single areas
+on or off: disputes, releases, identity checks, refunds, moderation, campaigns,
+users, support inbox, newsletter, escrow ledger, email log, audit log. Nothing
+is ticked to begin with, so access is always chosen on purpose. **Change
+access** edits an admin's areas later, and **Remove admin rights** takes them
+away. Each change, with the areas granted, is in the audit log.
 
-Nobody can grant the power to manage admins from the site. Set it in the
-database (production's, for the live site):
+An admin only sees the sidebar sections, overview queues and exports for their
+areas; opening any other admin page sends them back to the overview with a
+note, and every admin action re-checks the area on the server.
+
+Ticking **Manages admins** gives every area, plus making admins, changing their
+access and removing them. Other admins can't suspend or reset another admin's
+account. Removing admin rights returns the account to creator if it owns a
+creator profile, otherwise to donor.
+
+Admins made before areas existed, and anyone set as a manager in the database,
+have every area. To make someone a manager from the database (production's, for
+the live site):
 
 ```sql
-UPDATE users SET manages_admins = 1 WHERE email = 'someone@example.org' AND role = 'admin';
+UPDATE users SET manages_admins = 1, admin_permissions = NULL WHERE email = 'someone@example.org' AND role = 'admin';
 ```
 
 ### Admin tools

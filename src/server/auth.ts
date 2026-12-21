@@ -7,6 +7,7 @@ import { get, run } from "./db";
 import { DAY, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
 import type { Role, Viewer } from "@/lib/view-models";
+import { ALL_PERMISSIONS, parsePermissions, type AdminPermission } from "@/lib/admin-permissions";
 
 /**
  * Database sessions. The browser holds a random token in an httpOnly cookie;
@@ -70,6 +71,7 @@ interface SessionRow {
   role: Role;
   staff_title: string | null;
   manages_admins: number;
+  admin_permissions: string | null;
   two_factor: number;
   email_verified_at: number | null;
   suspended_at: number | null;
@@ -83,7 +85,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const row = await get<SessionRow>(
-    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.two_factor, u.email_verified_at, u.suspended_at, s.expires_at,
+    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.admin_permissions, u.two_factor, u.email_verified_at, u.suspended_at, s.expires_at,
             c.id AS creator_id, c.name AS creator_name, c.initials AS creator_initials
      FROM sessions s
      JOIN users u ON u.id = s.user_id
@@ -105,10 +107,19 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     emailVerified: row.email_verified_at != null,
     managesAdmins: row.role === "admin" && row.manages_admins === 1,
     twoFactor: row.two_factor === 1,
+    // Managers have everything; other admins what they were granted (NULL: everything, as before permissions existed).
+    permissions: row.role !== "admin" ? [] : row.manages_admins === 1 ? ALL_PERMISSIONS : (parsePermissions(row.admin_permissions) ?? ALL_PERMISSIONS),
   };
 });
 
 export { homeFor };
+
+/** An admin page: two-factor as for every admin page, plus the area's permission when it has one. */
+export async function requireAdmin(next: string, permission?: AdminPermission): Promise<Viewer> {
+  const viewer = await requireViewer(next, ["admin"]);
+  if (permission && !viewer.permissions.includes(permission)) redirect(`/admin?denied=${permission}`);
+  return viewer;
+}
 
 /**
  * Gate a page. Signed-out visitors go to sign in and come back to `next`;

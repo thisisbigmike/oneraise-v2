@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { UserLookup } from "@/components/admin/user-lookup";
-import { requireViewer } from "@/server/auth";
+import { requireAdmin } from "@/server/auth";
 import { getUserProfile, searchUsers } from "@/server/queries/admin";
 import type { UserRoleFilter } from "@/lib/view-models";
 
@@ -14,7 +14,7 @@ export default async function AdminUsersPage({
 }: {
   searchParams: Promise<{ q?: string; role?: string; user?: string }>;
 }) {
-  const viewer = await requireViewer("/admin/users", ["admin"]);
+  const viewer = await requireAdmin("/admin/users", "users");
   const params = await searchParams;
   const query = (params.q ?? "").trim();
   const role = ROLES.find((r) => r === params.role) ?? "all";

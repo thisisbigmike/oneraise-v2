@@ -454,6 +454,8 @@ const MIGRATIONS = [
   "ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_path TEXT",
   // Review-window reminder emails, one per stage (src/server/notify.ts).
   "ALTER TABLE milestones ADD COLUMN IF NOT EXISTS window_reminded_at BIGINT",
+  // What each admin can see and do (src/lib/admin-permissions.ts); NULL means everything.
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions TEXT",
   // Support inbox: each contact message is open until an admin handles it.
   "ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'",
   "ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS handled_at BIGINT",

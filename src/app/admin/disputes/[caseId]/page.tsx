@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { DisputeCaseView, DisputeCaseMobile } from "@/components/admin/dispute-case";
 import { Icon } from "@/components/ui/icon";
-import { requireViewer } from "@/server/auth";
+import { requireAdmin } from "@/server/auth";
 import { getDisputeCase } from "@/server/queries/admin";
 
 export async function generateMetadata({ params }: { params: Promise<{ caseId: string }> }): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ caseId: s
 
 export default async function AdminDisputeCasePage({ params }: { params: Promise<{ caseId: string }> }) {
   const { caseId } = await params;
-  const viewer = await requireViewer(`/admin/disputes/${caseId}`, ["admin"]);
+  const viewer = await requireAdmin(`/admin/disputes/${caseId}`, "disputes");
   const detail = await getDisputeCase(caseId);
   if (!detail) notFound();
 
