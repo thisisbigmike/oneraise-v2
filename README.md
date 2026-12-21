@@ -147,11 +147,32 @@ resets an hour from one connection.
 
 ### Email
 
-No mail service is connected. In development, password-reset, email-verification
-and unlock links are shown on screen instead of emailed. To get the same in a
-production build (`next start`), set `ONERAISE_EMAIL_PREVIEW=1` — never on a
-public deployment, since it would let anyone reset any account. On the live
-site these links therefore go nowhere until a mail service is added.
+Email goes through Resend (`src/server/mail.ts`), from
+`OneRaise <no-reply@oneraiseapp.com>` (override with `ONERAISE_MAIL_FROM`). The
+`RESEND_API_KEY` is set for Production only, so local work and previews never
+email anyone; in development the auth pages show their links on screen instead.
+To get those on-screen links in a production build (`next start`), set
+`ONERAISE_EMAIL_PREVIEW=1`, never on a public deployment, since it would let
+anyone reset any account.
+
+What's sent (`src/server/notify.ts`), always after the response:
+
+| Email | To | When |
+| --- | --- | --- |
+| Confirm your email | New account | Sign-up, or "resend" |
+| Reset your password | Account owner | Forgot password, or support's reset |
+| Unlock your account | Account owner | After the five-failure lock |
+| Donation receipt | Donor | Every donation |
+| New donation | Creator | Every donation, if "Every new donation" is on (off by default) |
+| Stage ready for review | Donors | A stage is submitted ("A dispute window is about to close", on by default) |
+| Review window closes soon | Donors | About 12 hours before the window closes, once per stage, by the hourly `review-reminders` schedule |
+| Stage released | Creator | A stage is released ("A payout lands in your account", on by default) |
+| Refund on its way | Donors | A refund batch includes them ("A refund is issued to you", on by default) |
+
+The `review-reminders` schedule (`vercel.json`) runs
+`src/app/api/schedules/review-reminders/route.ts` every hour. The schedule
+trigger makes that function private: only Vercel's scheduler can call it.
+Schedules run in Production; Preview schedules start disabled.
 
 ### Error tracking
 
@@ -189,6 +210,7 @@ suites on every pull request, with a Postgres service container.
 | `DATABASE_URL_UNPOOLED` | Direct connection, used by `npm run db:reset` when present |
 | `ONERAISE_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts payout details and two-factor secrets (`src/server/secret-box.ts`). Production has its own; Preview and Development share one because they share `oneraise-dev`. Losing it makes that data unreadable |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store for uploads (set by Vercel per environment) |
+| `RESEND_API_KEY` | Resend API key, Production only. Without it no email is sent |
 | `ONERAISE_EMAIL_PREVIEW` | `1` shows auth links on screen in production builds |
 
 ## How it fits together

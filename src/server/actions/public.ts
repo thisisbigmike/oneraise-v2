@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { get, run } from "../db";
 import { getViewer } from "../auth";
 import { acceptsPledges, campaignBySlug } from "../domain";
 import { guardForm } from "../guard";
+import { notifyPledge } from "../notify";
 import { usd } from "@/lib/format";
 import { parseDonationAmount } from "@/lib/donation";
 import type { ActionState } from "@/lib/view-models";
@@ -51,9 +53,9 @@ export async function createPledge(_prev: ActionState, formData: FormData): Prom
     "SELECT name, country, card_label FROM users WHERE id = ?",
     viewer.id,
   ))!;
-  await run(
+  const pledge = await run(
     `INSERT INTO pledges (campaign_id, user_id, tier_id, backer_name, backer_location, amount, card_label, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     c.id,
     viewer.id,
     tierId,
@@ -63,6 +65,7 @@ export async function createPledge(_prev: ActionState, formData: FormData): Prom
     user.card_label,
     Date.now(),
   );
+  after(() => notifyPledge(pledge.lastId!));
   revalidatePath("/", "layout");
   return {
     ok: true,

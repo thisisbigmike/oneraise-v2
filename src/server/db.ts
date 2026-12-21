@@ -452,6 +452,8 @@ const MIGRATIONS = [
   "ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_path TEXT",
   "ALTER TABLE creators ADD COLUMN IF NOT EXISTS profile_image_path TEXT",
   "ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_path TEXT",
+  // Review-window reminder emails, one per stage (src/server/notify.ts).
+  "ALTER TABLE milestones ADD COLUMN IF NOT EXISTS window_reminded_at BIGINT",
   // Per-IP form limits (src/server/guard.ts).
   "CREATE TABLE IF NOT EXISTS rate_limits (key TEXT NOT NULL, window_start BIGINT NOT NULL, count BIGINT NOT NULL, PRIMARY KEY (key, window_start))",
   // The seed used to mark accounts as having two-factor with no secret behind it.
