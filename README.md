@@ -153,6 +153,17 @@ production build (`next start`), set `ONERAISE_EMAIL_PREVIEW=1` — never on a
 public deployment, since it would let anyone reset any account. On the live
 site these links therefore go nowhere until a mail service is added.
 
+### Error tracking
+
+Errors go to Rollbar (added through the Vercel Marketplace, connected to
+Production and Preview). Server errors arrive through `onRequestError` in
+`src/instrumentation.ts`, with only the method, path and route attached, never
+headers. In the browser, `src/lib/rollbar-client.ts` reports uncaught errors and
+whatever the error pages catch. Locally there's no token, so nothing is sent.
+The integration named the variables `ROLLBAR_ONERAISE_V2_SERVER_TOKEN_1797837797`
+and `NEXT_PUBLIC_ROLLBAR_ONERAISE_V2_CLIENT_TOKEN_1797837797`; the code reads
+those names.
+
 ### Tests
 
 ```bash

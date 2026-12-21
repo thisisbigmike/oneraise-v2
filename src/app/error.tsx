@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { rollbar } from "@/lib/rollbar-client";
 import Link from "next/link";
 import { StatusPage } from "@/components/marketing/status-page";
 
@@ -8,6 +9,7 @@ import { StatusPage } from "@/components/marketing/status-page";
 export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    rollbar?.error(error, { digest: error.digest });
   }, [error]);
 
   return (
