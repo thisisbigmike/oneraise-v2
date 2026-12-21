@@ -32,8 +32,9 @@ const badge = (n: number) => (n > 0 ? String(n) : undefined);
 function adminGroups(
   active: AdminActive,
   counts: AdminCounts,
+  ownsCreator: boolean,
 ): { label?: string; items: SidebarItem[] }[] {
-  return [
+  const groups: { label?: string; items: SidebarItem[] }[] = [
     {
       items: [
         {
@@ -139,6 +140,11 @@ function adminGroups(
       ],
     },
   ];
+  // The creator/admin switch: an admin who also runs a campaign.
+  if (ownsCreator) {
+    groups.push({ label: "Your campaigns", items: [{ icon: "arrow-right", label: "Creator dashboard", href: "/creator", active: false }] });
+  }
+  return groups;
 }
 
 function MobileTopBar({ initials }: { initials: string }) {
@@ -199,7 +205,7 @@ export async function AdminShell({
   mobileTopBar?: ReactNode;
 }) {
   const counts = await getAdminCounts();
-  const groups = adminGroups(active, counts);
+  const groups = adminGroups(active, counts, viewer.creatorId != null);
   return (
     <div style={{ background: "hsl(var(--canvas))" }}>
       <div style={{ display: "flex", minHeight: "100vh" }}>

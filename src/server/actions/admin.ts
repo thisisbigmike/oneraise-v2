@@ -28,6 +28,15 @@ const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim()
 
 class Refusal extends Error {}
 
+/**
+ * Staff never decide on a campaign they run themselves (releases, holds,
+ * disputes, identity, moderation): another admin has to.
+ */
+async function notOwnCampaign(actor: { id: number | null }, campaignId: number) {
+  const own = await get("SELECT 1 FROM campaigns c JOIN creators cr ON cr.id = c.creator_id WHERE c.id = ? AND cr.owner_user_id = ?", campaignId, actor.id);
+  if (own) throw new Refusal("This is your own campaign, so another admin has to decide.");
+}
+
 type Staff = Actor & { managesAdmins: boolean };
 
 /** Every admin action re-checks the role: rendering a button is not a permission. */
@@ -71,6 +80,7 @@ export async function decideDispute(_prev: ActionState, formData: FormData): Pro
     );
     if (!d) return { error: "This case has already been decided." };
     const m = (await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", d.milestone_id))!;
+    await notOwnCampaign(actor, m.campaign_id);
     const c = (await campaignById(m.campaign_id))!;
     const now = Date.now();
 
@@ -130,6 +140,7 @@ export async function releaseFromQueue(formData: FormData): Promise<void> {
     const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", Number(formData.get("milestone")));
     const state = m ? await releaseState(m) : null;
     if (!m || (state !== "clear" && state !== "held")) throw new Refusal("Not releasable.");
+    await notOwnCampaign(actor, m.campaign_id);
     await releaseMilestone(
       m.id,
       actor,
@@ -144,6 +155,7 @@ export async function holdRelease(formData: FormData): Promise<void> {
     const actor = await staff();
     const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", Number(formData.get("milestone")));
     if (!m || await releaseState(m) !== "clear") throw new Refusal("Not holdable.");
+    await notOwnCampaign(actor, m.campaign_id);
     const c = (await campaignById(m.campaign_id))!;
     await tx(async () => {
       await run("UPDATE milestones SET held_by = ?, held_at = ? WHERE id = ?", actor.id, Date.now(), m.id);
@@ -155,7 +167,13 @@ export async function holdRelease(formData: FormData): Promise<void> {
 export async function releaseAllClear(): Promise<void> {
   await quietly(async () => {
     const actor = await staff();
-    const due = await all<MilestoneRow>("SELECT * FROM milestones WHERE state = 'submitted' AND window_ends_at <= ?", Date.now());
+    // The batch skips the admin's own campaigns; another admin releases those.
+    const due = await all<MilestoneRow>(
+      `SELECT m.* FROM milestones m JOIN campaigns c ON c.id = m.campaign_id JOIN creators cr ON cr.id = c.creator_id
+       WHERE m.state = 'submitted' AND m.window_ends_at <= ? AND cr.owner_user_id IS DISTINCT FROM ?`,
+      Date.now(),
+      actor.id,
+    );
     await tx(async () => {
       for (const m of due) {
         if (await releaseState(m) === "clear") {
@@ -178,6 +196,9 @@ export async function decideIdentity(_prev: ActionState, formData: FormData): Pr
       Number(formData.get("check")),
     );
     if (!check) return { error: "This check has already been decided." };
+    if (await get("SELECT 1 FROM creators WHERE id = ? AND owner_user_id = ?", check.creator_id, actor.id)) {
+      throw new Refusal("This is your own identity check, so another admin has to decide.");
+    }
     const creator = (await get<{ name: string }>("SELECT name FROM creators WHERE id = ?", check.creator_id))!;
     const now = Date.now();
 
@@ -286,6 +307,7 @@ export async function decideModeration(_prev: ActionState, formData: FormData): 
     const policy = text(formData.get("policy"));
     const c = await campaignById(Number(formData.get("campaign")));
     if (!c) return { error: "That campaign no longer exists." };
+    await notOwnCampaign(actor, c.id);
     const now = Date.now();
     const reports = (await get<{ n: number }>("SELECT COUNT(*) AS n FROM reports WHERE campaign_id = ? AND status = 'open'", c.id))!.n;
     if (reports === 0) return { error: "These reports have already been handled." };
@@ -421,6 +443,7 @@ export async function decideCampaign(_prev: ActionState, formData: FormData): Pr
     const actor = await staff();
     const c = await campaignById(Number(formData.get("campaign")));
     if (!c) throw new Refusal("That campaign no longer exists.");
+    await notOwnCampaign(actor, c.id);
     const option = text(formData.get("option"));
     const reason = text(formData.get("reason"));
     if (reason.length < 10) return { fieldErrors: { reason: "Say why in a sentence; it goes in the audit log." } };

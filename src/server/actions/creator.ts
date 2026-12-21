@@ -458,7 +458,7 @@ export async function createCampaign(prev: ActionState, formData: FormData): Pro
 
 export async function saveCampaignWizardProgress(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
-  if (!viewer || viewer.role === "admin") return { error: "Sign in with a creator account to save this campaign." };
+  if (!viewer || (viewer.role === "admin" && viewer.creatorId == null)) return { error: "Sign in with a creator account to save this campaign." };
   const raw = formData.get("draft");
   if (typeof raw !== "string" || raw.length > 1_500_000) return { error: "This draft is too large to save. Choose a smaller image." };
 
@@ -510,7 +510,7 @@ export async function saveCampaignWizardProgress(_prev: ActionState, formData: F
 async function createCampaignUnguarded(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in or create an account to save your campaign." };
-  if (viewer.role === "admin") return { error: "Staff accounts can't run campaigns." };
+  if (viewer.role === "admin" && viewer.creatorId == null) return { error: "Staff accounts can't run campaigns." };
 
   const title = text(formData.get("title"));
   const category = text(formData.get("category"));
