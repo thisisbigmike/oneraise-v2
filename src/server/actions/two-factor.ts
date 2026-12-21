@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { get, run, tx } from "../db";
 import { createSession, getViewer } from "../auth";
 import { newTotpSecret, verifyTotp } from "../totp";
+import { guardForm } from "../guard";
 import {
   MAX_CODE_ATTEMPTS,
   clearTwoFactor,
@@ -46,6 +47,8 @@ export async function verifySignInCode(_prev: ActionState, formData: FormData): 
   const recovery = formData.get("mode") === "recovery";
   const code = text(formData.get("code"));
   if (!code) return { fieldErrors: { code: recovery ? "Enter one of your recovery codes." : "Enter the six-digit code from your app." } };
+  const blocked = await guardForm("two-factor");
+  if (blocked) return { error: blocked };
 
   const ok = recovery ? await spendRecoveryCode(challenge.user_id, code) : await codeIsValid(challenge.user_id, code);
   if (!ok) {

@@ -116,6 +116,16 @@ UPDATE users SET two_factor = 0, totp_secret = NULL, totp_pending = NULL, totp_l
 DELETE FROM recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = 'someone@example.org');
 ```
 
+### Bot protection and rate limits
+
+The public forms (sign-in, sign-up, password reset, unlock link, two-factor,
+contact, report, newsletter) run `guardForm` (`src/server/guard.ts`) before
+doing any work. It asks Vercel BotID whether the request came from a person
+(`src/instrumentation-client.ts` attaches the challenge to every POST; outside
+Vercel the check always says human), then counts attempts per form and client
+IP in `rate_limits`. The limits are in `guard.ts`, for example five password
+resets an hour from one connection.
+
 ### Email
 
 No mail service is connected. In development, password-reset, email-verification

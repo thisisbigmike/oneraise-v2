@@ -6,6 +6,7 @@ import { get, run, tx } from "../db";
 import { clientIp, createSession, currentSessionId, destroySession, getViewer, safeNext } from "../auth";
 import { PREVIEW_LINKS, consumeToken, issueToken, lockedUntil } from "../account";
 import { hashPassword, passwordProblem, verifyPassword } from "../password";
+import { guardForm } from "../guard";
 import { isTrustedDevice, startChallenge, twoFactorUser } from "../two-factor";
 import { HOUR, MINUTE, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
@@ -30,6 +31,8 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
   const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
   const next = safeNext(formData.get("next"));
   if (!email || !password) return { error: "Enter both an email and a password to continue.", values: { email } };
+  const blocked = await guardForm("sign-in");
+  if (blocked) return { error: blocked, values: { email } };
 
   const lockedPage = `/locked-account?email=${encodeURIComponent(email)}`;
   if (await lockedUntil(email)) redirect(lockedPage);
@@ -81,6 +84,9 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const problem = passwordProblem(password);
   if (problem) fieldErrors.password = problem;
   if (formData.get("terms") !== "on") fieldErrors.terms = "Agree to the terms to create an account.";
+  // Before the existing-account check, so the form can't be used to list accounts at speed.
+  const blocked = await guardForm("sign-up");
+  if (blocked) return { error: blocked, values: { firstName, lastName, email, country } };
   if (!fieldErrors.email && await get("SELECT 1 FROM users WHERE email = ?", email)) {
     fieldErrors.email = "An account already uses that email. Sign in instead.";
   }
@@ -132,6 +138,8 @@ export async function signOut(): Promise<void> {
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const email = text(formData.get("email")).toLowerCase();
   if (!EMAIL.test(email)) return { error: "Enter the email address on your account." };
+  const blocked = await guardForm("password-reset");
+  if (blocked) return { error: blocked };
   const user = await get<{ id: number }>("SELECT id FROM users WHERE email = ?", email);
   // Same answer either way, so the form can't be used to discover accounts.
   const result: ActionState = { ok: true };
@@ -183,6 +191,8 @@ export async function resendVerification(): Promise<ActionState> {
 
 export async function sendUnlockLink(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const email = text(formData.get("email")).toLowerCase();
+  const blocked = await guardForm("unlock");
+  if (blocked) return { error: blocked };
   const user = await get<{ id: number }>("SELECT id FROM users WHERE email = ?", email);
   const result: ActionState = { ok: true, message: `If ${email} has an account, an unlock link is on its way.` };
   if (user) {
