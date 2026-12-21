@@ -153,6 +153,23 @@ production build (`next start`), set `ONERAISE_EMAIL_PREVIEW=1` — never on a
 public deployment, since it would let anyone reset any account. On the live
 site these links therefore go nowhere until a mail service is added.
 
+### Tests
+
+```bash
+npm test          # unit tests: escrow maths, donation amounts, TOTP, encryption, passwords
+```
+
+`npm run test:db` runs real releases and refunds against a freshly seeded
+Postgres and checks the ledger still balances. It wipes the database it's given,
+so it refuses anything but one on this machine and needs `ONERAISE_TEST_DB=1`:
+
+```bash
+DATABASE_URL=postgres://user@localhost:5432/oneraise_test ONERAISE_TEST_DB=1 npm run test:db
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck and both test
+suites on every pull request, with a Postgres service container.
+
 ### Environment
 
 | Variable | Purpose |
