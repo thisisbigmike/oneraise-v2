@@ -447,6 +447,8 @@ const MIGRATIONS = [
   "CREATE INDEX IF NOT EXISTS recovery_codes_user ON recovery_codes(user_id)",
   "CREATE TABLE IF NOT EXISTS trusted_devices (id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS sign_in_challenges (id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, next TEXT, attempts BIGINT NOT NULL DEFAULT 0, expires_at BIGINT NOT NULL)",
+  // Per-IP form limits (src/server/guard.ts).
+  "CREATE TABLE IF NOT EXISTS rate_limits (key TEXT NOT NULL, window_start BIGINT NOT NULL, count BIGINT NOT NULL, PRIMARY KEY (key, window_start))",
   // The seed used to mark accounts as having two-factor with no secret behind it.
   "UPDATE users SET two_factor = 0 WHERE two_factor = 1 AND totp_secret IS NULL",
 ];

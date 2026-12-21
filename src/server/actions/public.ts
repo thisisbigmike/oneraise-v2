@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { get, run } from "../db";
 import { getViewer } from "../auth";
 import { acceptsPledges, campaignBySlug } from "../domain";
+import { guardForm } from "../guard";
 import { usd } from "@/lib/format";
 import { parseDonationAmount } from "@/lib/donation";
 import type { ActionState } from "@/lib/view-models";
@@ -102,6 +103,8 @@ export async function sendContactMessage(_prev: ActionState, formData: FormData)
   if (message.length < 10) fieldErrors.message = "Tell us a little more so we can help.";
   if (message.length > 5000) fieldErrors.message = "Keep it under 5,000 characters.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
+  const blocked = await guardForm("contact");
+  if (blocked) return { error: blocked };
   await run(
     "INSERT INTO contact_messages (user_id, name, email, topic, message, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     viewer?.id ?? null,
@@ -119,6 +122,8 @@ export async function subscribeToNewsletter(_prev: ActionState, formData: FormDa
   const viewer = await getViewer();
   const email = text(formData.get("email")).toLowerCase();
   if (!EMAIL.test(email)) return { error: "Enter an email address we can send it to." };
+  const blocked = await guardForm("newsletter");
+  if (blocked) return { error: blocked };
   const existing = await get<{ id: number }>("SELECT id FROM newsletter_subscribers WHERE email = ?", email);
   if (existing) {
     await run("UPDATE newsletter_subscribers SET unsubscribed_at = NULL, user_id = COALESCE(user_id, ?) WHERE id = ?", viewer?.id ?? null, existing.id);
@@ -162,6 +167,8 @@ export async function reportCampaign(_prev: ActionState, formData: FormData): Pr
   if (!REASONS.includes(reason)) fieldErrors.reason = "Choose a reason.";
   if (details.length < 10) fieldErrors.details = "Say what you noticed, the more specific, the faster we can act.";
   if (Object.keys(fieldErrors).length) return { fieldErrors };
+  const blocked = await guardForm("report");
+  if (blocked) return { error: blocked };
   await run(
     "INSERT INTO reports (campaign_id, campaign_text, reason, details, reporter_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     await matchCampaign(campaign),
