@@ -116,6 +116,16 @@ UPDATE users SET two_factor = 0, totp_secret = NULL, totp_pending = NULL, totp_l
 DELETE FROM recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = 'someone@example.org');
 ```
 
+### Files
+
+Uploaded images (campaign photos, creator profile and cover pictures) are kept
+in a private Vercel Blob store, not in the database: `oneraise-files` for
+Production, `oneraise-files-dev` for Preview and Development, chosen by
+`BLOB_READ_WRITE_TOKEN`. Rows store only the file's pathname
+(`src/server/files.ts`). `/campaign-image/…` and `/creator-image/…` stream them,
+with a version in the URL so browsers can cache each one for good. Images saved
+before this change are moved to Blob at startup.
+
 ### Bot protection and rate limits
 
 The public forms (sign-in, sign-up, password reset, unlock link, two-factor,
@@ -141,6 +151,7 @@ site these links therefore go nowhere until a mail service is added.
 | `DATABASE_URL` | Pooled Postgres connection string (set by the Neon integration, per environment) |
 | `DATABASE_URL_UNPOOLED` | Direct connection, used by `npm run db:reset` when present |
 | `ONERAISE_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts payout details and two-factor secrets (`src/server/secret-box.ts`). Production has its own; Preview and Development share one because they share `oneraise-dev`. Losing it makes that data unreadable |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store for uploads (set by Vercel per environment) |
 | `ONERAISE_EMAIL_PREVIEW` | `1` shows auth links on screen in production builds |
 
 ## How it fits together

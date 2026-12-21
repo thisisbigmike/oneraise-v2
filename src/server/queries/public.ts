@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
+import { versioned } from "../files";
 import {
   PHASE_LABEL,
   acceptsPledges,
@@ -65,7 +66,7 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
     timeLeftLabel: timeLeft(c.ends_at, now),
     heroCaption: c.hero_caption,
-    imageUrl: c.image_data ? `/campaign-image/${encodeURIComponent(c.slug)}` : null,
+    imageUrl: versioned(`/campaign-image/${encodeURIComponent(c.slug)}`, c.image_path),
   };
 }
 
@@ -161,10 +162,10 @@ export async function getCreatorProfile(id: number): Promise<{
     initials: string;
     location: string;
     bio: string;
-    profile_image_data: string | null;
-    cover_image_data: string | null;
+    profile_image_path: string | null;
+    cover_image_path: string | null;
     kyc_status: string;
-  }>("SELECT id, name, initials, location, bio, profile_image_data, cover_image_data, kyc_status FROM creators WHERE id = ?", id);
+  }>("SELECT id, name, initials, location, bio, profile_image_path, cover_image_path, kyc_status FROM creators WHERE id = ?", id);
   if (!creator) return null;
 
   const rows = (await campaignsWhere("c.creator_id = ? AND c.status NOT IN ('draft', 'taken_down')", id))
@@ -175,22 +176,18 @@ export async function getCreatorProfile(id: number): Promise<{
     initials: creator.initials,
     location: creator.location,
     bio: creator.bio,
-    profileImageUrl: creator.profile_image_data ? `/creator-image/${id}/profile` : null,
-    coverImageUrl: creator.cover_image_data ? `/creator-image/${id}/cover` : null,
+    profileImageUrl: versioned(`/creator-image/${id}/profile`, creator.profile_image_path),
+    coverImageUrl: versioned(`/creator-image/${id}/cover`, creator.cover_image_path),
     verified: creator.kyc_status === "verified",
     campaigns: await cardsFor(rows, Date.now()),
     raised: usd(rows.reduce((sum, campaign) => sum + campaign.raised, 0)),
   };
 }
 
-export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string; hasImage: boolean } | null> {
+export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string; imageUrl: string | null } | null> {
   await connection();
-  const row = await get<{ title: string; summary: string; has_image: boolean }>(
-    // The same test /campaign-image/[slug] applies before it serves the photo.
-    "SELECT title, summary, image_data LIKE 'data:image/jpeg;base64,%' AS has_image FROM campaigns WHERE slug = ?",
-    slug,
-  );
-  return row ? { title: row.title, summary: row.summary, hasImage: row.has_image === true } : null;
+  const row = await get<{ title: string; summary: string; image_path: string | null }>("SELECT title, summary, image_path FROM campaigns WHERE slug = ?", slug);
+  return row ? { title: row.title, summary: row.summary, imageUrl: versioned(`/campaign-image/${encodeURIComponent(slug)}`, row.image_path) } : null;
 }
 
 /** "Stages 01 and 02" / "Stages 01 to 04" / "Stage 03". */
@@ -370,7 +367,7 @@ export async function getCampaignPage(
     }),
     defaultTierIndex: tiers.length > 1 ? 1 : 0,
     heroPlaceholder: c.hero_caption,
-    imageUrl: c.image_data ? `/campaign-image/${encodeURIComponent(c.slug)}` : null,
+    imageUrl: versioned(`/campaign-image/${encodeURIComponent(c.slug)}`, c.image_path),
   };
 
   let viewerState: CampaignViewerState = {

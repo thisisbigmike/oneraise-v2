@@ -18,8 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       siteName: "OneRaise",
       title: meta.title,
       description: meta.summary,
-      images: meta.hasImage
-        ? [{ url: `/campaign-image/${slug}`, alt: meta.title }]
+      images: meta.imageUrl
+        ? [{ url: meta.imageUrl, alt: meta.title }]
         : [{ url: "/opengraph-image", width: 1200, height: 630, alt: "OneRaise: money follows the work." }],
     },
   };
