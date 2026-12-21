@@ -22,6 +22,8 @@ export interface Viewer {
   emailVerified: boolean;
   /** An admin who can make other accounts admins, and remove them. */
   managesAdmins: boolean;
+  /** Signs in with an authenticator code as well as a password. */
+  twoFactor: boolean;
 }
 
 export type BadgeVariant = "neutral" | "outline" | "primary" | "funded" | "warning" | "destructive";
@@ -36,6 +38,8 @@ export interface ActionState {
   link?: string;
   /** What the visitor typed, so a rejected form can be re-filled (React resets forms after an action). */
   values?: Record<string, string>;
+  /** Fresh two-factor recovery codes, shown once. */
+  recoveryCodes?: string[];
 }
 
 export interface CampaignWizardDraft {

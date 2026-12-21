@@ -94,6 +94,28 @@ database (production's, for the live site):
 UPDATE users SET manages_admins = 1 WHERE email = 'someone@example.org' AND role = 'admin';
 ```
 
+### Two-factor
+
+Any account can turn on two-factor at `/account/two-factor` (linked from the
+Security card in settings): scan the QR code with an authenticator app, confirm
+a code, and save the ten recovery codes shown once. After that, a correct
+password leads to `/two-factor`, and only a valid code opens the session.
+"Trust this browser" skips the code on that browser for 30 days.
+
+Admin accounts must have it: admin pages, admin actions and admin exports stay
+closed until it's on. It can't be turned off on an admin account, or on a
+creator's while one of their campaigns is live. A recovery code signs in once
+and turns two-factor off so it can be set up on a new phone.
+
+If someone loses their phone and their recovery codes, an admin can use
+**Reset two-factor** in Admin → Users (another admin's account needs an admin
+who manages admins). As a last resort, in the database:
+
+```sql
+UPDATE users SET two_factor = 0, totp_secret = NULL, totp_pending = NULL, totp_last_step = NULL WHERE email = 'someone@example.org';
+DELETE FROM recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = 'someone@example.org');
+```
+
 ### Email
 
 No mail service is connected. In development, password-reset, email-verification

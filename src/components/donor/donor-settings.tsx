@@ -198,7 +198,7 @@ function SettingsBody({ data }: { data: DonorSettingsData }) {
       <SecurityCard
         passwordChanged={data.passwordChanged}
         twoFactor={data.twoFactor}
-        twoFactorMeta={data.twoFactor ? "Authenticator app. Required while you hold escrow." : "Not set up on this account."}
+        twoFactorMeta={data.twoFactor ? "Authenticator app. Sign-in asks for a code after your password." : "Off. Recommended while you have money in escrow."}
         sessionsCount={data.sessionsCount}
         sessionsMeta={data.sessionsMeta}
       />
