@@ -126,6 +126,15 @@ Production, `oneraise-files-dev` for Preview and Development, chosen by
 with a version in the URL so browsers can cache each one for good. Images saved
 before this change are moved to Blob at startup.
 
+Identity documents (photo ID, address proof, bank statement) go from the
+creator's browser straight into the same private store, under
+`identity/<creator id>/`, using short-lived tokens from `/api/identity-upload`,
+because phone photos often exceed the 4.5 MB a Vercel Function accepts. Admins
+with two-factor open them from the identity queue through
+`/admin/identity/<check>/<document>`, which never caches and records every view
+in the audit log. No automated screening runs yet: a moderator compares the
+files, and the bank statement against the payout account shown beside them.
+
 ### Bot protection and rate limits
 
 The public forms (sign-in, sign-up, password reset, unlock link, two-factor,

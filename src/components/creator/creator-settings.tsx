@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import { upload } from "@vercel/blob/client";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/ui/icon";
@@ -14,6 +15,7 @@ import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
 import { addPayoutAccount, submitIdentityDocuments, updateStudio } from "@/server/actions/creator";
 import { signOut } from "@/server/actions/auth";
 import type { CreatorSettingsData, CreatorShellData } from "@/lib/view-models";
+import { IDENTITY_DOCUMENTS, IDENTITY_FILE_TYPES, IDENTITY_MAX_BYTES, identityFolder, type IdentityDocumentKey } from "@/lib/identity";
 
 function StudioCard({ data }: { data: CreatorSettingsData }) {
   const [state, action] = useActionState(updateStudio, {});
@@ -100,16 +102,50 @@ function StudioCard({ data }: { data: CreatorSettingsData }) {
 }
 
 function IdentityCard({ data }: { data: CreatorSettingsData }) {
-  const [state, submit] = useActionState(() => submitIdentityDocuments(), {});
+  const [state, submit, submitting] = useActionState(submitIdentityDocuments, {});
+  const [files, setFiles] = useState<Partial<Record<IdentityDocumentKey, File>>>({});
+  const [progress, setProgress] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const canSubmit = data.kycStatus !== "verified" && data.kycStatus !== "pending";
+  const busy = progress != null || submitting;
+
+  // Files go from the browser straight to private storage; the action only gets their paths.
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setUploadError(null);
+    const missing = IDENTITY_DOCUMENTS.filter((d) => !files[d.key]);
+    if (missing.length) return setUploadError(`Add your ${missing.map((d) => d.label.toLowerCase()).join(" and ")}.`);
+    const form = new FormData();
+    try {
+      for (const [i, doc] of IDENTITY_DOCUMENTS.entries()) {
+        const file = files[doc.key]!;
+        setProgress(`Uploading ${i + 1} of ${IDENTITY_DOCUMENTS.length}…`);
+        const blob = await upload(`${identityFolder(data.creatorId)}${doc.key}-${file.name.replace(/[^\w.-]/g, "_")}`, file, {
+          access: "private",
+          handleUploadUrl: "/api/identity-upload",
+          contentType: file.type,
+        });
+        form.set(doc.key, blob.pathname);
+        form.set(`${doc.key}Name`, file.name);
+      }
+    } catch (error) {
+      setProgress(null);
+      return setUploadError(`Upload failed: ${(error as Error).message}`);
+    }
+    setProgress(null);
+    startTransition(() => submit(form));
+  }
+
   return (
     <div
+      id="identity"
       style={{
         border: "1px solid hsl(var(--border))",
         borderRadius: "var(--radius-lg)",
         background: "hsl(var(--surface))",
         boxShadow: "var(--shadow-xs)",
         overflow: "hidden",
+        scrollMarginTop: 24,
       }}
     >
       <div style={{ padding: 20, borderBottom: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", gap: 16 }}>
@@ -121,24 +157,51 @@ function IdentityCard({ data }: { data: CreatorSettingsData }) {
           {data.kycLabel}
         </span>
       </div>
-      <form action={submit} style={{ display: "flex", alignItems: "center", gap: 20, padding: "18px 20px", borderBottom: "1px solid hsl(var(--border))", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 200 }}>
-          <span style={{ fontSize: 14, fontWeight: 500 }}>Documents on file</span>
-          <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-            {data.documentsMeta}
-          </span>
-        </div>
-        {canSubmit && (
-          <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" pendingLabel="Submitting…">
-            {data.kycStatus === "none" ? "Submit documents" : "Resubmit documents"}
-          </SubmitButton>
-        )}
-        {(state.ok || state.error) && (
-          <div style={{ width: "100%" }}>
-            <ActionMessage state={state} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 2, padding: "18px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
+        <span style={{ fontSize: 14, fontWeight: 500 }}>Documents on file</span>
+        <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
+          {data.documentsMeta}
+        </span>
+      </div>
+      {canSubmit && (
+        <form onSubmit={send} style={{ display: "flex", flexDirection: "column", gap: 16, padding: "18px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
+          {IDENTITY_DOCUMENTS.map((doc) => (
+            <label key={doc.key} htmlFor={`id-${doc.key}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ fontSize: 14, fontWeight: 500 }}>{doc.label}</span>
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{doc.meta}. JPG, PNG, WebP or PDF, up to 10 MB.</span>
+              <input
+                id={`id-${doc.key}`}
+                type="file"
+                accept={IDENTITY_FILE_TYPES.join(",")}
+                disabled={busy}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file && (!IDENTITY_FILE_TYPES.includes(file.type) || file.size > IDENTITY_MAX_BYTES)) {
+                    event.currentTarget.value = "";
+                    setUploadError(`${doc.label}: choose a JPG, PNG, WebP or PDF up to 10 MB.`);
+                    return;
+                  }
+                  setUploadError(null);
+                  setFiles((current) => ({ ...current, [doc.key]: file }));
+                }}
+                style={{ fontSize: 13 }}
+              />
+            </label>
+          ))}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <button type="submit" className="ms-btn ms-btn--secondary ms-btn--md" disabled={busy}>
+              {progress ?? (submitting ? "Submitting…" : data.kycStatus === "none" ? "Submit documents" : "Resubmit documents")}
+            </button>
+            <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Only OneRaise moderators can open these files.</span>
           </div>
-        )}
-      </form>
+          {uploadError && <ActionMessage state={{ error: uploadError }} />}
+        </form>
+      )}
+      {(state.ok || state.error) && (
+        <div style={{ padding: "12px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
+          <ActionMessage state={state} />
+        </div>
+      )}
       <div style={{ padding: "16px 20px", display: "flex", alignItems: "center", gap: 8, color: "hsl(var(--muted-foreground))" }}>
         <Icon name="lock" size={14} style={{ width: 14, height: 14 }} />
         <span style={{ fontSize: 12, lineHeight: 1.4 }}>

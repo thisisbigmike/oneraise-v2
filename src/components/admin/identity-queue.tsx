@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { Icon } from "@/components/ui/icon";
@@ -147,15 +148,50 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
                 {selected.panel.items.map((item) =>
                   item.submitted ? (
                     <div key={item.label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                      <ImagePlaceholder caption={item.label} style={{ width: "100%", height: 150 }} />
+                      {item.url && item.kind === "image" ? (
+                        <a href={item.url} target="_blank" rel="noreferrer" title={`Open ${item.label}`}>
+                          <Image
+                            src={item.url}
+                            alt={item.label}
+                            width={300}
+                            height={150}
+                            unoptimized
+                            style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--canvas))" }}
+                          />
+                        </a>
+                      ) : item.url ? (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            height: 150,
+                            borderRadius: 8,
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--canvas))",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 8,
+                            fontSize: 13,
+                            fontWeight: 500,
+                          }}
+                        >
+                          <Icon name="file-text" size={28} style={{ width: 28, height: 28 }} />
+                          Open PDF
+                        </a>
+                      ) : (
+                        <ImagePlaceholder caption={`${item.label} · demo record, no file`} style={{ width: "100%", height: 150 }} />
+                      )}
                       <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 500 }}>
                         <span style={{ color: "hsl(var(--primary))", display: "flex" }}>
                           <Icon name="check" size={14} strokeWidth={3} style={{ width: 14, height: 14 }} />
                         </span>
                         {item.label}
                       </span>
-                      <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                        {item.meta}
+                      <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))", overflowWrap: "anywhere" }}>
+                        {item.name ?? item.meta}
                       </span>
                     </div>
                   ) : (
@@ -197,8 +233,14 @@ export function IdentityQueue({ rows, summary }: { rows: IdentityRow[]; summary:
                   background: "hsl(var(--canvas))",
                 }}
               >
+                {selected.panel.payout && (
+                  <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}>Payout account to match the bank statement: </span>
+                    <span className="numeric" style={{ fontWeight: 500 }}>{selected.panel.payout}</span>
+                  </span>
+                )}
                 <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  Automated checks
+                  Checks
                 </span>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   {selected.panel.checks.map((c) => (

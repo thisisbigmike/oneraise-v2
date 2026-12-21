@@ -16,7 +16,6 @@ import {
   removeEvidence,
   respondToDispute,
   saveStageDraft,
-  submitIdentityDocuments,
   submitStage,
   withdrawStage,
 } from "@/server/actions/creator";
@@ -534,7 +533,6 @@ function ReviewCard({ stage, initialNow, compact }: { stage: CurrentStage; initi
 }
 
 function LaunchCard({ data }: { data: CreatorOverviewData }) {
-  const [state, submitDocs] = useActionState(() => submitIdentityDocuments(), {});
   const verified = data.kycStatus === "verified";
   const readyToPublish = verified && data.payoutReady;
   return (
@@ -570,12 +568,9 @@ function LaunchCard({ data }: { data: CreatorOverviewData }) {
         !verified &&
         <FormSuccess message="Documents received, a moderator usually decides within two working days." />
       ) : (
-        <form action={submitDocs} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <SubmitButton className="ms-btn ms-btn--primary ms-btn--md" style={{ width: "fit-content" }} pendingLabel="Submitting…">
-            Submit identity documents
-          </SubmitButton>
-          <ActionMessage state={state} />
-        </form>
+        <Link href="/creator/settings#identity" className="ms-btn ms-btn--primary ms-btn--md" style={{ width: "fit-content" }}>
+          Upload identity documents
+        </Link>
       )}
       <Link href={`/campaigns/${data.campaign.slug}`} style={{ fontSize: 13 }}>
         Preview the campaign page →
