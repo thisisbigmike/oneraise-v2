@@ -23,7 +23,8 @@
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "rollbar": "^4.2.1"
   },
   "devDependencies": {
     "@types/node": "^24.9.2",

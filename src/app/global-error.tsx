@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { rollbar } from "@/lib/rollbar-client";
 
 /**
  * When the root layout itself fails. It replaces the whole document, so it
@@ -9,6 +10,7 @@ import { useEffect } from "react";
 export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    rollbar?.error(error, { digest: error.digest });
   }, [error]);
 
   return (
