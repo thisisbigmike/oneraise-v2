@@ -1,6 +1,7 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
 import { DAY, stageNumber, usd } from "@/lib/format";
+import { escrowAvailable, pledgeShares, releaseBreakdown, splitRefund } from "@/lib/money";
 import type { CampaignStatus, Milestone } from "@/lib/types";
 
 /**
@@ -18,7 +19,7 @@ import type { CampaignStatus, Milestone } from "@/lib/types";
  * donation × released ÷ raised. Refunds are recorded per donation.
  */
 
-export const PLATFORM_FEE = 0.025;
+export { PLATFORM_FEE, pledgeShares } from "@/lib/money";
 export const REVIEW_WINDOW = 3 * DAY;
 export const DISPUTE_DEADLINE = 5 * DAY;
 
@@ -91,7 +92,7 @@ export async function campaignById(id: number): Promise<CampaignRow | undefined>
 }
 
 export const escrowBalance = (c: CampaignRow) => c.raised - c.released - c.refunded_paid;
-export const available = (c: CampaignRow) => Math.max(0, c.raised - c.released - c.refunded_total);
+export const available = (c: CampaignRow) => escrowAvailable(c);
 
 /** A moderator pause can carry an end date; once it passes the campaign is live again. */
 const isPaused = (c: Pick<CampaignRow, "status" | "paused_until">, now: number) =>
@@ -290,11 +291,6 @@ export function termsWithDate(m: MilestoneRow, launchedAt: number | null, format
   return launchedAt ? `${m.terms} Agreed at launch on ${format(launchedAt)}.` : m.terms;
 }
 
-/** A donation's slice of the campaign's releases, and what is still held for it. */
-export function pledgeShares(amount: number, refunded: number, c: Pick<CampaignRow, "raised" | "released">) {
-  const released = c.raised > 0 ? (amount * c.released) / c.raised : 0;
-  return { released, refunded, inEscrow: Math.max(0, amount - released - refunded) };
-}
 
 /* ------------------------------------------------------------------ */
 /* Money-moving operations                                             */
@@ -344,8 +340,7 @@ export async function releaseMilestone(milestoneId: number, actor: Actor, reason
     const m = await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", milestoneId);
     if (!m || m.state !== "submitted") throw new DomainError("That stage is no longer awaiting release.");
     const c = (await campaignById(m.campaign_id))!;
-    const gross = Math.min(m.amount, available(c));
-    const fee = Math.round(gross * PLATFORM_FEE);
+    const { gross, fee } = releaseBreakdown(m.amount, available(c));
     const now = Date.now();
     await run(
       "INSERT INTO payouts (milestone_id, gross, fee, net, account, released_at, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -377,17 +372,9 @@ export async function queueRefund(c: CampaignRow, amount: number, reason: string
       c.id,
     );
     const held = pledges.map((p) => ({ id: p.id, held: pledgeShares(p.amount, p.refunded, c).inEscrow }));
-    const totalHeld = held.reduce((s, p) => s + p.held, 0);
-    const target = Math.min(Math.round(amount), Math.floor(totalHeld));
-    if (target <= 0) return null;
-
-    const shares = held.map((p) => ({ id: p.id, share: Math.floor((p.held * target) / totalHeld) }));
-    let remainder = target - shares.reduce((s, p) => s + p.share, 0);
-    for (const s of [...shares].sort((a, b) => b.share - a.share)) {
-      if (remainder <= 0) break;
-      s.share += 1;
-      remainder -= 1;
-    }
+    // Never more than the campaign still holds, whatever the per-donation figures add up to.
+    const { total, shares } = splitRefund(held, Math.min(amount, Math.floor(available(c))));
+    if (total <= 0) return null;
 
     const code = await nextCode("R", "refund_batches");
     const batch = await run(

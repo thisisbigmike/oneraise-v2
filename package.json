@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
     "db:reset": "node --env-file-if-exists=.env.local scripts/reset-db.mjs",
     "user:password": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/set-password.mjs",
     "user:password:production": "node --env-file=.env.production.admin --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/set-password.mjs"
@@ -30,6 +32,7 @@
     "@types/react-dom": "^19.2.7",
     "eslint": "^9.39.1",
     "eslint-config-next": "^16.3.4",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   }
 }
