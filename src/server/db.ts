@@ -4,6 +4,7 @@ import { Pool, types, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { seedDatabase, type SeedValue } from "./seed";
 import { seal } from "./secret-box";
+import { removeFile, storeDataUrl } from "./files";
 
 /**
  * The one Postgres database behind the site: Neon, provisioned through the
@@ -447,11 +448,42 @@ const MIGRATIONS = [
   "CREATE INDEX IF NOT EXISTS recovery_codes_user ON recovery_codes(user_id)",
   "CREATE TABLE IF NOT EXISTS trusted_devices (id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS sign_in_challenges (id TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, next TEXT, attempts BIGINT NOT NULL DEFAULT 0, expires_at BIGINT NOT NULL)",
+  // Uploaded files live in Vercel Blob (src/server/files.ts); rows keep the pathname.
+  "ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_path TEXT",
+  "ALTER TABLE creators ADD COLUMN IF NOT EXISTS profile_image_path TEXT",
+  "ALTER TABLE creators ADD COLUMN IF NOT EXISTS cover_image_path TEXT",
   // Per-IP form limits (src/server/guard.ts).
   "CREATE TABLE IF NOT EXISTS rate_limits (key TEXT NOT NULL, window_start BIGINT NOT NULL, count BIGINT NOT NULL, PRIMARY KEY (key, window_start))",
   // The seed used to mark accounts as having two-factor with no secret behind it.
   "UPDATE users SET two_factor = 0 WHERE two_factor = 1 AND totp_secret IS NULL",
 ];
+
+/**
+ * Images used to be stored in the row as base64 data URLs. Move each to Blob
+ * storage and keep only its pathname. A failure is logged and retried at the
+ * next startup; the image routes serve the old copy meanwhile.
+ */
+async function moveImagesToBlob(): Promise<void> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return;
+  const jobs = [
+    { table: "campaigns", data: "image_data", path: "image_path", folder: "campaigns" },
+    { table: "creators", data: "profile_image_data", path: "profile_image_path", folder: "creators" },
+    { table: "creators", data: "cover_image_data", path: "cover_image_path", folder: "creators" },
+  ];
+  for (const job of jobs) {
+    const rows = (await once(`SELECT id, ${job.data} AS data FROM ${job.table} WHERE ${job.data} IS NOT NULL AND ${job.path} IS NULL`)).rows as { id: number; data: string }[];
+    for (const row of rows) {
+      try {
+        const pathname = await storeDataUrl(`${job.folder}/${row.id}`, row.data);
+        const moved = await once(`UPDATE ${job.table} SET ${job.path} = $1, ${job.data} = NULL WHERE id = $2 AND ${job.path} IS NULL`, [pathname, row.id]);
+        // Another server moved it first.
+        if (!moved.rowCount) await removeFile(pathname);
+      } catch (error) {
+        console.error(`Moving ${job.table}.${job.data} ${row.id} to Blob failed`, error);
+      }
+    }
+  }
+}
 
 /** Create the schema and seed it once, however many servers start at once. */
 async function prepare(): Promise<void> {
@@ -464,6 +496,7 @@ async function prepare(): Promise<void> {
       for (const row of legacy.rows as { id: number; payout_details: string }[]) {
         await once("UPDATE creators SET payout_details = $1 WHERE id = $2 AND payout_details = $3", [seal(row.payout_details), row.id, row.payout_details]);
       }
+      await moveImagesToBlob();
       return;
     }
   } catch (error) {

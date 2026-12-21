@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { all, get, run, tx } from "../db";
 import { getViewer } from "../auth";
 import { seal } from "../secret-box";
+import { removeFile, storeDataUrl, storeFile } from "../files";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
@@ -213,11 +214,11 @@ export async function updateStudio(_prev: ActionState, formData: FormData): Prom
     const location = text(formData.get("location"));
     const bio = text(formData.get("bio"));
     const fieldErrors: Record<string, string> = {};
-    const imageValues: Partial<Record<"profile_image_data" | "cover_image_data", string>> = {};
+    const uploads: Partial<Record<"profile" | "cover", File>> = {};
     if (name.length < 2 || name.length > 80) fieldErrors.name = "Use between 2 and 80 characters.";
     if (location.length < 2 || location.length > 80) fieldErrors.location = "Where the work happens, e.g. “Kano, Nigeria”.";
     if (bio.length > 600) fieldErrors.bio = "Keep it under 600 characters.";
-    for (const [field, column] of [["profileImage", "profile_image_data"], ["coverImage", "cover_image_data"]] as const) {
+    for (const [field, kind] of [["profileImage", "profile"], ["coverImage", "cover"]] as const) {
       const file = formData.get(field);
       if (!(file instanceof File) || file.size === 0) continue;
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -225,25 +226,29 @@ export async function updateStudio(_prev: ActionState, formData: FormData): Prom
       } else if (file.size > 2 * 1024 * 1024) {
         fieldErrors[field] = "Image must be 2 MB or smaller.";
       } else {
-        const bytes = Buffer.from(await file.arrayBuffer());
-        imageValues[column] = `data:${file.type};base64,${bytes.toString("base64")}`;
+        uploads[kind] = file;
       }
     }
-    const existingImages = await get<{ profile_image_data: string | null; cover_image_data: string | null }>(
-      "SELECT profile_image_data, cover_image_data FROM creators WHERE id = ?",
+    const existingImages = await get<{ profile_image_path: string | null; cover_image_path: string | null }>(
+      "SELECT profile_image_path, cover_image_path FROM creators WHERE id = ?",
       viewer.creatorId,
     );
-    if (!imageValues.profile_image_data && !existingImages?.profile_image_data) {
+    if (!uploads.profile && !existingImages?.profile_image_path) {
       fieldErrors.profileImage = "Add a profile picture to complete your public profile.";
     }
-    if (!imageValues.cover_image_data && !existingImages?.cover_image_data) {
+    if (!uploads.cover && !existingImages?.cover_image_path) {
       fieldErrors.coverImage = "Add a cover picture to complete your public profile.";
     }
     if (Object.keys(fieldErrors).length) return { fieldErrors };
+    // Upload first; the replaced files are deleted only once the row points at the new ones.
+    const store = async (file?: File) => (file ? storeFile(`creators/${viewer.creatorId}`, Buffer.from(await file.arrayBuffer()), file.type) : null);
+    const [profilePath, coverPath] = [await store(uploads.profile), await store(uploads.cover)];
     await run(
-      "UPDATE creators SET name = ?, initials = ?, location = ?, bio = ?, profile_image_data = COALESCE(?, profile_image_data), cover_image_data = COALESCE(?, cover_image_data) WHERE id = ?",
-      name, initialsOf(name), location, bio, imageValues.profile_image_data ?? null, imageValues.cover_image_data ?? null, viewer.creatorId,
+      "UPDATE creators SET name = ?, initials = ?, location = ?, bio = ?, profile_image_path = COALESCE(?, profile_image_path), cover_image_path = COALESCE(?, cover_image_path) WHERE id = ?",
+      name, initialsOf(name), location, bio, profilePath, coverPath, viewer.creatorId,
     );
+    if (profilePath) await removeFile(existingImages?.profile_image_path ?? null);
+    if (coverPath) await removeFile(existingImages?.cover_image_path ?? null);
     refreshCreator();
     return { ok: true, message: "Studio profile saved." };
   });
@@ -260,10 +265,11 @@ export async function saveCreatorProfileImage(_prev: ActionState, formData: Form
       return { fieldErrors: { image: "Choose a JPG, PNG or WebP image." } };
     }
     if (file.size > 2 * 1024 * 1024) return { fieldErrors: { image: "Image must be 2 MB or smaller." } };
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const data = `data:${file.type};base64,${bytes.toString("base64")}`;
-    const column = kind === "profile" ? "profile_image_data" : "cover_image_data";
-    await run(`UPDATE creators SET ${column} = ? WHERE id = ?`, data, viewer.creatorId);
+    const column = kind === "profile" ? "profile_image_path" : "cover_image_path";
+    const previous = await get<{ path: string | null }>(`SELECT ${column} AS path FROM creators WHERE id = ?`, viewer.creatorId);
+    const pathname = await storeFile(`creators/${viewer.creatorId}`, Buffer.from(await file.arrayBuffer()), file.type);
+    await run(`UPDATE creators SET ${column} = ? WHERE id = ?`, pathname, viewer.creatorId);
+    await removeFile(previous?.path ?? null);
     revalidatePath(`/creators/${viewer.creatorId}`);
     revalidatePath("/creator/settings");
     return { ok: true, message: kind === "profile" ? "Profile picture updated." : "Cover picture updated." };
@@ -528,6 +534,8 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
 
   const now = Date.now();
   const slug = await slugify(title);
+  // The image goes to Blob storage before the transaction; only its pathname is saved.
+  const imagePath = imageData ? await storeDataUrl(`campaigns/${viewer.id}`, imageData) : null;
   const creatorId = await tx(async () => {
     let id = viewer.creatorId;
     if (id == null) {
@@ -548,7 +556,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     if (creator.barred_at) throw new Refusal("This creator account is barred from publishing campaigns.");
     const campaignId = (await run(
       `INSERT INTO campaigns (slug, creator_id, title, short_title, category, location, summary, summary_short, story,
-         hero_caption, image_data, currency, goal, status, duration_days, created_at)
+         hero_caption, image_path, currency, goal, status, duration_days, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?) RETURNING id`,
       slug,
       id,
@@ -560,7 +568,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
       summary.length > 140 ? `${summary.slice(0, 138).trimEnd()}…` : summary,
       JSON.stringify([summary]),
       `${category} · 16:10`,
-      imageData || null,
+      imagePath,
       currency,
       goal,
       duration,
