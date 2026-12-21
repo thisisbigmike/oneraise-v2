@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { Pool, types, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { seedDatabase, type SeedValue } from "./seed";
+import { seal } from "./secret-box";
 
 /**
  * The one Postgres database behind the site: Neon, provisioned through the
@@ -438,6 +439,11 @@ async function prepare(): Promise<void> {
       await once("ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS image_data TEXT");
       await once("CREATE TABLE IF NOT EXISTS campaign_drafts (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, updated_at BIGINT NOT NULL)");
       await once("ALTER TABLE users ADD COLUMN IF NOT EXISTS manages_admins BIGINT NOT NULL DEFAULT 0");
+      // Payout details saved before they were encrypted (see secret-box.ts).
+      const legacy = await once("SELECT id, payout_details FROM creators WHERE payout_details IS NOT NULL AND payout_details NOT LIKE 'v1.%'");
+      for (const row of legacy.rows as { id: number; payout_details: string }[]) {
+        await once("UPDATE creators SET payout_details = $1 WHERE id = $2 AND payout_details = $3", [seal(row.payout_details), row.id, row.payout_details]);
+      }
       return;
     }
   } catch (error) {

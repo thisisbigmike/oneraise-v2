@@ -108,6 +108,7 @@ site these links therefore go nowhere until a mail service is added.
 | --- | --- |
 | `DATABASE_URL` | Pooled Postgres connection string (set by the Neon integration, per environment) |
 | `DATABASE_URL_UNPOOLED` | Direct connection, used by `npm run db:reset` when present |
+| `ONERAISE_ENCRYPTION_KEY` | 32 random bytes, base64. Encrypts payout details and two-factor secrets (`src/server/secret-box.ts`). Production has its own; Preview and Development share one because they share `oneraise-dev`. Losing it makes that data unreadable |
 | `ONERAISE_EMAIL_PREVIEW` | `1` shows auth links on screen in production builds |
 
 ## How it fits together
