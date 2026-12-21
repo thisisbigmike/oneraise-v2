@@ -79,7 +79,7 @@ export const privacyContent: ContentPageData = {
       ],
       list: [
         "Identity, name, email, country, and for creators the documents an identity check requires",
-        "Payment, card or bank details, held by our payment processor, never stored on our servers in full",
+        "Payment details: card details are held by our payment processor and never stored on our servers; a creator's payout bank account or wallet address is stored encrypted",
         "Activity, donations, milestone reviews, disputes raised, and support requests",
       ],
     },
@@ -95,6 +95,7 @@ export const privacyContent: ContentPageData = {
       heading: "Who we share it with",
       paragraphs: [
         "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
+        "The services that run the site on our behalf: Vercel (hosting, file storage for photos and identity documents, and cookie-free page-view analytics), Neon (our database) and our email provider (to send sign-in, verification and donation emails).",
       ],
     },
     {
