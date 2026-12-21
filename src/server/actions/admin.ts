@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { all, get, run, tx } from "../db";
 import { clientIp, getViewer } from "../auth";
 import { PREVIEW_LINKS, issueToken } from "../account";
 import { clearTwoFactor } from "../two-factor";
+import { notifyRefund, notifyStageReleased, sendResetEmail } from "../notify";
 import {
   DISPUTE_DEADLINE,
   DomainError,
@@ -86,9 +88,10 @@ export async function decideDispute(_prev: ActionState, formData: FormData): Pro
     }
     if (option !== "release" && option !== "refund") return { error: "Choose a decision." };
 
+    let refundCode: string | null = null;
     await tx(async () => {
       if (option === "release") await releaseMilestone(m.id, actor, `Case ${d.code}: ${reason}`);
-      else await refundMilestone(m.id, actor, `Case ${d.code}: ${reason}`);
+      else refundCode = await refundMilestone(m.id, actor, `Case ${d.code}: ${reason}`);
       await run(
         "UPDATE disputes SET status = 'resolved', decision = ?, decided_by = ?, decided_at = ?, reason = ?, assignee_id = COALESCE(assignee_id, ?) WHERE id = ?",
         option,
@@ -99,6 +102,8 @@ export async function decideDispute(_prev: ActionState, formData: FormData): Pro
         d.id,
       );
     });
+    if (option === "release") after(() => notifyStageReleased(m.id));
+    else after(() => notifyRefund(refundCode));
     return {
       ok: true,
       message:
@@ -130,6 +135,7 @@ export async function releaseFromQueue(formData: FormData): Promise<void> {
       actor,
       state === "held" ? "Hold lifted after review. Evidence complete against terms." : "Window closed with no disputes. Evidence complete against terms.",
     );
+    after(() => notifyStageReleased(m.id));
   });
 }
 
@@ -152,7 +158,10 @@ export async function releaseAllClear(): Promise<void> {
     const due = await all<MilestoneRow>("SELECT * FROM milestones WHERE state = 'submitted' AND window_ends_at <= ?", Date.now());
     await tx(async () => {
       for (const m of due) {
-        if (await releaseState(m) === "clear") await releaseMilestone(m.id, actor, "Window closed with no disputes. Released in a batch from the queue.");
+        if (await releaseState(m) === "clear") {
+          await releaseMilestone(m.id, actor, "Window closed with no disputes. Released in a batch from the queue.");
+          after(() => notifyStageReleased(m.id));
+        }
       }
     });
   });
@@ -196,7 +205,8 @@ export async function decideIdentity(_prev: ActionState, formData: FormData): Pr
         await run("UPDATE identity_checks SET status = 'rejected', decided_at = ?, decided_by = ?, note = ? WHERE id = ?", now, actor.id, note, check.id);
         await run("UPDATE creators SET kyc_status = 'rejected' WHERE id = ?", check.creator_id);
         for (const live of await all<{ id: number }>("SELECT id FROM campaigns WHERE creator_id = ? AND status IN ('live', 'paused')", check.creator_id)) {
-          await refundCampaign(live.id, actor, `Identity rejected: ${note}`, "Identity rejected", "refunded", "Identity");
+          const code = await refundCampaign(live.id, actor, `Identity rejected: ${note}`, "Identity rejected", "refunded", "Identity");
+          after(() => notifyRefund(code));
         }
         await audit(actor, "Identity", `${creator.name} · rejected`, note, null);
       });
@@ -282,6 +292,7 @@ export async function decideModeration(_prev: ActionState, formData: FormData): 
 
     if (option === "takedown") {
       const code = await refundCampaign(c.id, actor, `Policy ${policy}. ${reports} reports.`, "Campaign taken down", "taken_down", "Takedown");
+      after(() => notifyRefund(code));
       await run("UPDATE creators SET barred_at = ? WHERE id = ?", now, c.creator_id);
       await run("UPDATE reports SET status = 'actioned', resolved_at = ? WHERE campaign_id = ? AND status = 'open'", now, c.id);
       return {
@@ -364,6 +375,7 @@ export async function sendResetFor(_prev: ActionState, formData: FormData): Prom
     const actor = await staff();
     const user = await targetUser(formData, actor);
     const token = await issueToken(user.id, "reset", 24 * HOUR);
+    after(() => sendResetEmail(user, token, { bySupport: true }));
     await audit(actor, "Account", `${user.name} · password reset sent`, "Reset link issued by support.", null);
     return {
       ok: true,

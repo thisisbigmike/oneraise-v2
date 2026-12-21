@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { all, get, run, tx } from "../db";
 import { getViewer } from "../auth";
 import { seal } from "../secret-box";
 import { removeFile, storeDataUrl, storeFile } from "../files";
+import { notifyStageSubmitted } from "../notify";
 import { head } from "@vercel/blob";
 import { IDENTITY_DOCUMENTS, IDENTITY_FILE_TYPES, IDENTITY_MAX_BYTES, identityFolder } from "@/lib/identity";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
@@ -129,6 +131,7 @@ export async function submitStage(_prev: ActionState, formData: FormData): Promi
       );
     });
     refreshCreator();
+    after(() => notifyStageSubmitted(m.id));
     return { ok: true, message: `Submitted. ${c.backers} donors can now review it for 72 hours.` };
   });
 }

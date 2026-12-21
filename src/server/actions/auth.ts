@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { get, run, tx } from "../db";
 import { clientIp, createSession, currentSessionId, destroySession, getViewer, safeNext } from "../auth";
 import { PREVIEW_LINKS, consumeToken, issueToken, lockedUntil } from "../account";
 import { hashPassword, passwordProblem, verifyPassword } from "../password";
 import { guardForm } from "../guard";
+import { sendResetEmail, sendUnlockEmail, sendVerifyEmail } from "../notify";
 import { isTrustedDevice, startChallenge, twoFactorUser } from "../two-factor";
 import { HOUR, MINUTE, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
@@ -123,7 +125,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
     }
     return id;
   });
-  await issueToken(userId, "verify", 30 * MINUTE);
+  const verifyToken = await issueToken(userId, "verify", 30 * MINUTE);
+  after(() => sendVerifyEmail({ name, email }, verifyToken));
   await createSession(userId);
   revalidatePath("/", "layout");
   redirect(next ? `/welcome?next=${encodeURIComponent(next)}` : "/welcome");
@@ -140,11 +143,12 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
   if (!EMAIL.test(email)) return { error: "Enter the email address on your account." };
   const blocked = await guardForm("password-reset");
   if (blocked) return { error: blocked };
-  const user = await get<{ id: number }>("SELECT id FROM users WHERE email = ?", email);
+  const user = await get<{ id: number; name: string; email: string }>("SELECT id, name, email FROM users WHERE email = ?", email);
   // Same answer either way, so the form can't be used to discover accounts.
   const result: ActionState = { ok: true };
   if (user) {
     const token = await issueToken(user.id, "reset", 30 * MINUTE);
+    after(() => sendResetEmail(user, token));
     if (PREVIEW_LINKS) result.link = `/reset-password?token=${token}`;
   }
   return result;
@@ -186,6 +190,7 @@ export async function resendVerification(): Promise<ActionState> {
   if (!viewer) return { error: "Sign in to verify your email." };
   if (viewer.emailVerified) return { ok: true, message: "Your email is already verified." };
   const token = await issueToken(viewer.id, "verify", 30 * MINUTE);
+  after(() => sendVerifyEmail(viewer, token));
   return { ok: true, message: `Sent a fresh link to ${viewer.email}.`, link: PREVIEW_LINKS ? `/verify-email/confirm?token=${token}` : undefined };
 }
 
@@ -193,10 +198,11 @@ export async function sendUnlockLink(_prev: ActionState, formData: FormData): Pr
   const email = text(formData.get("email")).toLowerCase();
   const blocked = await guardForm("unlock");
   if (blocked) return { error: blocked };
-  const user = await get<{ id: number }>("SELECT id FROM users WHERE email = ?", email);
+  const user = await get<{ id: number; name: string; email: string }>("SELECT id, name, email FROM users WHERE email = ?", email);
   const result: ActionState = { ok: true, message: `If ${email} has an account, an unlock link is on its way.` };
   if (user) {
     const token = await issueToken(user.id, "unlock", HOUR);
+    after(() => sendUnlockEmail(user, token));
     if (PREVIEW_LINKS) result.link = `/locked-account/unlock?token=${token}`;
   }
   return result;
