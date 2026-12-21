@@ -148,6 +148,7 @@ function navItems(active: CreatorActive, shell: CreatorShellData): SidebarItem[]
   if (shell.active) {
     items.push({ icon: "external-link", label: "View campaign", href: `/campaigns/${shell.active.slug}` });
   }
+  if (shell.isAdmin) items.push({ icon: "lock", label: "Admin dashboard", href: "/admin" });
   return items;
 }
 

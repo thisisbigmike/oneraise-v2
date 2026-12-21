@@ -100,9 +100,14 @@ export async function getCreatorShell(viewer: Viewer): Promise<CreatorShellData>
   const pending = active
     ? (await get<{ n: number }>("SELECT COUNT(*) AS n FROM milestones WHERE campaign_id = ? AND state = 'current'", active.id))!.n
     : 0;
+  // An admin's viewer carries their own name; the creator pages show the studio's.
+  const studio = viewer.role === "admin" && viewer.creatorId != null
+    ? await get<{ name: string; initials: string }>("SELECT name, initials FROM creators WHERE id = ?", viewer.creatorId)
+    : null;
   return {
-    creatorName: viewer.displayName,
-    creatorInitials: viewer.initials,
+    isAdmin: viewer.role === "admin",
+    creatorName: studio?.name ?? viewer.displayName,
+    creatorInitials: studio?.initials ?? viewer.initials,
     campaigns: campaigns.map((c) => summary(c, now)),
     active: active ? summary(active, now) : null,
     pendingStageCount: pending,

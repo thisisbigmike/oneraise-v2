@@ -304,6 +304,8 @@ export interface CreatorCampaignSummary {
 }
 
 export interface CreatorShellData {
+  /** Also an admin: the sidebar links back to the admin dashboard. */
+  isAdmin: boolean;
   creatorName: string;
   creatorInitials: string;
   campaigns: CreatorCampaignSummary[];

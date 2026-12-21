@@ -26,7 +26,8 @@ export function AuthShell({
     <div style={{ background: "hsl(var(--canvas))", minHeight: "100vh" }}>
       {/* Desktop */}
       <div className={styles.desktopOnly}>
-        <PillNav end={topBarRight} />
+        {/* Floating, so the context panel's colour runs up behind the bar to the top of the page. */}
+        <PillNav end={topBarRight} float />
         {/*
          * `640px 1fr` overflowed between 1024 and 1440: the context panel's own
          * min-content is wider than the leftover `1fr` there. Giving the panel
@@ -36,12 +37,13 @@ export function AuthShell({
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 640px) minmax(min-content, 1fr)" }}>
           <div
             style={{
-              padding: "64px clamp(24px, 6vw, 120px)",
+              // 78px clears the floating bar (14px offset + 64px bar).
+              padding: "calc(78px + 64px) clamp(24px, 6vw, 120px) 64px",
               display: "flex",
               flexDirection: "column",
               gap: 28,
               minWidth: 0,
-              minHeight: "calc(100vh - 78px)",
+              minHeight: "100vh",
             }}
           >
             {children}
@@ -50,7 +52,7 @@ export function AuthShell({
             style={{
               background: "hsl(var(--secondary))",
               borderLeft: "1px solid hsl(var(--border))",
-              padding: "clamp(24px, 4vw, 56px)",
+              padding: "calc(78px + clamp(24px, 4vw, 56px)) clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px)",
               display: "flex",
               flexDirection: "column",
               minWidth: 0,

@@ -117,7 +117,9 @@ export { homeFor };
 export async function requireViewer(next: string, roles?: Role[]): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) redirect(`/signin?next=${encodeURIComponent(next)}`);
-  if (roles && !roles.includes(viewer.role)) redirect(homeFor(viewer.role));
+  // An admin who also owns a creator profile can open its dashboard (the creator/admin switch).
+  const allowed = !roles || roles.includes(viewer.role) || (roles.includes("creator") && viewer.creatorId != null);
+  if (!allowed) redirect(homeFor(viewer.role));
   // Admin pages stay closed until the account has two-factor.
   if (roles?.includes("admin") && !viewer.twoFactor) redirect("/account/two-factor?required=admin");
   return viewer;
