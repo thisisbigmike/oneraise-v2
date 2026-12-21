@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { all, get, run, tx } from "../db";
 import { getViewer } from "../auth";
+import { seal } from "../secret-box";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
@@ -323,7 +324,8 @@ export async function addPayoutAccount(_prev: ActionState, formData: FormData): 
     const result = await run(
       "UPDATE creators SET payout_account = ?, payout_details = ?, payout_currency = ?, kyc_status = CASE WHEN kyc_status = 'verified' THEN 'stale' ELSE kyc_status END, kyc_verified_at = CASE WHEN kyc_status = 'verified' THEN NULL ELSE kyc_verified_at END WHERE id = ? AND payout_account IS NULL",
       accountLabel,
-      JSON.stringify(details),
+      // Account numbers and wallet addresses are stored encrypted; the label above is the only readable copy.
+      seal(JSON.stringify(details)),
       currency,
       viewer.creatorId,
     );
