@@ -194,7 +194,6 @@ export function seedDatabase(insert: SeedInsert): void {
     role: "donor" | "creator" | "admin";
     country: string;
     staffTitle?: string;
-    twoFactor?: boolean;
     card?: [string, string];
     createdDaysAgo: number;
     notify?: Record<string, boolean>;
@@ -210,7 +209,8 @@ export function seedDatabase(insert: SeedInsert): void {
       u.role,
       u.staffTitle ?? null,
       daysAgo(u.createdDaysAgo - 0.01),
-      u.twoFactor ? 1 : 0,
+      // Two-factor needs a real authenticator secret, so no seeded account has it.
+      0,
       u.card?.[0] ?? null,
       u.card?.[1] ?? null,
       JSON.stringify(u.notify ?? {}),
@@ -224,7 +224,6 @@ export function seedDatabase(insert: SeedInsert): void {
     name: "Amina Bala",
     role: "donor",
     country: "Nigeria",
-    twoFactor: true,
     card: ["Visa ending 4021", "09/2029"],
     createdDaysAgo: 69,
     notify: { window_closing: true, refund_issued: true, creator_updates: false, new_campaigns: false },
@@ -235,7 +234,6 @@ export function seedDatabase(insert: SeedInsert): void {
     role: "admin",
     country: "Nigeria",
     staffTitle: "Trust & safety",
-    twoFactor: true,
     createdDaysAgo: 400,
   });
   const ruth = user({
@@ -244,7 +242,6 @@ export function seedDatabase(insert: SeedInsert): void {
     role: "admin",
     country: "Nigeria",
     staffTitle: "Trust & safety",
-    twoFactor: true,
     createdDaysAgo: 380,
   });
 
@@ -270,7 +267,6 @@ export function seedDatabase(insert: SeedInsert): void {
       name: c.owner,
       role: "creator",
       country: c.ownerCountry,
-      twoFactor: c.kyc === "verified" || c.kyc === "stale",
       createdDaysAgo: c.createdDaysAgo,
       notify: creatorNotify,
     });

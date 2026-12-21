@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /** A subject-access export of one account: profile, donations, reviews, follows. Never includes the password hash. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer();
-  if (viewer?.role !== "admin") return new Response("Staff only.", { status: 403 });
+  if (viewer?.role !== "admin" || !viewer.twoFactor) return new Response("Staff only, with two-factor on.", { status: 403 });
   const id = Number((await params).id);
   const user = await get<Record<string, unknown>>(
     `SELECT id, email, name, country, role, email_verified_at, two_factor, suspended_at, card_label, notify_prefs,

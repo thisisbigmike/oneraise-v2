@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-status";
 import { changePassword, signOutOtherSessions } from "@/server/actions/auth";
@@ -221,6 +222,9 @@ export function SecurityCard({
       <PasswordRow changedLabel={passwordChanged} />
       <Row>
         <RowText label="Two-factor authentication" badge={twoFactor ? "On" : "Off"} meta={twoFactorMeta} />
+        <Link href="/account/two-factor" className="ms-btn ms-btn--secondary ms-btn--md">
+          {twoFactor ? "Manage" : "Set up"}
+        </Link>
       </Row>
       <SessionsRow count={sessionsCount} meta={sessionsMeta} />
     </Card>

@@ -70,6 +70,7 @@ interface SessionRow {
   role: Role;
   staff_title: string | null;
   manages_admins: number;
+  two_factor: number;
   email_verified_at: number | null;
   suspended_at: number | null;
   expires_at: number;
@@ -82,7 +83,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const row = await get<SessionRow>(
-    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.email_verified_at, u.suspended_at, s.expires_at,
+    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.two_factor, u.email_verified_at, u.suspended_at, s.expires_at,
             c.id AS creator_id, c.name AS creator_name, c.initials AS creator_initials
      FROM sessions s
      JOIN users u ON u.id = s.user_id
@@ -103,6 +104,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     initials: isCreator ? row.creator_initials! : initialsOf(row.name),
     emailVerified: row.email_verified_at != null,
     managesAdmins: row.role === "admin" && row.manages_admins === 1,
+    twoFactor: row.two_factor === 1,
   };
 });
 
@@ -116,6 +118,8 @@ export async function requireViewer(next: string, roles?: Role[]): Promise<Viewe
   const viewer = await getViewer();
   if (!viewer) redirect(`/signin?next=${encodeURIComponent(next)}`);
   if (roles && !roles.includes(viewer.role)) redirect(homeFor(viewer.role));
+  // Admin pages stay closed until the account has two-factor.
+  if (roles?.includes("admin") && !viewer.twoFactor) redirect("/account/two-factor?required=admin");
   return viewer;
 }
 

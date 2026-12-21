@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { all, get, run, tx } from "../db";
 import { clientIp, getViewer } from "../auth";
 import { PREVIEW_LINKS, issueToken } from "../account";
+import { clearTwoFactor } from "../two-factor";
 import {
   DISPUTE_DEADLINE,
   DomainError,
@@ -31,6 +32,7 @@ type Staff = Actor & { managesAdmins: boolean };
 async function staff(): Promise<Staff> {
   const viewer = await getViewer();
   if (!viewer || viewer.role !== "admin") throw new Refusal("Only trust & safety staff can do that.");
+  if (!viewer.twoFactor) throw new Refusal("Turn on two-factor before using admin tools.");
   return { id: viewer.id, name: viewer.name, source: await clientIp(), managesAdmins: viewer.managesAdmins };
 }
 
@@ -376,8 +378,8 @@ export async function resetTwoFactor(_prev: ActionState, formData: FormData): Pr
     const actor = await staff();
     const user = await targetUser(formData, actor);
     await tx(async () => {
-      await run("UPDATE users SET two_factor = 0 WHERE id = ?", user.id);
-      await audit(actor, "Account", `${user.name} · two-factor reset`, "Two-factor cleared by support; the user re-enrols at next sign-in.", null);
+      await clearTwoFactor(user.id);
+      await audit(actor, "Account", `${user.name} · two-factor reset`, "Two-factor cleared by support; the user sets it up again from their account.", null);
     });
     return { ok: true, message: `Two-factor reset for ${user.name}.` };
   });

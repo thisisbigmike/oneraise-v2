@@ -279,7 +279,7 @@ function SettingsBody({ data }: { data: CreatorSettingsData }) {
       <SecurityCard
         passwordChanged={data.passwordChanged}
         twoFactor={data.twoFactor}
-        twoFactorMeta={data.campaignLive ? "Cannot be turned off while a campaign is live." : "Required before a campaign can draw down."}
+        twoFactorMeta={data.twoFactor ? (data.campaignLive ? "Can't be turned off while a campaign is live." : "Authenticator app.") : "Off. Strongly recommended before your campaign draws down."}
         sessionsCount={data.sessionsCount}
         sessionsMeta={data.sessionsMeta}
       />

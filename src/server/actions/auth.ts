@@ -6,6 +6,7 @@ import { get, run, tx } from "../db";
 import { clientIp, createSession, currentSessionId, destroySession, getViewer, safeNext } from "../auth";
 import { PREVIEW_LINKS, consumeToken, issueToken, lockedUntil } from "../account";
 import { hashPassword, passwordProblem, verifyPassword } from "../password";
+import { isTrustedDevice, startChallenge, twoFactorUser } from "../two-factor";
 import { HOUR, MINUTE, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
 import type { ActionState } from "@/lib/view-models";
@@ -50,6 +51,11 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     return { error: "This account is suspended. Contact support to have it reviewed.", values: { email } };
   }
 
+  // With two-factor on, the password only earns a challenge; /two-factor opens the session.
+  if ((await twoFactorUser(user.id)).two_factor === 1 && !(await isTrustedDevice(user.id))) {
+    await startChallenge(user.id, next);
+    redirect("/two-factor");
+  }
   await createSession(user.id);
   revalidatePath("/", "layout");
   if (formData.get("stay") === "1") return { ok: true };
@@ -157,6 +163,11 @@ export async function resetPassword(_prev: ActionState, formData: FormData): Pro
     const email = (await get<{ email: string }>("SELECT email FROM users WHERE id = ?", userId))!.email;
     await run("INSERT INTO login_attempts (email, at, ip, success) VALUES (?, ?, 'reset', 1)", email, Date.now());
   });
+  // A reset link proves the inbox, not the second factor.
+  if ((await twoFactorUser(userId)).two_factor === 1) {
+    await startChallenge(userId, null);
+    redirect("/two-factor");
+  }
   await createSession(userId);
   revalidatePath("/", "layout");
   redirect(homeFor(user.role));
