@@ -17,8 +17,9 @@ import styles from "./hero.module.css";
  *   school  Emmanuel Ikwuegbu: a charity's school visit, Port Harcourt  unsplash.com/photos/VC6MGt9ZoBA
  *   water   Wietse Jongsma: a village hand pump                       unsplash.com/photos/iY1lQrSFtag
  *
- * Each has two crops: <file>.jpg (16:9) with the people in the upper half,
- * clear of the text, and <file>-phone.jpg (square) for the top of a phone.
+ * Each has two crops: <file>-wide.jpg (16:9), with faces above or beside the
+ * text, and <file>-phone.jpg (square) for the top of a phone. Give a new crop a
+ * new name: the old one stays in browsers and the image optimiser's cache.
  */
 const SLIDES = [
   { file: "shore", alt: "People carry a heavy load together along a shore covered in driftwood" },
@@ -86,11 +87,13 @@ function Photo({ file, alt, first, onReady }: { file: string; alt: string; first
   const phone = getImageProps({ ...common, src: `/images/hero/${file}-phone.jpg`, width: 1200, height: 1200 }).props;
   const { props } = getImageProps({
     ...common,
-    src: `/images/hero/${file}.jpg`,
+    src: `/images/hero/${file}-wide.jpg`,
     width: 2400,
     height: 1350,
     loading: "eager",
     fetchPriority: first ? "high" : "low",
+    // Drawn in the same step as the slide it's on. Left to itself the browser may draw the slide first and the photo later.
+    decoding: "sync",
   });
   return (
     <picture>

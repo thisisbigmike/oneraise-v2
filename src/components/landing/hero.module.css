@@ -6,7 +6,8 @@
  *
  * Two layouts. On a phone the picture fills the top of the hero and fades into
  * a dark lower half that holds the text. From 640px up it fills the whole
- * hero, with the text low enough to leave faces in the upper half clear.
+ * hero with the text in the centre, so the photos are cropped to keep faces
+ * above it or beside it.
  *
  * A NOTE ON COLOUR OVER THE PHOTO
  * The scrim is dark in both themes, so anything sitting on it wants the
@@ -72,6 +73,8 @@
   object-fit: cover;
   object-position: 50% 30%;
   user-select: none;
+  /* The wide crops say where to hold on when the window is wider than they are. */
+  --hold: 60%;
 }
 
 .current .photo {
@@ -98,7 +101,8 @@
 
 /*
  * Two scrims. This one darkens the top edge, for the header, which has no
- * background of its own until the page scrolls. The one that
+ * background of its own until the page scrolls, and the bottom edge, for the
+ * slideshow's controls. The one that
  * carries the text is on .content below, so it always starts where the text
  * does, whatever the height of the screen or the size of the type.
  *
@@ -109,13 +113,15 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    180deg,
-    hsl(var(--shadow-color) / 0.7),
-    hsl(var(--shadow-color) / 0.62) 60px,
-    hsl(var(--shadow-color) / 0.28) 120px,
-    transparent 200px
-  );
+  background:
+    linear-gradient(
+      180deg,
+      hsl(var(--shadow-color) / 0.7),
+      hsl(var(--shadow-color) / 0.62) 60px,
+      hsl(var(--shadow-color) / 0.28) 120px,
+      transparent 200px
+    ),
+    linear-gradient(0deg, hsl(var(--shadow-color) / 0.72), hsl(var(--shadow-color) / 0.5) 60px, transparent 190px);
 }
 
 /* --- Text ----------------------------------------------------------------- */
@@ -315,6 +321,7 @@
 
 @media (min-width: 640px) {
   .hero {
+    justify-content: center;
     min-height: 600px;
     max-height: 760px;
   }
@@ -323,20 +330,24 @@
     height: 100%;
   }
 
+  .photo {
+    object-position: 50% var(--hold);
+  }
+
   .content {
     gap: 20px;
-    padding: 0 64px 84px;
+    padding: 0 64px;
   }
 
   .content::before {
-    inset: -190px 0 0;
-    background: linear-gradient(
-      180deg,
-      transparent,
-      hsl(var(--shadow-color) / 0.4) 110px,
-      hsl(var(--shadow-color) / 0.72) 185px,
-      hsl(var(--shadow-color) / 0.76) 300px,
-      hsl(var(--shadow-color) / 0.88)
+    inset: -240px 0;
+    background: radial-gradient(
+      ellipse 54% 50% at 50% 50%,
+      hsl(var(--shadow-color) / 0.8),
+      hsl(var(--shadow-color) / 0.78) 50%,
+      hsl(var(--shadow-color) / 0.5) 72%,
+      hsl(var(--shadow-color) / 0.18) 87%,
+      transparent
     );
   }
 
@@ -380,7 +391,7 @@
 
   .content {
     gap: 22px;
-    padding: 0 120px clamp(80px, 10.5svh, 100px);
+    padding: 0 120px;
   }
 
   .heading {
