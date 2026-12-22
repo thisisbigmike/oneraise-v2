@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { all, get, run, tx } from "../db";
 import { destroySession, getViewer } from "../auth";
 import { DISPUTE_DEADLINE, OPEN_DISPUTE, campaignById, nextCode, pledgeShares } from "../domain";
+import { clearTwoFactor } from "../two-factor";
 import { COUNTRY_NAMES } from "@/lib/countries";
 import type { ActionState } from "@/lib/view-models";
 
@@ -101,7 +102,11 @@ export async function updateNotifications(_prev: ActionState, formData: FormData
   return { ok: true, message: "Notification settings saved." };
 }
 
-/** Closing is only possible once nothing the donor donated is still held in escrow. */
+/**
+ * Closing is only possible once nothing the donor donated is still held in
+ * escrow. The account keeps nothing that says whose it was, and the same
+ * Google account can sign up afresh. Donation records stay (see CLOSED_DONOR).
+ */
 export async function closeAccount(): Promise<ActionState> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in again first." };
@@ -114,14 +119,19 @@ export async function closeAccount(): Promise<ActionState> {
   let held = 0;
   for (const p of pledges) held += pledgeShares(p.amount, p.refunded, (await campaignById(p.campaign_id))!).inEscrow;
   if (held >= 0.5) return { error: "Your account can close once every milestone you fund has settled." };
+  const closedEmail = `closed-${viewer.id}-${randomBytes(4).toString("hex")}@deleted.invalid`;
   await tx(async () => {
     await run(
-      "UPDATE users SET name = 'Closed account', email = ?, password_hash = ?, suspended_at = ? WHERE id = ?",
-      `closed-${viewer.id}-${randomBytes(4).toString("hex")}@deleted.invalid`,
+      "UPDATE users SET name = 'Closed account', email = ?, password_hash = ?, google_sub = NULL, suspended_at = ? WHERE id = ?",
+      closedEmail,
       `closed$${randomBytes(16).toString("hex")}`,
       Date.now(),
       viewer.id,
     );
+    await clearTwoFactor(viewer.id);
+    // Their address is also in the sign-in history and the log of emails sent.
+    await run("DELETE FROM login_attempts WHERE email = ?", viewer.email);
+    await run("UPDATE email_log SET to_email = ? WHERE to_email = ?", closedEmail, viewer.email);
     await run("DELETE FROM follows WHERE user_id = ?", viewer.id);
     await run("DELETE FROM sessions WHERE user_id = ?", viewer.id);
   });

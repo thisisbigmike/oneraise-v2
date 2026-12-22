@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { all } from "@/server/db";
 import { getViewer } from "@/server/auth";
+import { CLOSED_DONOR, DONOR_NAME, DONOR_PLACE } from "@/server/domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "@/server/queries/creator";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +21,8 @@ export async function GET() {
   if (!campaign) return new Response("No campaign yet.", { status: 404 });
 
   const rows = await all<{ backer_name: string; backer_location: string; amount: number; tier: string | null; created_at: number }>(
-    `SELECT p.backer_name, p.backer_location, p.amount, t.label AS tier, p.created_at
-     FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id WHERE p.campaign_id = ? ORDER BY p.created_at DESC`,
+    `SELECT ${DONOR_NAME}, ${DONOR_PLACE}, p.amount, t.label AS tier, p.created_at
+     FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id ${CLOSED_DONOR} WHERE p.campaign_id = ? ORDER BY p.created_at DESC`,
     campaign.id,
   );
   const body = [

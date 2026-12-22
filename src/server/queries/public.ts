@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
 import {
+  CLOSED_DONOR,
+  DONOR_NAME,
   PHASE_LABEL,
   acceptsPledges,
   available,
@@ -275,8 +277,8 @@ export async function getCampaignPage(
     c.id,
   );
   const backers = await all<{ id: number; backer_name: string; amount: number }>(
-    `SELECT p.id, p.backer_name, p.amount
-     FROM pledges p
+    `SELECT p.id, ${DONOR_NAME}, p.amount
+     FROM pledges p ${CLOSED_DONOR}
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT 12`,
     c.id,
   );

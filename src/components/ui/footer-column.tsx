@@ -87,7 +87,7 @@ const DEFAULT_COLUMNS: FooterColumnData[] = [
 ];
 
 const DEFAULT_CONTACT: FooterContact = {
-  email: "support@oneraise.org",
+  email: "support@oneraiseapp.com",
   phone: "+44 20 7946 0312",
   address: "Onefold Trust Services, 14 Bevis Marks, London EC3A 7BA",
 };

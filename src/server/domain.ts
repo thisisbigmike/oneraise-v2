@@ -189,6 +189,15 @@ export interface DisputeRowDb {
 
 export const OPEN_DISPUTE = "status IN ('new', 'in_review', 'awaiting_creator')";
 
+/*
+ * For queries over `pledges p` whose donors are shown to anyone but staff.
+ * Closing an account takes the donor's name and country off every page; the
+ * donation record itself keeps them.
+ */
+export const CLOSED_DONOR = "LEFT JOIN users closed ON closed.id = p.user_id AND closed.email LIKE '%@deleted.invalid'";
+export const DONOR_NAME = "COALESCE(closed.name, p.backer_name) AS backer_name";
+export const DONOR_PLACE = "CASE WHEN closed.id IS NULL THEN p.backer_location ELSE '' END AS backer_location";
+
 export const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 
 export async function milestonesByCampaign(campaignIds: number[]): Promise<Map<number, MilestoneRow[]>> {

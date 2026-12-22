@@ -4,6 +4,9 @@ import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
 import {
+  CLOSED_DONOR,
+  DONOR_NAME,
+  DONOR_PLACE,
   PLATFORM_FEE,
   available,
   campaignsWhere,
@@ -244,8 +247,8 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
 
 async function donorEntries(campaignId: number, limit: number): Promise<DonorEntry[]> {
   return (await all<{ id: number; backer_name: string; backer_location: string; amount: number; created_at: number; position: number | null }>(
-    `SELECT p.id, p.backer_name, p.backer_location, p.amount, p.created_at, t.position
-     FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id
+    `SELECT p.id, ${DONOR_NAME}, ${DONOR_PLACE}, p.amount, p.created_at, t.position
+     FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id ${CLOSED_DONOR}
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT ?`,
     campaignId,
     limit,

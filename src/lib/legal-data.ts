@@ -68,7 +68,7 @@ export const termsContent: ContentPageData = {
 export const privacyContent: ContentPageData = {
   eyebrow: "Legal",
   title: "Privacy policy",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
     "This describes what we collect to run OneRaise, why, and who else sees it. Escrow and dispute records are kept longer than most account data because they are the evidence a moderator's decision rests on.",
   sections: [
@@ -84,6 +84,14 @@ export const privacyContent: ContentPageData = {
       ],
     },
     {
+      heading: "If you use Continue with Google",
+      paragraphs: [
+        "Google sends us your name, your email address and an ID for your Google account. It also sends a link to your profile picture, which we do not use or keep. We never see your Google password, and we do not ask for your contacts, files, calendar or anything else in your Google account.",
+        "We use these to create your OneRaise account and to sign you in. After that, your name and email are used and shared like anyone else's, as this page describes. We do not use them for advertising, sell them, or use them to train AI models.",
+        "They are stored encrypted, and your email and Google account ID are deleted when your account closes. You can also disconnect OneRaise from your Google account at any time, at myaccount.google.com/connections.",
+      ],
+    },
+    {
       heading: "Why we collect it",
       paragraphs: [
         "To run escrow: matching a donation to a milestone, holding funds until a window closes, and releasing or refunding correctly.",
@@ -94,20 +102,22 @@ export const privacyContent: ContentPageData = {
     {
       heading: "Who we share it with",
       paragraphs: [
+        "Other people on OneRaise. When you donate, your name and the amount show on that campaign's page, and its creator also sees your country. If you raise funds, your creator name, location, bio and photos are public. Nobody on the site sees your email.",
         "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
-        "The services that run the site on our behalf: Vercel (hosting, file storage for photos and identity documents, and cookie-free page-view analytics), Neon (our database) and our email provider (to send sign-in, verification and donation emails).",
+        "The services that run the site on our behalf: Vercel (hosting, file storage for photos and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from) and our email provider (to send sign-in, verification and donation emails).",
       ],
     },
     {
       heading: "How long we keep it",
       paragraphs: [
-        "Escrow and dispute records are kept for seven years to satisfy financial recordkeeping requirements. Account details are kept while your account is active and for a limited period after closure.",
+        "Donation, escrow and dispute records, including the donor's name, are kept for seven years to satisfy financial recordkeeping requirements. Support messages are kept as a record of what was asked and answered.",
+        "Your other account details are kept while your account is open. When it closes, we delete your email, your sign-in history and any Google account ID from it, and take your name off every page of the site.",
       ],
     },
     {
       heading: "Your choices",
       paragraphs: [
-        "You can request an export of your data or ask us to close your account from Account settings, provided you hold no escrow. Contact us if you have a question this policy does not answer.",
+        "Donors can close their account in Account settings once none of their money is in escrow. Creators can ask us to close theirs, and anyone can ask for a copy of their data, through our contact page. Write to us there too if you have a question this policy does not answer.",
       ],
     },
   ],
