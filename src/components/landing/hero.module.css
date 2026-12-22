@@ -12,9 +12,9 @@
  * A NOTE ON COLOUR OVER THE PHOTO
  * The scrim is dark in both themes, so anything sitting on it wants the
  * system's "on dark" cream, which is what `--canvas` resolves to in the light
- * scope, and what --green-on / --amber-on / --crimson-on all point at. This
- * app never applies `.dark` (nothing in src sets that class), so reading
- * `--canvas` is correct today. If dark mode is ever switched on, these need
+ * scope, and what --green-on / --amber-on / --crimson-on all point at. Only
+ * the footer applies `.dark`, and only to itself, so reading `--canvas` is
+ * correct today. If dark mode is ever switched on, these need
  * pinning to the light primitives instead: in `.dark`, --canvas is #0C1F16 and
  * this text would go near-black on a dark photo.
  */

@@ -263,6 +263,7 @@ masters, so a change to the logo has to reach each of them:
 | Where it shows | File |
 | --- | --- |
 | Top bars, dashboard sidebars, footers, photo placeholders | `src/components/ui/brand-logo.tsx`, inline so it takes the text colour |
+| The giant name along the footer | `src/components/ui/giant-name.tsx`: the letters of the horizontal logo, with the ring as the O |
 | Browser tab and home screen | `src/app/favicon.ico`, `icon.svg`, `apple-icon.png` and `manifest.ts`, with `public/brand/icon-*.png` and `maskable-512.png` |
 | Share cards | `assets/og/logo.svg`; the home card also draws the ring large |
 | Emails, and the page shown when the site itself fails | `public/brand/logo-on-cream.png` |

@@ -1,0 +1,65 @@
+/*
+ * giant-name.module.css, the name along the foot of the page. See giant-name.tsx.
+ *
+ * Its colours are tokens that are the same in both themes: --lime for the
+ * liquid, --lime-on (the deep green) for the letters it fills.
+ */
+
+.foot {
+  position: relative;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 2.8vw, 40px);
+}
+
+/* The bottom of the letters is cut off by the edge of the page. */
+.name {
+  position: relative;
+  cursor: default;
+}
+
+.twoLines {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .oneLine {
+    display: none;
+  }
+
+  .twoLines {
+    display: block;
+  }
+}
+
+/* The lifted arc stands a little above the drawing's edge while it moves. */
+.drawing {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.glass {
+  fill: hsl(var(--lime-on));
+}
+
+.behind {
+  fill: hsl(var(--lime) / 0.5);
+}
+
+.liquid {
+  fill: hsl(var(--lime));
+}
+
+/* Closed, the arc completes the O. Open, it's lifted clear, as in the logo. */
+.arc {
+  fill: hsl(var(--lime));
+  transition:
+    transform var(--duration-surface) var(--ease-out),
+    fill var(--duration-surface) var(--ease-out);
+}
+
+.name[data-ring="closed"] .arc {
+  fill: hsl(var(--lime-on));
+  transform: translateY(9.12px);
+}
