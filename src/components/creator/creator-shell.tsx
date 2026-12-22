@@ -11,7 +11,7 @@ import {
 } from "@/components/dashboard/mobile-tab-bar";
 import { switchCampaign } from "@/server/actions/creator";
 import type { CreatorShellData } from "@/lib/view-models";
-import styles from "@/styles/responsive.module.css";
+import { Only } from "@/components/ui/only";
 
 /** The campaign picker at the top of the creator sidebar. */
 function CampaignSwitcher({ shell }: { shell: CreatorShellData }) {
@@ -201,7 +201,7 @@ export function CreatorShell({
 }) {
   return (
     <div style={{ background: "hsl(var(--canvas))" }}>
-      <div className={styles.desktopOnly}>
+      <Only layout="desktop">
         <div style={{ display: "flex", minHeight: "100vh" }}>
           <SidebarNav
             items={navItems(active, shell)}
@@ -221,8 +221,8 @@ export function CreatorShell({
             {desktop}
           </div>
         </div>
-      </div>
-      <div className={styles.mobileOnly}>
+      </Only>
+      <Only layout="mobile">
         <div
           style={{
             display: "flex",
@@ -233,7 +233,7 @@ export function CreatorShell({
           {mobile}
           <MobileTabBar items={tabItems(active)} />
         </div>
-      </div>
+      </Only>
     </div>
   );
 }

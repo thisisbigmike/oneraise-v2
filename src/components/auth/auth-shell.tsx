@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PillNav } from "@/components/ui/pill-nav";
-import styles from "@/styles/responsive.module.css";
+import { Only } from "@/components/ui/only";
 
 /**
  * The auth flow's constant shell: task on the left, live campaign or
@@ -25,7 +25,7 @@ export function AuthShell({
   return (
     <div style={{ background: "hsl(var(--canvas))", minHeight: "100vh" }}>
       {/* Desktop */}
-      <div className={styles.desktopOnly}>
+      <Only layout="desktop">
         {/* Floating, so the context panel's colour runs up behind the bar to the top of the page. */}
         <PillNav end={topBarRight} float />
         {/*
@@ -61,10 +61,10 @@ export function AuthShell({
             {contextPanel}
           </div>
         </div>
-      </div>
+      </Only>
 
       {/* Mobile */}
-      <div className={styles.mobileOnly}>
+      <Only layout="mobile">
         {mobileTopBarCenter ? (
           <PillNav size="sm" brand={<span />} center={mobileTopBarCenter} centered />
         ) : (
@@ -74,7 +74,7 @@ export function AuthShell({
           {mobileContextCard}
           {children}
         </div>
-      </div>
+      </Only>
     </div>
   );
 }

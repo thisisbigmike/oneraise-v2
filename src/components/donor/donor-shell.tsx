@@ -7,7 +7,7 @@ import {
   MobileTabBar,
   type TabBarItem,
 } from "@/components/dashboard/mobile-tab-bar";
-import styles from "@/styles/responsive.module.css";
+import { Only } from "@/components/ui/only";
 
 export type DonorActive =
   | "overview"
@@ -116,7 +116,7 @@ export function DonorShell({
 }) {
   return (
     <div style={{ background: "hsl(var(--canvas))" }}>
-      <div className={styles.desktopOnly}>
+      <Only layout="desktop">
         <div style={{ display: "flex", minHeight: "100vh" }}>
           <SidebarNav
             items={navItems(active, reviewCount)}
@@ -136,8 +136,8 @@ export function DonorShell({
             {desktop}
           </div>
         </div>
-      </div>
-      <div className={styles.mobileOnly}>
+      </Only>
+      <Only layout="mobile">
         <div
           style={{
             display: "flex",
@@ -148,7 +148,7 @@ export function DonorShell({
           {mobile}
           <MobileTabBar items={tabItems(active, reviewCount)} />
         </div>
-      </div>
+      </Only>
     </div>
   );
 }

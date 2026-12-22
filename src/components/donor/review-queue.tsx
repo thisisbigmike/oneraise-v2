@@ -7,7 +7,7 @@ import { MilestoneTrack } from "@/components/campaign/milestone-track";
 import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
 import { reviewMilestone } from "@/server/actions/donor";
 import type { ActionState, ReviewQueueItem } from "@/lib/view-models";
-import styles from "@/styles/responsive.module.css";
+import { Only } from "@/components/ui/only";
 
 /** One stage waiting on the donor's review, as a table row or a mobile card. */
 export function ReviewQueueRow({
@@ -311,7 +311,7 @@ export function ReviewDrawer({
     <div style={{ position: "fixed", inset: 0, zIndex: 40 }}>
       <div aria-hidden="true" onClick={onClose} style={{ position: "absolute", inset: 0, background: "hsl(var(--scrim) / 0.5)" }} />
       {/* Desktop: 520px right panel */}
-      <div className={styles.desktopOnly}>
+      <Only layout="desktop">
         <div
           role="dialog"
           aria-label={`Review ${item.milestoneLabel}`}
@@ -366,9 +366,9 @@ export function ReviewDrawer({
           <DrawerBody item={item} />
           <DrawerFooter {...footer} />
         </div>
-      </div>
+      </Only>
       {/* Mobile: near-full sheet */}
-      <div className={styles.mobileOnly}>
+      <Only layout="mobile">
         <div
           role="dialog"
           aria-label={`Review ${item.milestoneLabel}`}
@@ -418,7 +418,7 @@ export function ReviewDrawer({
           </div>
           <DrawerFooter {...footer} compact />
         </div>
-      </div>
+      </Only>
     </div>
   );
 }

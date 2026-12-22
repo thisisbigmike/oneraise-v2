@@ -16,7 +16,7 @@ import { createPledge, toggleFollow } from "@/server/actions/public";
 import { count, plural, usd } from "@/lib/format";
 import { MIN_DONATION, parseDonationAmount } from "@/lib/donation";
 import type { CampaignDetail, CampaignViewerState, DetailMilestone, Tier } from "@/lib/view-models";
-import styles from "@/styles/responsive.module.css";
+import { Only } from "@/components/ui/only";
 import milestoneStyles from "./milestone-cards.module.css";
 
 type Tab = "story" | "updates" | "backers";
@@ -880,7 +880,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
   return (
     <div style={{ background: "hsl(var(--canvas))" }}>
       {/* ============================ Desktop ============================ */}
-      <div className={styles.desktopOnly}>
+      <Only layout="desktop">
         <PillNav
           center={
             <>
@@ -1221,10 +1221,10 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             </div>
           </div>
         </div>
-      </div>
+      </Only>
 
       {/* ============================ Mobile ============================ */}
-      <div className={styles.mobileOnly}>
+      <Only layout="mobile">
         <PillNav
           size="sm"
           float
@@ -1466,7 +1466,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             <span style={{ fontSize: 13, fontWeight: 500, color: "hsl(var(--muted-foreground))", textAlign: "right" }}>{closedLabel}</span>
           )}
         </div>
-      </div>
+      </Only>
 
       {showTierSheet && (
         <div style={{ position: "fixed", inset: 0, zIndex: 50 }}>
