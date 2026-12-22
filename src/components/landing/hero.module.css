@@ -1,8 +1,12 @@
 /*
- * hero.module.css, full-bleed photographic hero.
+ * hero.module.css, the landing page's sliding photographs and the text on them.
  *
  * Hover, focus and media queries cannot be expressed in the inline styles the
  * rest of the landing sections use, so this section keeps its own module.
+ *
+ * Two layouts. On a phone the picture fills the top of the hero and fades into
+ * a dark lower half that holds the text. From 640px up it fills the whole
+ * hero, with the text low enough to leave faces in the upper half clear.
  *
  * A NOTE ON COLOUR OVER THE PHOTO
  * The scrim is dark in both themes, so anything sitting on it wants the
@@ -18,149 +22,161 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100svh;
+  min-height: 640px;
+  max-height: 780px;
   background-color: hsl(var(--shadow-color));
-
-  /* Vignette radii, overridden per breakpoint, see .heroMobile. */
-  --vignette-rx: 62%;
-  --vignette-ry: 58%;
+  /* Sideways swipes change the picture; up and down still scrolls the page. */
+  touch-action: pan-y pinch-zoom;
 }
 
-.heroDesktop {
-  min-height: 620px;
-  max-height: 900px;
-  height: 100svh;
-}
+/* --- Photographs ---------------------------------------------------------- */
 
-.heroMobile {
-  min-height: 540px;
-  max-height: 720px;
-  height: 100svh;
-
-  /*
-   * A narrow viewport makes the ellipse narrow too, and the lede then runs out
-   * toward its falloff, measured 4.85:1 at 390px against 6.67:1 on desktop,
-   * clearing 4.5 but with little to spare. Wider and flatter restores it.
-   */
-  --vignette-rx: 94%;
-  --vignette-ry: 46%;
-}
-
-.image {
-  object-fit: cover;
-  object-position: center;
+.slides {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58%;
   z-index: -2;
 }
 
+.slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The new picture slides over the old one, which moves away more slowly underneath. */
+.current {
+  visibility: visible;
+  z-index: 1;
+}
+
+.entering {
+  animation: slide-in 1100ms cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.leaving {
+  visibility: visible;
+  animation: slide-out 1100ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  user-select: none;
+}
+
+.current .photo {
+  animation: settle 6s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translate3d(calc(var(--from) * 100%), 0, 0);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    transform: translate3d(calc(var(--from) * -30%), 0, 0);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+
 /*
- * Three stacked scrims, first listed painting on top.
+ * Two scrims. This one darkens the top edge, for the header, which has no
+ * background of its own until the page scrolls. The one that
+ * carries the text is on .content below, so it always starts where the text
+ * does, whatever the height of the screen or the size of the type.
  *
- *  · The vignette is the one doing the accessibility work. Measured against
- *    this photograph, a flat scrim heavy enough to carry the lede over the
- *    bright drawing paper (4.5:1 for 18px text) crushed the whole image. A
- *    centred ellipse instead puts the darkness only where the text is and
- *    leaves the edges of the photo bright.
- *  · The linear layer keeps the top and bottom edges heavier, so the header
- *    above and the section below meet a dark band, not a bright patch.
- *  · The flat layer is the floor under all of it.
- *
- * Re-measure if the photo is swapped: a lighter image will need more.
+ * Re-measure if a photo is swapped: every line of text needs 4.5:1 over the
+ * brightest pixels behind it (3:1 for the heading).
  */
 .scrim {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(
-      ellipse var(--vignette-rx) var(--vignette-ry) at 50% 50%,
-      hsl(var(--shadow-color) / 0.62) 0%,
-      hsl(var(--shadow-color) / 0.4) 55%,
-      transparent 100%
-    ),
-    linear-gradient(
-      180deg,
-      hsl(var(--shadow-color) / 0.58) 0%,
-      hsl(var(--shadow-color) / 0.26) 42%,
-      hsl(var(--shadow-color) / 0.66) 100%
-    ),
-    hsl(var(--shadow-color) / 0.2);
+  background: linear-gradient(
+    180deg,
+    hsl(var(--shadow-color) / 0.7),
+    hsl(var(--shadow-color) / 0.62) 60px,
+    hsl(var(--shadow-color) / 0.28) 120px,
+    transparent 200px
+  );
 }
+
+/* --- Text ----------------------------------------------------------------- */
 
 .content {
   position: relative;
   display: flex;
-  height: 100%;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 14px;
+  padding: 0 20px 62px;
   text-align: center;
-  gap: 22px;
 }
 
-.contentDesktop {
-  padding: 72px 120px;
-}
-
-.contentMobile {
-  padding: 56px 20px;
-  gap: 18px;
+.content::before {
+  content: "";
+  position: absolute;
+  inset: -120px 0 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    hsl(var(--shadow-color) / 0.8) 110px,
+    hsl(var(--shadow-color)) 190px
+  );
 }
 
 .eyebrow {
-  color: hsl(var(--canvas) / 0.75);
+  color: hsl(var(--canvas) / 0.85);
 }
 
 .heading {
   margin: 0;
   max-width: 18ch;
   color: hsl(var(--canvas));
-  text-wrap: balance;
-  font-weight: 600;
-}
-
-.headingDesktop {
-  font-size: clamp(3rem, 1.6rem + 4.4vw, 5rem);
-  line-height: 1.03;
-  letter-spacing: -0.024em;
-}
-
-.headingMobile {
   font-size: clamp(2.25rem, 1.3rem + 4.6vw, 3rem);
+  font-weight: 600;
   line-height: 1.07;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .lede {
   margin: 0;
-  max-width: 52ch;
-  color: hsl(var(--canvas) / 0.88);
-  line-height: 1.6;
-  text-wrap: pretty;
-}
-
-.ledeDesktop {
-  font-size: 18px;
-}
-
-.ledeMobile {
-  font-size: 15px;
   max-width: 40ch;
+  color: hsl(var(--canvas) / 0.9);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 /* --- Actions -------------------------------------------------------------- */
 
+/* Side by side where they fit; on the narrowest phones each takes a full row. */
 .actions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
-  margin-top: 10px;
-}
-
-.actionsMobile {
-  width: 100%;
-  flex-direction: column;
-  align-items: stretch;
   gap: 10px;
+  width: 100%;
+  margin-top: 4px;
 }
 
 /*
@@ -176,14 +192,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  flex: 1 1 auto;
   height: 52px;
-  padding: 0 28px;
+  padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background-color: hsl(var(--canvas));
   color: hsl(var(--primary));
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -213,20 +229,168 @@
 
 .stats {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
-  color: hsl(var(--canvas) / 0.8);
-  font-size: 14px;
+  gap: 2px 10px;
+  color: hsl(var(--canvas) / 0.85);
+  font-size: 13px;
 }
 
-.statsMobile {
-  flex-direction: column;
-  gap: 2px;
-  font-size: 13px;
+/* On a phone the escrow figure has a line to itself, so its dot goes. */
+.stats > :first-child {
+  flex-basis: 100%;
+}
+
+.stats > :first-child + .statsDot {
+  display: none;
 }
 
 .statsDot {
   color: hsl(var(--canvas) / 0.5);
+}
+
+/* --- Slideshow controls --------------------------------------------------- */
+
+.controls {
+  position: absolute;
+  inset: auto 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle,
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: hsl(var(--canvas));
+  cursor: pointer;
+}
+
+.toggle {
+  width: 44px;
+  opacity: 0.85;
+}
+
+.toggle:hover {
+  opacity: 1;
+}
+
+.dot {
+  padding: 0 8px;
+}
+
+.dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: hsl(var(--canvas) / 0.5);
+  transition-property: width, background-color;
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--duration-surface);
+}
+
+.dot:hover::before {
+  background-color: hsl(var(--canvas) / 0.8);
+}
+
+.dot[aria-current]::before {
+  width: 26px;
+  background-color: hsl(var(--canvas));
+}
+
+/* The design system hides the browser's focus ring; on a photo nothing else would show it. */
+.hero :is(a, button):focus-visible {
+  outline: 2px solid hsl(var(--canvas));
+  outline-offset: 2px;
+}
+
+/* --- From 640px: the picture fills the hero ------------------------------- */
+
+@media (min-width: 640px) {
+  .hero {
+    min-height: 600px;
+    max-height: 760px;
+  }
+
+  .slides {
+    height: 100%;
+  }
+
+  .content {
+    gap: 20px;
+    padding: 0 64px 84px;
+  }
+
+  .content::before {
+    inset: -190px 0 0;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      hsl(var(--shadow-color) / 0.4) 110px,
+      hsl(var(--shadow-color) / 0.72) 185px,
+      hsl(var(--shadow-color) / 0.76) 300px,
+      hsl(var(--shadow-color) / 0.88)
+    );
+  }
+
+  .lede {
+    max-width: 52ch;
+    font-size: 17px;
+  }
+
+  .actions {
+    gap: 12px;
+  }
+
+  .pill {
+    flex: none;
+    padding: 0 28px;
+    font-size: 15px;
+  }
+
+  .stats {
+    font-size: 14px;
+  }
+
+  .stats > :first-child {
+    flex-basis: auto;
+  }
+
+  .stats > :first-child + .statsDot {
+    display: inline;
+  }
+
+  .controls {
+    bottom: 18px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    min-height: 620px;
+    max-height: 900px;
+  }
+
+  .content {
+    gap: 22px;
+    padding: 0 120px clamp(80px, 10.5svh, 100px);
+  }
+
+  .heading {
+    font-size: clamp(3rem, 1.6rem + 4.4vw, 5rem);
+    line-height: 1.03;
+    letter-spacing: -0.024em;
+  }
+
+  .lede {
+    font-size: 18px;
+    line-height: 1.6;
+  }
 }

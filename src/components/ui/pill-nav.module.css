@@ -7,9 +7,10 @@
  *
  * Two tones:
  *  · solid, the pill on the cream canvas. Every page but the landing hero.
- *  · overlay, glass with cream content, for floating on a dark photograph.
- *    The consumer is responsible for switching back to `solid` once the pill
- *    scrolls off that photo; cream on the cream canvas is invisible.
+ *  · overlay, only the cream content, with no pill drawn around it, for the
+ *    top of a dark photograph. The consumer is responsible for switching to
+ *    `solid` on scroll, which is when the pill pops out; cream on the cream
+ *    canvas is invisible.
  *
  * Colour note: `--canvas` is read in the overlay tone as the system's "on
  * dark" cream. That holds while the app never applies `.dark`, nothing in src
@@ -93,15 +94,23 @@
 /* --- Overlay -------------------------------------------------------------- */
 
 .overlay {
-  background-color: hsl(var(--canvas) / 0.1);
-  border-color: hsl(var(--canvas) / 0.28);
-  backdrop-filter: blur(14px) saturate(120%);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  background-color: transparent;
 }
 
 .overlay .wordmark,
 .overlay .wordmark:hover {
   color: hsl(var(--canvas));
+}
+
+/* Scrolled: the pill appears around the content. */
+.wrapOverlay .solid {
+  animation: pop-out 320ms var(--ease-out);
+}
+
+@keyframes pop-out {
+  from {
+    transform: translateY(-8px) scale(0.98);
+  }
 }
 
 /* --- Slots ---------------------------------------------------------------- */

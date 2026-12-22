@@ -23,6 +23,8 @@ const GLYPHS: Record<string, string[]> = {
   plus: ["M5 12h14", "M12 5v14"],
   pencil: ["M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"],
   minus: ["M5 12h14"],
+  pause: ["M14 4h4v16h-4z", "M6 4h4v16H6z"],
+  play: ["m6 3 14 9-14 9V3z"],
   search: ["m21 21-4.34-4.34"],
   sprout: [
     "M7 20h10",
