@@ -27,13 +27,13 @@ export async function getInbox(filter: "open" | "handled" | "all"): Promise<Inbo
   }));
 }
 
-function campaignOptions(status: AdminCampaignRow["dbStatus"], held: number): DecisionOption[] {
+function campaignOptions(status: AdminCampaignRow["dbStatus"], held: number, escrow: boolean): DecisionOption[] {
   const takedown: DecisionOption = {
     value: "takedown",
-    label: "Take down and refund",
+    label: escrow ? "Take down and refund" : "Take down",
     description: held >= 1 ? `Removes it from the site and queues ${usd(held)} back to its donors.` : "Removes it from the site. Nothing is held to refund.",
   };
-  if (status === "live") return [{ value: "pause", label: "Pause", description: "Hidden from new donations until resumed. Escrow stays put." }, takedown];
+  if (status === "live") return [{ value: "pause", label: "Pause", description: `Hidden from new donations until resumed.${escrow ? " Escrow stays put." : ""}` }, takedown];
   if (status === "paused") return [{ value: "resume", label: "Resume", description: "Back on the site and open to donations." }, takedown];
   if (status === "draft") return [takedown];
   return [];
@@ -69,11 +69,11 @@ export async function getAdminCampaigns(q: string, status: string): Promise<Admi
       dbStatus: c.status,
       raised: usd(c.raised),
       goal: usd(c.goal),
-      held: usd(held),
+      held: c.escrow ? usd(held) : "No escrow",
       backers: c.backers,
       started: longDate(c.launched_at ?? c.created_at),
       openReports: reports.get(c.id) ?? 0,
-      options: campaignOptions(c.status, held),
+      options: campaignOptions(c.status, held, c.escrow === 1),
     };
   });
 }

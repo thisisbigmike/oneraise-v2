@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { CampaignContextPanel } from "@/components/auth/context-panel";
+import { CampaignContextPanel, escrowPitch } from "@/components/auth/context-panel";
 import { Icon } from "@/components/ui/icon";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
@@ -30,6 +30,7 @@ export function SignInView({
 }) {
   const [state, action] = useActionState(signIn, {});
   const signupHref = next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
+  const pitch = escrowPitch(campaign);
 
   return (
     <AuthShell
@@ -81,8 +82,8 @@ export function SignInView({
       contextPanel={
         <CampaignContextPanel
           eyebrow={next ? "You were viewing" : "Open now"}
-          heading="Escrow, in stages"
-          body="A donation is held rather than paid. The creator draws one milestone at a time, and only after donors have had 72 hours to review the work. Your account is where those reviews land."
+          heading={pitch.heading}
+          body={campaign?.escrow === false ? pitch.body : `${pitch.body} Your account is where those reviews land.`}
           campaign={campaign}
         />
       }

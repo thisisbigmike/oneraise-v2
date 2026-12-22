@@ -13,6 +13,8 @@ const STATUS: Record<
   expiring: { label: "Expiring", variant: "warning", dot: "var(--color-warning-foreground)" },
   failed: { label: "Failed", variant: "destructive", dot: "var(--color-destructive-foreground)" },
   refunded: { label: "Refunded", variant: "outline", dot: "var(--color-muted-foreground)" },
+  // Ended by staff with no escrow to refund.
+  closed: { label: "Closed", variant: "outline", dot: "var(--color-muted-foreground)" },
   draft: { label: "Draft", variant: "outline", dot: "var(--color-muted-foreground)" },
   paused: { label: "Paused", variant: "warning", dot: "var(--color-warning-foreground)" },
 };

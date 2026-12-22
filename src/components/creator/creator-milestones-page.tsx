@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { CreatorShell, NoCampaign } from "@/components/creator/creator-shell";
 import type { CreatorShellData, LadderStage } from "@/lib/view-models";
 
-function Body({ shortTitle, ladder, compact }: { shortTitle: string; ladder: LadderStage[]; compact?: boolean }) {
+function Body({ shortTitle, escrow, ladder, compact }: { shortTitle: string; escrow: boolean; ladder: LadderStage[]; compact?: boolean }) {
   return (
     <div
       style={{
@@ -24,7 +24,7 @@ function Body({ shortTitle, ladder, compact }: { shortTitle: string; ladder: Lad
             Milestones
           </h2>
         </div>
-        {!compact && (
+        {!compact && escrow && (
           <Link href="/creator" className="ms-btn ms-btn--secondary ms-btn--md">
             Go to active stage
           </Link>
@@ -41,7 +41,7 @@ function Body({ shortTitle, ladder, compact }: { shortTitle: string; ladder: Lad
         }}
       >
         {ladder.length === 0 && (
-          <div style={{ padding: 20, fontSize: 13, color: "hsl(var(--muted-foreground))" }}>This campaign has no stages defined.</div>
+          <div style={{ padding: 20, fontSize: 13, color: "hsl(var(--muted-foreground))" }}>{escrow ? "This campaign has no stages defined." : "This campaign has no escrow, so it has no stages. Donations go straight to you."}</div>
         )}
         {ladder.map((stage, i) => (
           <div
@@ -72,12 +72,14 @@ function Body({ shortTitle, ladder, compact }: { shortTitle: string; ladder: Lad
         ))}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, color: "hsl(var(--muted-foreground))" }}>
-        <Icon name="lock" size={14} style={{ width: 14, height: 14 }} />
-        <span style={{ fontSize: 12, lineHeight: 1.4 }}>
-          {shortTitle} releases one stage at a time. A stage unlocks only once the one before it has released.
-        </span>
-      </div>
+      {escrow && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "hsl(var(--muted-foreground))" }}>
+          <Icon name="lock" size={14} style={{ width: 14, height: 14 }} />
+          <span style={{ fontSize: 12, lineHeight: 1.4 }}>
+            {shortTitle} releases one stage at a time. A stage unlocks only once the one before it has released.
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -87,7 +89,7 @@ export function CreatorMilestonesPage({
   data,
 }: {
   shell: CreatorShellData;
-  data: { shortTitle: string; ladder: LadderStage[] } | null;
+  data: { shortTitle: string; escrow: boolean; ladder: LadderStage[] } | null;
 }) {
   return (
     <CreatorShell

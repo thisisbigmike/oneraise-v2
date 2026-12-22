@@ -17,6 +17,10 @@ import type { CampaignStatus, Milestone } from "@/lib/types";
  *
  * A release draws pro rata from every donation, so a donor's released share is
  * donation × released ÷ raised. Refunds are recorded per donation.
+ *
+ * A creator can also go without escrow (`campaigns.escrow` = 0). Donations then
+ * go straight to them, so everything raised counts as released, nothing is ever
+ * held, and there are no stages to review and nothing to refund.
  */
 
 export { PLATFORM_FEE, pledgeShares } from "@/lib/money";
@@ -40,6 +44,8 @@ export interface CampaignRow {
   story: string;
   hero_caption: string;
   image_path: string | null;
+  /** 0 when donations go straight to the creator. */
+  escrow: number;
   currency: string;
   goal: number;
   status: CampaignDbStatus;
@@ -65,7 +71,7 @@ const CAMPAIGN_SELECT = `
 SELECT c.*, cr.name AS creator_name, cr.initials AS creator_initials, cr.location AS creator_location,
        cr.kyc_status, cr.owner_user_id AS creator_owner, cr.payout_account,
        COALESCE(p.raised, 0) AS raised, COALESCE(p.backers, 0) AS backers,
-       COALESCE(r.released, 0) AS released,
+       CASE WHEN c.escrow = 0 THEN COALESCE(p.raised, 0) ELSE COALESCE(r.released, 0) END AS released,
        COALESCE(f.refunded_total, 0) AS refunded_total, COALESCE(f.refunded_paid, 0) AS refunded_paid
 FROM campaigns c
 JOIN creators cr ON cr.id = c.creator_id
@@ -99,7 +105,7 @@ const isPaused = (c: Pick<CampaignRow, "status" | "paused_until">, now: number) 
   c.status === "paused" && (c.paused_until == null || c.paused_until > now);
 
 export function displayStatus(
-  c: Pick<CampaignRow, "status" | "ends_at" | "paused_until">,
+  c: Pick<CampaignRow, "status" | "ends_at" | "paused_until" | "escrow">,
   now = Date.now(),
 ): CampaignStatus {
   if (isPaused(c, now)) return "paused";
@@ -110,7 +116,7 @@ export function displayStatus(
       return "failed";
     case "refunded":
     case "taken_down":
-      return "refunded";
+      return c.escrow ? "refunded" : "closed";
   }
   if (c.ends_at == null) return "live";
   if (c.ends_at <= now) return "funded";
@@ -119,18 +125,23 @@ export function displayStatus(
 }
 
 export function acceptsPledges(
-  c: Pick<CampaignRow, "status" | "ends_at" | "paused_until">,
+  c: Pick<CampaignRow, "status" | "ends_at" | "paused_until" | "escrow" | "kyc_status" | "payout_account">,
   now = Date.now(),
 ): boolean {
   const live = c.status === "live" || (c.status === "paused" && !isPaused(c, now));
-  return live && c.ends_at != null && c.ends_at > now;
+  // Escrow waits for a creator who has to be verified again. Without it the money would reach them unchecked.
+  const payable = c.escrow === 1 || (c.kyc_status === "verified" && c.payout_account != null);
+  return live && payable && c.ends_at != null && c.ends_at > now;
 }
 
-/** Publish a draft: the funding clock starts and stage one opens. */
+/** Publish a draft: the funding clock starts and stage one opens. Without escrow there must already be somewhere to pay donations. */
 export async function launchCampaign(campaignId: number, now = Date.now()): Promise<boolean> {
   return await tx(async () => {
-    const c = await get<{ duration_days: number; status: string }>("SELECT duration_days, status FROM campaigns WHERE id = ?", campaignId);
-    if (!c || c.status !== "draft") return false;
+    const c = await get<{ duration_days: number; status: string; escrow: number; payout_account: string | null }>(
+      "SELECT c.duration_days, c.status, c.escrow, cr.payout_account FROM campaigns c JOIN creators cr ON cr.id = c.creator_id WHERE c.id = ?",
+      campaignId,
+    );
+    if (!c || c.status !== "draft" || (!c.escrow && !c.payout_account)) return false;
     await run(
       "UPDATE campaigns SET status = 'live', launched_at = ?, ends_at = ? WHERE id = ?",
       now,

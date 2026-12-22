@@ -6,15 +6,15 @@ import { Avatar } from "@/components/ui/avatar";
 import type { ContextCampaign } from "@/lib/view-models";
 
 const DONOR_STEPS = [
-  { n: "01", t: "Donations sit in escrow", b: "Pick an amount. It is held, not paid, until a milestone is approved." },
+  { n: "01", t: "Donations sit in escrow", b: "Pick an amount. It is held, not paid, until a milestone is approved. Campaigns marked No escrow pay the creator straight away." },
   { n: "02", t: "You review each release", b: "An email arrives when a stage is submitted. You have 72 hours to dispute it." },
   { n: "03", t: "Failed stages refund", b: "If a campaign stalls, your share of the remaining escrow returns to your card." },
 ];
 
 const CREATOR_STEPS = [
-  { n: "01", t: "Split the work into stages", b: "Each stage has an amount and the evidence you'll show when it's done." },
+  { n: "01", t: "Choose how you're paid", b: "Hold donations in escrow, in stages if you like, or have them come straight to you." },
   { n: "02", t: "Verify your identity", b: "A moderator checks your documents. Your campaign publishes once they do." },
-  { n: "03", t: "Draw down one stage at a time", b: "Submit evidence, donors get 72 hours, then that stage's money moves to you." },
+  { n: "03", t: "Get the money", b: "With escrow: submit evidence, donors get 72 hours, then that stage's money moves to you. Without it, each donation does." },
 ];
 
 export function WelcomeView({
@@ -68,7 +68,7 @@ export function WelcomeView({
           heading={next ? "Pick up where you left off" : "A campaign to start with"}
           body={
             next
-              ? "Your donation hasn't been placed yet. Choose an amount on the campaign page and confirm it, nothing is charged until funding closes."
+              ? "Your donation hasn't been placed yet. Choose an amount on the campaign page and confirm it. Nothing is charged before that."
               : "Every stage on this campaign releases only after its donors have seen the work."
           }
           campaign={campaign}

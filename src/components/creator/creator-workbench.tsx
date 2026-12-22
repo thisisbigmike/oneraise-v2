@@ -602,6 +602,32 @@ function IdentityBanner({ note }: { note: string }) {
 
 function StageArea({ data, initialNow, compact }: { data: CreatorOverviewData; initialNow: number; compact?: boolean }) {
   if (!data.launched) return <LaunchCard data={data} />;
+  if (!data.escrow) {
+    return (
+      <div
+        style={{
+          padding: 20,
+          border: "1px solid hsl(var(--border))",
+          borderRadius: "var(--radius-lg)",
+          background: "hsl(var(--surface))",
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          fontSize: 14,
+          lineHeight: 1.6,
+        }}
+      >
+        <span style={{ fontSize: 15, fontWeight: 600 }}>Donations go straight to you</span>
+        <span style={{ color: "hsl(var(--muted-foreground))" }}>
+          This campaign has no escrow and no stages, so there&apos;s nothing to submit. Each donation, less the 2.5% fee, reaches your payout
+          account two working days after it&apos;s made. Post updates so donors can see what their money did.
+        </span>
+        <Link href="/creator/payouts" style={{ fontSize: 13 }}>
+          See your payouts →
+        </Link>
+      </div>
+    );
+  }
   if (!data.stage) {
     return (
       <div
@@ -655,48 +681,50 @@ export function CreatorWorkbench({
       <StatGrid figures={data.figures} />
       <StageArea data={data} initialNow={initialNow} />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, letterSpacing: "-0.010em", fontWeight: 600, margin: 0 }}>
-          Escrow ladder
-        </h3>
-        <div
-          style={{
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "var(--radius-lg)",
-            background: "hsl(var(--surface))",
-            boxShadow: "var(--shadow-xs)",
-            overflow: "hidden",
-          }}
-        >
-          {data.ladder.map((stage, i) => (
-            <div
-              key={stage.number}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 20,
-                padding: "16px 20px",
-                borderBottom: i === data.ladder.length - 1 ? undefined : "1px solid hsl(var(--border))",
-                background: stage.highlighted ? "hsl(var(--secondary))" : undefined,
-              }}
-            >
-              <span className="eyebrow numeric" style={{ color: "hsl(var(--muted-foreground))", width: 24, flexShrink: 0 }}>
-                {stage.number}
-              </span>
-              <span style={{ fontSize: 15, fontWeight: 600, width: 220, flexShrink: 0 }}>{stage.label}</span>
-              <span className="numeric" style={{ fontSize: 15, fontWeight: 600, width: 100, flexShrink: 0 }}>
-                {stage.amount}
-              </span>
-              <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", flex: 1 }}>
-                {stage.meta}
-              </span>
-              <span className={`ms-badge ms-badge--${stage.badgeVariant}`} style={{ flexShrink: 0 }}>
-                {stage.badge}
-              </span>
-            </div>
-          ))}
+      {data.escrow && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h3 className="font-display" style={{ fontSize: 24, lineHeight: 1.3, letterSpacing: "-0.010em", fontWeight: 600, margin: 0 }}>
+            Escrow ladder
+          </h3>
+          <div
+            style={{
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "var(--radius-lg)",
+              background: "hsl(var(--surface))",
+              boxShadow: "var(--shadow-xs)",
+              overflow: "hidden",
+            }}
+          >
+            {data.ladder.map((stage, i) => (
+              <div
+                key={stage.number}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 20,
+                  padding: "16px 20px",
+                  borderBottom: i === data.ladder.length - 1 ? undefined : "1px solid hsl(var(--border))",
+                  background: stage.highlighted ? "hsl(var(--secondary))" : undefined,
+                }}
+              >
+                <span className="eyebrow numeric" style={{ color: "hsl(var(--muted-foreground))", width: 24, flexShrink: 0 }}>
+                  {stage.number}
+                </span>
+                <span style={{ fontSize: 15, fontWeight: 600, width: 220, flexShrink: 0 }}>{stage.label}</span>
+                <span className="numeric" style={{ fontSize: 15, fontWeight: 600, width: 100, flexShrink: 0 }}>
+                  {stage.amount}
+                </span>
+                <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", flex: 1 }}>
+                  {stage.meta}
+                </span>
+                <span className={`ms-badge ms-badge--${stage.badgeVariant}`} style={{ flexShrink: 0 }}>
+                  {stage.badge}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 20 }}>

@@ -70,7 +70,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             </div>
             <div style={{ display: "flex", gap: 12, fontSize: 20, fontWeight: 600 }}>
               <div style={{ display: "flex", padding: "8px 14px", borderRadius: 999, background: OG.surface, border: `1.5px solid ${OG.hairline}`, color: OG.lime }}>
-                {`${released} of ${stages.length} ${stages.length === 1 ? "stage" : "stages"} released`}
+                {c.escrow ? `${released} of ${stages.length} ${stages.length === 1 ? "stage" : "stages"} released` : "Paid straight to the creator"}
               </div>
               <div style={{ display: "flex", padding: "8px 14px", borderRadius: 999, background: OG.surface, border: `1.5px solid ${OG.hairline}`, color: OG.inkMuted }}>
                 {`${c.backers} ${c.backers === 1 ? "backer" : "backers"}`}

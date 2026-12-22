@@ -58,6 +58,7 @@ export interface CampaignWizardDraft {
   goal: string;
   currency: string;
   duration: string;
+  escrow: boolean;
   milestones: { label: string; amount: string; note: string }[];
 }
 
@@ -148,6 +149,8 @@ export interface CampaignDetail {
   subtitleDesktop: string;
   subtitleMobile: string;
   status: CampaignStatus;
+  /** False when donations go straight to the creator: no stages, nothing held or refunded. */
+  escrow: boolean;
   canPledge: boolean;
   creator: {
     id: number;
@@ -200,6 +203,7 @@ export interface ContextCampaign {
   fillPct: number;
   donorsLabel: string;
   timeLeftLabel: string;
+  escrow: boolean;
   milestones: Milestone[];
 }
 
@@ -240,6 +244,8 @@ export interface DonorPledge {
   location: string;
   pledgedLabel: string;
   status: CampaignStatus;
+  /** False when the donation went straight to the creator. */
+  escrow: boolean;
   milestones: Milestone[];
   pledgedAmount: string;
   inEscrow: string;
@@ -378,6 +384,8 @@ export interface CurrentStage {
 export interface CreatorOverviewData {
   campaign: CreatorCampaignSummary;
   launched: boolean;
+  /** False when donations go straight to them, so there are no stages. */
+  escrow: boolean;
   kycStatus: "none" | "pending" | "verified" | "stale" | "rejected";
   payoutReady: boolean;
   figures: CreatorFigure[];
@@ -402,8 +410,10 @@ export interface DonorEntry {
 
 export interface PayoutEntry {
   id: number;
+  /** "02 · Pit relining", or "3 donations" for a day without escrow. */
   stage: string;
-  releasedDate: string;
+  /** "Released 22 Jul 2026" */
+  when: string;
   gross: string;
   fee: string;
   net: string;

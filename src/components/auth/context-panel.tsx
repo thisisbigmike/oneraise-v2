@@ -89,6 +89,16 @@ export function CampaignContextPanel({
   );
 }
 
+/** What the panel says about a campaign's money, for screens that explain escrow. */
+export function escrowPitch(campaign: ContextCampaign | null): { heading: string; body: string } {
+  return campaign && !campaign.escrow
+    ? { heading: "Straight to the creator", body: "This campaign doesn't use escrow. A donation goes to its creator as soon as you confirm it, so OneRaise can't refund it." }
+    : {
+        heading: "Escrow, in stages",
+        body: "A donation is held rather than paid. The creator draws one milestone at a time, and only after donors have had 72 hours to review the work.",
+      };
+}
+
 /** The recovery-screen right rail: an eyebrow, a heading, and a short list
  *  of icon-led security facts. */
 export function SecurityContextPanel({

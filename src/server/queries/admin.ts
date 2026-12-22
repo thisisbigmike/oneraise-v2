@@ -492,7 +492,7 @@ export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]
       campaignId: c.id,
       campaignSlug: c.slug,
       campaign: c.title,
-      campaignMeta: `${verified ? "Verified creator" : "Unverified creator"} · ${milestones ? plural(milestones, "milestone") : "no milestones defined"}`,
+      campaignMeta: `${verified ? "Verified creator" : "Unverified creator"} · ${!c.escrow ? "no escrow" : milestones ? plural(milestones, "milestone") : "no milestones defined"}`,
       topReason: reasons[0]?.reason ?? "Not available",
       reports: g.n,
       raised: usd(c.raised),
@@ -504,13 +504,13 @@ export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]
       options: [
         {
           value: "takedown",
-          label: "Take down and refund",
-          description: `Campaign is delisted. ${usd(available(c))} returns to ${plural(c.backers, "donor")}. Creator is barred from publishing.`,
+          label: c.escrow ? "Take down and refund" : "Take down",
+          description: `Campaign is delisted. ${c.escrow ? `${usd(available(c))} returns to ${plural(c.backers, "donor")}.` : "It has no escrow, so there's nothing held to refund."} Creator is barred from publishing.`,
         },
         {
           value: "pause",
           label: "Pause and warn the creator",
-          description: "No new donations for 7 days. Escrow holds. Creator must fix the listed breaches.",
+          description: `No new donations for 7 days.${c.escrow ? " Escrow holds." : ""} Creator must fix the listed breaches.`,
         },
         { value: "dismiss", label: "Dismiss the reports", description: "Campaign stays live. Reporters are told no breach was found." },
       ],
@@ -559,7 +559,7 @@ async function heldBreakdown(rows: CampaignRow[], now: number) {
 export async function getEscrowLedger(): Promise<EscrowLedgerData> {
   await connection();
   const now = Date.now();
-  const rows = await campaignsWhere("c.status != 'draft'");
+  const rows = await campaignsWhere("c.status != 'draft' AND c.escrow = 1");
   const total = rows.reduce((s, c) => s + escrowBalance(c), 0);
   const queued = rows.reduce((s, c) => s + (c.refunded_total - c.refunded_paid), 0);
   const { frozen, awaiting, overdue, milestones, disputes } = await heldBreakdown(rows, now);

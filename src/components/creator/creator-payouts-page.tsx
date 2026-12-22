@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { CreatorShell, NoCampaign } from "@/components/creator/creator-shell";
 import type { CreatorShellData, NextPayout, PayoutEntry } from "@/lib/view-models";
 
-function Body({ history, next, compact }: { history: PayoutEntry[]; next: NextPayout | null; compact?: boolean }) {
+function Body({ history, next, escrow, compact }: { history: PayoutEntry[]; next: NextPayout | null; escrow: boolean; compact?: boolean }) {
   return (
     <div
       style={{
@@ -79,7 +79,9 @@ function Body({ history, next, compact }: { history: PayoutEntry[]; next: NextPa
         </div>
         {history.length === 0 && (
           <div style={{ padding: "16px 20px", fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-            Nothing has been released yet. A payout appears here the moment a stage releases.
+            {escrow
+              ? "Nothing has been released yet. A payout appears here the moment a stage releases."
+              : "No donations yet. Each day's donations appear here as they come in."}
           </div>
         )}
         {history.map((p, i) => (
@@ -97,7 +99,7 @@ function Body({ history, next, compact }: { history: PayoutEntry[]; next: NextPa
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: compact ? undefined : 1, minWidth: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 600 }}>{p.stage}</span>
               <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                Released {p.releasedDate} · {p.account}
+                {p.when} · {p.account}
               </span>
             </div>
             <div
@@ -126,7 +128,8 @@ function Body({ history, next, compact }: { history: PayoutEntry[]; next: NextPa
       <div style={{ display: "flex", alignItems: "center", gap: 8, color: "hsl(var(--muted-foreground))" }}>
         <Icon name="lock" size={14} style={{ width: 14, height: 14 }} />
         <span style={{ fontSize: 12, lineHeight: 1.4 }}>
-          OneRaise takes a 2.5% platform fee at the moment a milestone releases. See payout terms for the full schedule.
+          OneRaise takes a 2.5% platform fee {escrow ? "at the moment a milestone releases" : "from what donors give"}. See payout terms for the
+          full schedule.
         </span>
       </div>
     </div>
@@ -138,7 +141,7 @@ export function CreatorPayoutsPage({
   data,
 }: {
   shell: CreatorShellData;
-  data: { history: PayoutEntry[]; next: NextPayout | null } | null;
+  data: { history: PayoutEntry[]; next: NextPayout | null; escrow: boolean } | null;
 }) {
   return (
     <CreatorShell

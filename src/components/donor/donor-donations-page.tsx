@@ -151,14 +151,14 @@ function Body({ pledges, compact }: { pledges: DonorPledge[]; compact?: boolean 
                     {p.pledgedLabel}
                   </span>
                   <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                    {p.inEscrow} in escrow · {p.released} released
+                    {p.escrow ? `${p.inEscrow} in escrow · ${p.released} released` : p.stageNote}
                   </span>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   {p.milestones.length > 0 ? (
                     <MilestoneTrack milestones={p.milestones} />
                   ) : (
-                    <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>No stages defined</span>
+                    <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>{p.escrow ? "No stages defined" : "This campaign doesn't use escrow"}</span>
                   )}
                 </div>
                 <StatusBadge status={p.status} />

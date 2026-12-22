@@ -475,6 +475,8 @@ const MIGRATIONS = [
   // Donors' profile pictures (src/server/donor-photo.ts).
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_path TEXT",
   "CREATE UNIQUE INDEX IF NOT EXISTS users_photo ON users(photo_path)",
+  // 0: the creator chose to go without escrow, so donations go straight to them (src/server/domain.ts).
+  "ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS escrow BIGINT NOT NULL DEFAULT 1",
 ];
 
 /**

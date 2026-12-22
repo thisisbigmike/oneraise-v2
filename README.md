@@ -2,7 +2,8 @@
 
 Milestone crowdfunding: donors pledge into escrow, and each stage of a campaign
 releases to its creator only after donors have seen the work and had 72 hours
-to dispute it.
+to dispute it. A creator can also go without escrow, and donations then go
+straight to them.
 
 ## Running it
 
@@ -278,8 +279,9 @@ npm test          # unit tests: escrow maths, donation amounts, TOTP, encryption
 
 `npm run test:db` runs real releases and refunds against a freshly seeded
 Postgres and checks the ledger still balances. It also checks who gets which
-email, and that a donor who hides their name or closes their account is off the
-public pages, picture included. It wipes the database it's given, so it refuses anything but one
+email, that a donor who hides their name or closes their account is off the
+public pages, picture included, and what a campaign without escrow does with
+donations. It wipes the database it's given, so it refuses anything but one
 on this machine and needs `ONERAISE_TEST_DB=1`:
 
 ```bash
@@ -316,6 +318,12 @@ src/lib/view-models.ts     the shapes components receive
 - Figures are never stored: raised, backers, escrow held, refunds and payouts
   are computed from pledges, payouts and refunds on every request.
 - Money is whole US dollars; timestamps are epoch milliseconds.
+- Escrow is the creator's choice, made in step 3 of the campaign form and fixed
+  once it's saved (`campaigns.escrow`). Without it there are no milestones, and
+  everything raised counts as released, so nothing is ever held or refunded.
+  Those campaigns say "No escrow" wherever they're listed and before a donation
+  is confirmed, and take donations only while their creator is verified with a
+  payout account on file.
 - Every Server Action re-checks who is signed in and what they may do; every
   moderator decision writes an audit-log entry.
 - Pledges are recorded without taking payment — there is no payment processor

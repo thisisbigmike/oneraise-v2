@@ -24,7 +24,7 @@ interface MilestoneDraft {
 }
 
 function StepDots({ step }: { step: Step }) {
-  const labels = ["Basics", "Funding", "Milestones", "Review"];
+  const labels = ["Basics", "Funding", "Escrow", "Review"];
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <span
@@ -70,6 +70,65 @@ function Field({
   );
 }
 
+/** Hold donations in escrow, or have them come straight to the creator. */
+function EscrowChoice({ escrow, onChange }: { escrow: boolean; onChange: (escrow: boolean) => void }) {
+  const options = [
+    {
+      value: true,
+      title: "Hold them in escrow",
+      body: "Donations are held safely and released to you as you show the work is done. If a stage fails, donors get that money back.",
+    },
+    {
+      value: false,
+      title: "Send them straight to me",
+      body: "No escrow and no stages. Each donation reaches your account two working days after it's made.",
+    },
+  ];
+  return (
+    <fieldset style={{ border: 0, margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+      <legend style={{ padding: 0, marginBottom: 10, fontSize: 15, fontWeight: 600 }}>What should happen to donations?</legend>
+      {options.map((o) => {
+        const active = o.value === escrow;
+        const id = `cc-escrow-${o.value ? "on" : "off"}`;
+        return (
+          <label
+            key={id}
+            htmlFor={id}
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              gap: 12,
+              padding: 14,
+              border: active ? "1px solid hsl(var(--primary))" : "1px solid hsl(var(--border))",
+              borderRadius: "var(--radius-md)",
+              background: active ? "hsl(var(--secondary))" : "hsl(var(--surface))",
+              cursor: "pointer",
+            }}
+          >
+            <input
+              id={id}
+              type="radio"
+              name="cc-escrow"
+              checked={active}
+              onChange={() => onChange(o.value)}
+              aria-labelledby={`${id}-title`}
+              aria-describedby={`${id}-body`}
+              style={{ marginTop: 3, flexShrink: 0, accentColor: "hsl(var(--primary))" }}
+            />
+            <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                <span id={`${id}-title`} style={{ fontSize: 14, fontWeight: 600 }}>{o.title}</span>
+                {o.value && <span className="ms-badge ms-badge--outline">Recommended</span>}
+              </span>
+              <span id={`${id}-body`} style={{ fontSize: 13, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>{o.body}</span>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWizardDraft | null }) {
   const [step, setStep] = useState<Step>(initialDraft?.step ?? 1);
   const [state, saveAction] = useActionState(createCampaign, {});
@@ -88,6 +147,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
   const [currency, setCurrency] = useState(initialDraft?.currency ?? CAMPAIGN_CURRENCIES[0]);
   const [duration, setDuration] = useState(initialDraft?.duration ?? "30");
 
+  const [escrow, setEscrow] = useState(initialDraft?.escrow ?? true);
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(initialDraft?.milestones ?? []);
 
   // Stages are optional: a row left completely blank is not a stage, and a
@@ -121,9 +181,9 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
     summary.trim().length > 0 &&
     imageData.length > 0;
   const canContinueStep2 = goalNum > 0;
-  const canContinueStep3 = stages.every(
+  const canContinueStep3 = !escrow || (stages.every(
     (m) => m.label.trim() && Number(m.amount) > 0,
-  ) && (stages.length === 0 || milestonesTotal === goalNum);
+  ) && (stages.length === 0 || milestonesTotal === goalNum));
   const progressPayload = JSON.stringify({
     step,
     title,
@@ -135,6 +195,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
     goal,
     currency,
     duration,
+    escrow,
     milestones,
   } satisfies CampaignWizardDraft);
 
@@ -194,9 +255,13 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                 color: "hsl(var(--muted-foreground))",
               }}
             >
-              {title || "Your campaign"} has {milestones.length} milestone
-              {milestones.length === 1 ? "" : "s"} totalling {currency}{" "}
-              {milestonesTotal.toLocaleString()}. {state.message}
+              {title || "Your campaign"}{" "}
+              {!escrow
+                ? "sends donations straight to you, without escrow"
+                : stages.length
+                  ? `has ${stages.length} ${stages.length === 1 ? "stage" : "stages"} totalling ${currency} ${milestonesTotal.toLocaleString()}`
+                  : `is held in escrow as one stage of ${currency} ${goalNum.toLocaleString()}`}
+              . {state.message}
             </p>
             <Link
               href="/creator"
@@ -248,7 +313,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                 margin: 0,
               }}
             >
-              Break your project into milestones donors can trust
+              Raise money in a way donors can trust
             </h1>
             <p
               style={{
@@ -258,8 +323,8 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                 color: "hsl(var(--muted-foreground))",
               }}
             >
-              Every OneRaise campaign is funded in stages. Donors only release
-              the next one once you&apos;ve shown the last is done.
+              Hold donations in escrow and release them as you show the work is
+              done, or have them come straight to you. You choose in step 3.
             </p>
           </div>
 
@@ -391,7 +456,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                   </Field>
                 </div>
                 <Field
-                  label="Days to raise the first milestone"
+                  label="Days to raise it"
                   htmlFor="cc-duration"
                 >
                   <input
@@ -433,14 +498,34 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                       color: "hsl(var(--muted-foreground))",
                     }}
                   >
-                    None of this reaches you at launch, it holds in escrow and
-                    releases only as milestones you define next are approved.
+                    Next you choose whether donations are held in escrow or come
+                    straight to you.
                   </span>
                 </div>
               </>
             )}
 
-            {step === 3 && (
+            {step === 3 && <EscrowChoice escrow={escrow} onChange={setEscrow} />}
+            {step === 3 && !escrow && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "12px 14px",
+                  border: "1px solid hsl(var(--warning))",
+                  borderRadius: "var(--radius-md)",
+                  background: "hsl(var(--canvas))",
+                }}
+              >
+                <Icon name="alert-triangle" size={14} style={{ width: 14, height: 14, marginTop: 2, color: "hsl(var(--warning))", flexShrink: 0 }} />
+                <span style={{ fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
+                  Your campaign is marked No escrow, and donors are told OneRaise can&apos;t refund them. That can make some people give less.
+                  You can&apos;t change this once the campaign is saved.
+                </span>
+              </div>
+            )}
+            {step === 3 && escrow && (
               <>
                 <p
                   style={{
@@ -453,7 +538,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                   Stages are optional. Split the work up and each stage
                   releases on its own, or leave this blank and your whole goal
                   is held as one stage, released once you show the project is
-                  done.
+                  done. You can&apos;t change this once the campaign is saved.
                 </p>
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 14 }}
@@ -647,10 +732,14 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                     className="eyebrow"
                     style={{ color: "hsl(var(--muted-foreground))" }}
                   >
-                    {reviewStages.length} milestone
-                    {reviewStages.length === 1 ? "" : "s"}
+                    {escrow ? `Held in escrow · ${reviewStages.length} ${reviewStages.length === 1 ? "stage" : "stages"}` : "No escrow"}
                   </span>
-                  {reviewStages.map((m, i) => (
+                  {!escrow && (
+                    <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                      Each donation goes straight to you, less the 2.5% fee. Donors are told OneRaise can&apos;t refund it.
+                    </span>
+                  )}
+                  {escrow && reviewStages.map((m, i) => (
                     <div
                       key={i}
                       style={{
@@ -673,7 +762,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                     </div>
                   ))}
                 </div>
-                {stages.length > 0 && milestonesTotal !== goalNum && (
+                {escrow && stages.length > 0 && milestonesTotal !== goalNum && (
                   <div
                     style={{
                       display: "flex",
@@ -714,9 +803,11 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
           <FormError message={state.error} />
           <ActionMessage state={progressState} />
 
+          {/* On a phone the main button takes a line of its own; all three don't fit on one. */}
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "space-between",
               gap: 12,
@@ -743,6 +834,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
               <button
                 type="button"
                 className="ms-btn ms-btn--primary ms-btn--lg"
+                style={{ marginLeft: "auto" }}
                 disabled={
                   (step === 1 && !canContinueStep1) ||
                   (step === 2 && !canContinueStep2) ||
@@ -753,7 +845,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                 Continue
               </button>
             ) : (
-              <form action={saveAction}>
+              <form action={saveAction} style={{ marginLeft: "auto" }}>
                 <input type="hidden" name="title" value={title} />
                 <input type="hidden" name="category" value={category} />
                 <input type="hidden" name="location" value={location} />
@@ -762,6 +854,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                 <input type="hidden" name="goal" value={goal} />
                 <input type="hidden" name="currency" value={currency} />
                 <input type="hidden" name="duration" value={duration} />
+                <input type="hidden" name="escrow" value={escrow ? "on" : "off"} />
                 <input type="hidden" name="milestones" value={JSON.stringify(stages)} />
                 <SubmitButton className="ms-btn ms-btn--primary ms-btn--lg" pendingLabel="Saving…">
                   Save as draft
