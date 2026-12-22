@@ -29,6 +29,19 @@
 }
 
 /*
+ * Paper is narrower than the desktop breakpoint, but <Only> (components/ui)
+ * leaves just the layout that was on screen in the page, so that one prints.
+ */
+@media print {
+  .printed {
+    display: block;
+  }
+  .unprinted {
+    display: none;
+  }
+}
+
+/*
  * Card lists in the phone layout. Below 640 they are the single column the
  * mobile design draws; between 640 and the 1024 desktop switch a single
  * column stretches each card (and its 16:10 image) across the whole tablet,

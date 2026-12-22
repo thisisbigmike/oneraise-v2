@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { all, get } from "../db";
 import { currentSessionId } from "../auth";
 import { donorPhotoUrl } from "../donor-photo";
+import { photosOf, receiptOf } from "../evidence";
+import { campaignImageUrl } from "../files";
 import {
   PHASE_LABEL,
   acceptsPledges,
@@ -10,7 +12,6 @@ import {
   campaignsWhere,
   disputeCountsByMilestone,
   displayStatus,
-  evidenceOf,
   milestonesByCampaign,
   openDisputesByMilestone,
   phaseOf,
@@ -109,6 +110,7 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
     id: c.id,
     campaign: c.title,
     campaignSlug: c.slug,
+    imageUrl: campaignImageUrl(c),
     creator: c.creator_name,
     location: c.location,
     pledgedLabel,
@@ -217,6 +219,7 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
       milestoneId: m.id,
       campaign: c.title,
       campaignSlug: c.slug,
+      imageUrl: campaignImageUrl(c),
       milestone: `Milestone ${m.position} · ${m.label}`,
       milestoneLabel: m.label,
       amount: usd(m.amount),
@@ -226,7 +229,9 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
       windowPct: percent(windowLength - remaining, windowLength),
       urgent: remaining < DAY,
       evidenceNote: m.evidence_note,
-      evidence: evidenceOf(m),
+      evidence: photosOf(m),
+      // Everyone in this queue has donated.
+      receipt: receiptOf(m, true),
       releasesFrom: usd(releases),
       disputedOf: `${disputeCounts.get(m.id) ?? 0} of ${c.backers}`,
       termsNote: termsWithDate(m, c.launched_at, longDate),

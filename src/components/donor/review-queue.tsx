@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
+import { EvidencePhotos, ReceiptRow } from "@/components/campaign/evidence";
 import { MilestoneTrack } from "@/components/campaign/milestone-track";
 import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
 import { reviewMilestone } from "@/server/actions/donor";
 import type { ActionState, ReviewQueueItem } from "@/lib/view-models";
-import styles from "@/styles/responsive.module.css";
+import { Only } from "@/components/ui/only";
 
 /** One stage waiting on the donor's review, as a table row or a mobile card. */
 export function ReviewQueueRow({
@@ -33,7 +34,7 @@ export function ReviewQueueRow({
         }}
       >
         <div style={{ display: "flex", gap: 12 }}>
-          <ImagePlaceholder style={{ width: 64, height: 40, flexShrink: 0 }} />
+          <CampaignArtwork imageUrl={item.imageUrl} label={item.campaign} style={{ width: 64, height: 40, borderRadius: 6, flexShrink: 0 }} />
           <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>{item.campaign}</span>
             <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{item.milestone}</span>
@@ -73,7 +74,7 @@ export function ReviewQueueRow({
     // room for all six pieces, so the window bar, badge and button take a
     // second line.
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 20px", padding: 20 }}>
-      <ImagePlaceholder style={{ width: 72, height: 45, flexShrink: 0 }} />
+      <CampaignArtwork imageUrl={item.imageUrl} label={item.campaign} style={{ width: 72, height: 45, borderRadius: 6, flexShrink: 0 }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: "0 1 300px", minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>{item.campaign}</span>
         <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>{item.milestone}</span>
@@ -139,14 +140,9 @@ function DrawerBody({ item, compact }: { item: ReviewQueueItem; compact?: boolea
         <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
           Evidence submitted
         </span>
-        {item.evidence.length > 0 && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {item.evidence.map((caption, i) => (
-              <ImagePlaceholder key={`${caption}-${i}`} caption={caption} style={{ width: "100%", height: 140 }} />
-            ))}
-          </div>
-        )}
+        <EvidencePhotos photos={item.evidence} />
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{item.evidenceNote}</p>
+        {item.receipt && <ReceiptRow receipt={item.receipt} />}
       </div>
 
       <div
@@ -311,7 +307,7 @@ export function ReviewDrawer({
     <div style={{ position: "fixed", inset: 0, zIndex: 40 }}>
       <div aria-hidden="true" onClick={onClose} style={{ position: "absolute", inset: 0, background: "hsl(var(--scrim) / 0.5)" }} />
       {/* Desktop: 520px right panel */}
-      <div className={styles.desktopOnly}>
+      <Only layout="desktop">
         <div
           role="dialog"
           aria-label={`Review ${item.milestoneLabel}`}
@@ -366,9 +362,9 @@ export function ReviewDrawer({
           <DrawerBody item={item} />
           <DrawerFooter {...footer} />
         </div>
-      </div>
+      </Only>
       {/* Mobile: near-full sheet */}
-      <div className={styles.mobileOnly}>
+      <Only layout="mobile">
         <div
           role="dialog"
           aria-label={`Review ${item.milestoneLabel}`}
@@ -418,7 +414,7 @@ export function ReviewDrawer({
           </div>
           <DrawerFooter {...footer} compact />
         </div>
-      </div>
+      </Only>
     </div>
   );
 }

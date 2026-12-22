@@ -1,17 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PillNav } from "@/components/ui/pill-nav";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { Countdown } from "@/components/ui/countdown";
 import { ActionMessage, FieldError, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
+import { EvidencePhotos, ReceiptRow } from "@/components/campaign/evidence";
 import { CreatorShell, NoCampaign } from "@/components/creator/creator-shell";
+import { ProofForm } from "@/components/creator/proof-form";
+import { EVIDENCE_PHOTOS } from "@/lib/evidence";
 import {
-  addEvidence,
   publishCampaign,
   removeEvidence,
   respondToDispute,
@@ -55,109 +56,65 @@ function StatGrid({ figures, compact }: { figures: CreatorOverviewData["figures"
   );
 }
 
-function EvidenceGrid({ stage, editable, compact }: { stage: CurrentStage; editable: boolean; compact?: boolean }) {
-  const [state, add] = useActionState(addEvidence, {});
+/** A stage's photos and receipt, with whatever its creator may still do to them. */
+function Evidence({ stage }: { stage: CurrentStage }) {
+  const { evidence, receipt, evidenceAccess: access, milestoneId } = stage;
+  const remove = (label: string, photo: string, button: ReactNode) => (
+    <form action={removeEvidence} aria-label={label}>
+      <input type="hidden" name="milestone" value={milestoneId} />
+      <input type="hidden" name="photo" value={photo} />
+      {button}
+    </form>
+  );
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
         Evidence
       </span>
-      <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr 1fr" : "repeat(3, 1fr)", gap: compact ? 8 : 10 }}>
-        {stage.evidence.map((caption, i) => (
-          <div key={`${caption}-${i}`} style={{ position: "relative" }}>
-            <ImagePlaceholder caption={caption} style={{ width: "100%", height: compact ? 96 : 120 }} />
-            {editable && (
-              <form action={removeEvidence} style={{ position: "absolute", top: 6, right: 6 }}>
-                <input type="hidden" name="milestone" value={stage.milestoneId} />
-                <input type="hidden" name="index" value={i} />
-                <button
-                  type="submit"
-                  className="ms-btn ms-btn--ghost ms-btn--icon"
-                  aria-label={`Remove ${caption}`}
-                  style={{ background: "hsl(var(--surface))", width: 28, height: 28 }}
-                >
-                  <Icon name="x" size={14} style={{ width: 14, height: 14 }} />
-                </button>
-              </form>
-            )}
-          </div>
-        ))}
-        {editable && stage.evidence.length < 8 && (
-          <form
-            action={add}
-            style={{
-              minHeight: compact ? 96 : 120,
-              border: "1px dashed hsl(var(--input))",
-              borderRadius: 8,
-              background: "hsl(var(--canvas))",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              gap: 6,
-              padding: 10,
-            }}
-          >
-            <input type="hidden" name="milestone" value={stage.milestoneId} />
-            <input type="hidden" name="kind" value="photo" />
-            <input name="caption" className="ms-input" placeholder="What it shows" aria-label="Photo caption" style={{ fontSize: 12, height: 32 }} />
-            <SubmitButton className="ms-btn ms-btn--ghost ms-btn--sm" pendingLabel="Adding…">
-              <Icon name="plus" size={14} style={{ width: 14, height: 14 }} />
-              Add photo
-            </SubmitButton>
-          </form>
-        )}
-      </div>
-      <FieldError message={state.fieldErrors?.caption} />
-      <FormError message={state.error} />
-      {stage.evidenceDocument ? (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "12px 14px",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "var(--radius-md)",
-            background: "hsl(var(--canvas))",
-          }}
-        >
-          <Icon name="file-text" size={16} style={{ width: 16, height: 16, color: "hsl(var(--muted-foreground))", flexShrink: 0 }} />
-          <span style={{ fontSize: 14, fontWeight: 500, flex: 1, minWidth: 0 }}>{stage.evidenceDocument}</span>
-          {editable && (
-            <form action={removeEvidence}>
-              <input type="hidden" name="milestone" value={stage.milestoneId} />
-              <input type="hidden" name="kind" value="document" />
-              <button type="submit" className="ms-btn ms-btn--ghost ms-btn--sm">
+      <EvidencePhotos
+        photos={evidence}
+        corner={
+          access === "edit"
+            ? (photo) => (
+                <div style={{ position: "absolute", top: 6, right: 6 }}>
+                  {remove(
+                    `Remove ${photo.caption}`,
+                    photo.id,
+                    <button
+                      type="submit"
+                      className="ms-btn ms-btn--ghost ms-btn--icon"
+                      aria-label={`Remove ${photo.caption}`}
+                      style={{ background: "hsl(var(--surface))", width: 32, height: 32 }}
+                    >
+                      <Icon name="x" size={14} style={{ width: 14, height: 14 }} />
+                    </button>,
+                  )}
+                </div>
+              )
+            : undefined
+        }
+      />
+      {access !== "none" && evidence.length < EVIDENCE_PHOTOS && (
+        <ProofForm kind="photo" milestoneId={milestoneId} room={EVIDENCE_PHOTOS - evidence.length} />
+      )}
+      {receipt ? (
+        <ReceiptRow
+          receipt={receipt}
+          end={
+            access === "edit" &&
+            remove(
+              `Remove ${receipt.name}`,
+              "",
+              <button type="submit" className="ms-btn ms-btn--ghost ms-btn--sm" aria-label={`Remove ${receipt.name}`}>
                 Remove
-              </button>
-            </form>
-          )}
-        </div>
+              </button>,
+            )
+          }
+        />
       ) : (
-        editable && <DocumentForm milestoneId={stage.milestoneId} />
+        access !== "none" && <ProofForm kind="receipt" milestoneId={milestoneId} room={1} />
       )}
     </div>
-  );
-}
-
-function DocumentForm({ milestoneId }: { milestoneId: number }) {
-  const [state, add] = useActionState(addEvidence, {});
-  return (
-    <form action={add} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      <input type="hidden" name="milestone" value={milestoneId} />
-      <input type="hidden" name="kind" value="document" />
-      <input
-        name="caption"
-        className="ms-input"
-        placeholder="Receipt or document, e.g. “Materials receipt · laterite”"
-        aria-label="Document name"
-        style={{ flex: 1, minWidth: 200 }}
-      />
-      <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" pendingLabel="Attaching…">
-        Attach receipt
-      </SubmitButton>
-      <FieldError message={state.fieldErrors?.caption} />
-    </form>
   );
 }
 
@@ -229,7 +186,7 @@ function DraftCard({ stage, compact }: { stage: CurrentStage; compact?: boolean 
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: compact ? 14 : 20, minWidth: 0 }}>
-          <EvidenceGrid stage={stage} editable compact={compact} />
+          <Evidence stage={stage} />
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               Requirements
@@ -360,6 +317,11 @@ function DisputeBox({ stage }: { stage: CurrentStage }) {
       {(!dispute.response || dispute.statusLabel.includes("more evidence")) && (
         <form action={respond} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <input type="hidden" name="dispute" value={dispute.id} />
+          {stage.evidenceAccess === "add" && (
+            <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+              Add your new photos below first. Sending your response puts the case back with the moderator, and no more can be added.
+            </span>
+          )}
           <textarea
             name="response"
             className="ms-input"
@@ -457,7 +419,7 @@ function ReviewCard({ stage, initialNow, compact }: { stage: CurrentStage; initi
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          <EvidenceGrid stage={stage} editable={false} compact={compact} />
+          <Evidence stage={stage} />
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{stage.note}</p>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

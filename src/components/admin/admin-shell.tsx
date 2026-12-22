@@ -10,6 +10,7 @@ import {
 import { getAdminCounts } from "@/server/queries/admin";
 import type { AdminCounts, Viewer } from "@/lib/view-models";
 import type { AdminPermission } from "@/lib/admin-permissions";
+import { Only } from "@/components/ui/only";
 import styles from "@/styles/responsive.module.css";
 import dash from "@/styles/dashboard.module.css";
 
@@ -259,8 +260,8 @@ export async function AdminShell({
           )}
           {mobileContent ? (
             <>
-              <div className={styles.desktopOnly}>{children}</div>
-              <div className={styles.mobileOnly}>{mobileContent}</div>
+              <Only layout="desktop">{children}</Only>
+              <Only layout="mobile">{mobileContent}</Only>
             </>
           ) : (
             children

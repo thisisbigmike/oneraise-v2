@@ -28,6 +28,7 @@ function CampaignCardDesktop({ campaign }: { campaign: CampaignCard }) {
       <div className="ms-campaign__media" style={{ aspectRatio: "auto" }}>
         <CampaignArtwork
           caption={caption(campaign)}
+          label={campaign.title}
           imageUrl={campaign.imageUrl}
           style={{ width: "100%", height: 240 }}
         />
@@ -94,6 +95,7 @@ function CampaignCardMobile({ campaign }: { campaign: CampaignCard }) {
     >
       <CampaignArtwork
         caption={caption(campaign)}
+        label={campaign.title}
         imageUrl={campaign.imageUrl}
         style={{ width: "100%", height: 218 }}
       />

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { EvidencePhotos, ReceiptRow } from "@/components/campaign/evidence";
 import { DecisionPanel } from "@/components/admin/decision-panel";
 import { decideDispute } from "@/server/actions/admin";
 import type { DisputeCaseDetail, DisputeStatus } from "@/lib/view-models";
@@ -132,32 +132,9 @@ export function DisputeCaseView({ detail }: { detail: DisputeCaseDetail }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
             <Section title="What the creator submitted" meta={detail.submission.date}>
               <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-                {detail.submission.evidence.length > 0 && (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-                    {detail.submission.evidence.map((caption, i) => (
-                      <ImagePlaceholder key={`${caption}-${i}`} caption={caption} style={{ width: "100%", height: 130 }} />
-                    ))}
-                  </div>
-                )}
+                <EvidencePhotos photos={detail.submission.evidence} />
                 <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{detail.submission.note}</p>
-                {detail.submission.document && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: "12px 14px",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "var(--radius-md)",
-                      background: "hsl(var(--canvas))",
-                    }}
-                  >
-                    <span style={{ color: "hsl(var(--muted-foreground))", display: "flex", flexShrink: 0 }}>
-                      <Icon name="file-text" size={16} style={{ width: 16, height: 16 }} />
-                    </span>
-                    <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{detail.submission.document}</span>
-                  </div>
-                )}
+                {detail.submission.receipt && <ReceiptRow receipt={detail.submission.receipt} />}
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid hsl(var(--border))" }}>
                   <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
                     Terms, as published
@@ -288,15 +265,18 @@ export function DisputeCaseMobile({ detail }: { detail: DisputeCaseDetail }) {
           Creator&apos;s evidence
         </span>
         {detail.submission.evidence.length > 0 && (
-          <div style={{ padding: "0 16px 16px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            {detail.submission.evidence.slice(0, 2).map((caption, i) => (
-              <ImagePlaceholder key={`${caption}-${i}`} caption={caption} style={{ width: "100%", height: 96 }} />
-            ))}
+          <div style={{ padding: "0 16px 16px" }}>
+            <EvidencePhotos photos={detail.submission.evidence} />
           </div>
         )}
         <p style={{ margin: 0, padding: "0 16px 16px", fontSize: 13, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>
           {detail.submission.note}
         </p>
+        {detail.submission.receipt && (
+          <div style={{ padding: "0 16px 16px" }}>
+            <ReceiptRow receipt={detail.submission.receipt} />
+          </div>
+        )}
       </div>
 
       {objection && (

@@ -1,7 +1,8 @@
 import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
-import { versioned } from "../files";
+import { isPublished, mayOpenReceipts, photosOf, receiptOf } from "../evidence";
+import { campaignImageUrl, versioned } from "../files";
 import { donorPhotoUrl } from "../donor-photo";
 import {
   CLOSED_DONOR,
@@ -13,7 +14,6 @@ import {
   campaignsWhere,
   displayStatus,
   escrowBalance,
-  evidenceOf,
   milestonesByCampaign,
   openDisputesByMilestone,
   phaseOf,
@@ -69,7 +69,7 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
     timeLeftLabel: timeLeft(c.ends_at, now),
     heroCaption: c.hero_caption,
-    imageUrl: versioned(`/campaign-image/${encodeURIComponent(c.slug)}`, c.image_path),
+    imageUrl: campaignImageUrl(c),
   };
 }
 
@@ -190,7 +190,7 @@ export async function getCreatorProfile(id: number): Promise<{
 export async function getCampaignMeta(slug: string): Promise<{ title: string; summary: string; imageUrl: string | null } | null> {
   await connection();
   const row = await get<{ title: string; summary: string; image_path: string | null }>("SELECT title, summary, image_path FROM campaigns WHERE slug = ?", slug);
-  return row ? { title: row.title, summary: row.summary, imageUrl: versioned(`/campaign-image/${encodeURIComponent(slug)}`, row.image_path) } : null;
+  return row ? { title: row.title, summary: row.summary, imageUrl: campaignImageUrl({ slug, image_path: row.image_path }) } : null;
 }
 
 /** "Stages 01 and 02" / "Stages 01 to 04" / "Stage 03". */
@@ -200,17 +200,19 @@ function stagesPhrase(positions: number[]): string {
   return `Stages ${stageNumber(positions[0])} to ${stageNumber(positions[positions.length - 1])}`;
 }
 
-function detailMilestone(m: MilestoneRow, hasDispute: boolean, launchedAt: number | null, now: number): DetailMilestone {
+function detailMilestone(m: MilestoneRow, c: CampaignRow, hasDispute: boolean, receipts: boolean, now: number): DetailMilestone {
   const phase = phaseOf(m, hasDispute, now);
+  // This page is public, so a draft's evidence doesn't even travel to the browser.
+  const published = isPublished(m, c.status);
   const base = {
     stageNumber: stageNumber(m.position),
     label: m.label,
     amount: usd(m.amount),
     description: m.description,
-    evidenceNote: m.evidence_note,
-    evidence: evidenceOf(m),
-    evidenceDocument: m.evidence_document,
-    terms: termsWithDate(m, launchedAt, longDate),
+    evidenceNote: published ? m.evidence_note : "",
+    evidence: published ? photosOf(m) : [],
+    receipt: published ? receiptOf(m, receipts) : null,
+    terms: termsWithDate(m, c.launched_at, longDate),
   };
   switch (phase) {
     case "released":
@@ -273,6 +275,7 @@ export async function getCampaignPage(
 
   const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
   const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
+  const receipts = await mayOpenReceipts(viewer, c);
   const updates = await all<{ id: number; title: string; body: string; created_at: number }>(
     "SELECT id, title, body, created_at FROM updates WHERE campaign_id = ? ORDER BY created_at DESC",
     c.id,
@@ -352,7 +355,7 @@ export async function getCampaignPage(
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
     timeLeftLabel: timeLeft(c.ends_at, now),
     milestoneSummary: `${released.length} of ${milestones.length} released · ${usd(c.released)} of ${usd(c.goal)}`,
-    milestones: milestones.map((m) => detailMilestone(m, disputes.has(m.id), c.launched_at, now)),
+    milestones: milestones.map((m) => detailMilestone(m, c, disputes.has(m.id), receipts, now)),
     releasedCount: released.length,
     releasedValue: usd(c.released),
     heldValue: usd(available(c)),
@@ -379,7 +382,7 @@ export async function getCampaignPage(
     }),
     defaultTierIndex: tiers.length > 1 ? 1 : 0,
     heroPlaceholder: c.hero_caption,
-    imageUrl: versioned(`/campaign-image/${encodeURIComponent(c.slug)}`, c.image_path),
+    imageUrl: campaignImageUrl(c),
   };
 
   let viewerState: CampaignViewerState = {
@@ -439,6 +442,7 @@ export async function getContextCampaign(slug?: string | null): Promise<ContextC
     donorsLabel: plural(c.backers, "donor"),
     timeLeftLabel: timeLeft(c.ends_at, now),
     escrow: c.escrow === 1,
+    imageUrl: campaignImageUrl(c),
     milestones: trackFor(milestones, disputes, now),
   };
 }

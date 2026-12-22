@@ -10,8 +10,9 @@ import { del, get, put } from "@vercel/blob";
  *
  * Nothing in the store has a public URL. Campaign and creator images are
  * streamed by /campaign-image and /creator-image, donors' profile pictures by
- * /donor-image; identity documents only to admins. Every pathname is new, so image URLs carry it as a version and can
- * be cached for good.
+ * /donor-image, the photos and receipts behind a stage by /stage-proof, and
+ * identity documents only to admins. Every pathname is new, so campaign and
+ * creator image URLs carry it as a version and can be cached for good.
  */
 
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
@@ -40,9 +41,9 @@ export async function removeFile(pathname: string | null): Promise<void> {
 }
 
 const CACHE = {
-  // Identity documents.
+  // Identity documents and receipts.
   never: "private, no-store",
-  // Donors' pictures: only in the browser that asked, so removing one doesn't leave it out there for long.
+  // Donors' pictures and stage photos: only in the browser that asked, so removing one doesn't leave it out there for long.
   day: "private, max-age=86400",
   // Campaign and creator images: their URL changes whenever the image does.
   forever: "public, max-age=31536000, immutable",
@@ -61,6 +62,10 @@ export async function fileResponse(pathname: string, { cache = "never", download
     },
   });
 }
+
+/** Where a campaign's own picture is served, or null when it has none. */
+export const campaignImageUrl = (c: { slug: string; image_path: string | null }) =>
+  versioned(`/campaign-image/${encodeURIComponent(c.slug)}`, c.image_path);
 
 /** `/campaign-image/slug` + a version taken from the pathname, so a new image is a new URL. */
 export function versioned(url: string, pathname: string | null): string | null {

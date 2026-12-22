@@ -70,7 +70,7 @@ export function CreatorProfileView({ profile, isOwner }: { profile: CreatorProfi
             ) : (
               <div className={styles.campaignList}>
                 {profile.campaigns.map((campaign) => <Link key={campaign.slug} href={`/campaigns/${campaign.slug}`} className={styles.campaignCard}>
-                  <CampaignArtwork caption={campaign.heroCaption} imageUrl={campaign.imageUrl} style={{ width: "100%", height: 220 }} />
+                  <CampaignArtwork caption={campaign.heroCaption} label={campaign.title} imageUrl={campaign.imageUrl} style={{ width: "100%", height: 220 }} />
                   <div className={styles.campaignBody}>
                     <div className={styles.campaignMeta}><StatusBadge status={campaign.status} /><span>{campaign.category}</span></div>
                     <h3>{campaign.title}</h3>

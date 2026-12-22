@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { CampaignContextPanel, escrowPitch } from "@/components/auth/context-panel";
 import { Icon } from "@/components/ui/icon";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { signIn } from "@/server/actions/auth";
 import { GoogleSignIn, googleHref } from "@/components/auth/google-button";
@@ -58,7 +58,7 @@ export function SignInView({
               textDecoration: "none",
             }}
           >
-            <ImagePlaceholder style={{ width: 72, height: 45, flexShrink: 0 }} />
+            <CampaignArtwork imageUrl={campaign.imageUrl} label={campaign.title} style={{ width: 72, height: 45, borderRadius: 6, flexShrink: 0 }} />
             <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
               <span
                 style={{

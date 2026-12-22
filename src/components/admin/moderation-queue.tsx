@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { DecisionPanel } from "@/components/admin/decision-panel";
 import { FormSuccess } from "@/components/ui/form-status";
 import { decideModeration } from "@/server/actions/admin";
@@ -164,7 +164,7 @@ export function ModerationQueue({ rows, summary }: { rows: ModerationCampaign[];
               </div>
               <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-                  <ImagePlaceholder caption="Campaign artwork" style={{ width: 176, height: 110, flexShrink: 0 }} />
+                  <CampaignArtwork imageUrl={selected.imageUrl} caption="No picture" label={selected.campaign} style={{ width: 176, height: 110, borderRadius: 8, flexShrink: 0 }} />
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: "1 1 220px", minWidth: 0 }}>
                     <span style={{ fontSize: 14, lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>{selected.description}</span>
                     <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>

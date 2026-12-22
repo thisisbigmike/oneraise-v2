@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { PillNav } from "@/components/ui/pill-nav";
 import { Avatar } from "@/components/ui/avatar";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FormSuccess } from "@/components/ui/form-status";
@@ -97,7 +96,7 @@ function PledgeCard({ p }: { p: DonorPledge }) {
       }}
     >
       <div style={{ display: "flex", gap: 20, padding: 20, borderBottom: "1px solid hsl(var(--border))" }}>
-        <ImagePlaceholder caption="16:10" style={{ width: 176, height: 110, flexShrink: 0 }} />
+        <CampaignArtwork imageUrl={p.imageUrl} label={p.campaign} style={{ width: 176, height: 110, borderRadius: 8, flexShrink: 0 }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -280,7 +279,7 @@ export function DonorOverview({
                   textDecoration: "none",
                 }}
               >
-                <CampaignArtwork imageUrl={c.imageUrl} caption={c.heroCaption} style={{ width: "100%", height: 200 }} />
+                <CampaignArtwork imageUrl={c.imageUrl} caption={c.heroCaption} label={c.title} style={{ width: "100%", height: 200 }} />
                 <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
                   <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {c.category}
@@ -380,7 +379,7 @@ export function DonorOverview({
                 textDecoration: "none",
               }}
             >
-              <ImagePlaceholder caption="16:10" style={{ width: "100%", height: 160 }} />
+              <CampaignArtwork imageUrl={p.imageUrl} label={p.campaign} style={{ width: "100%", height: 160 }} />
               <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                   <span className="font-display" style={{ fontSize: 19, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em", textWrap: "balance" }}>

@@ -477,6 +477,10 @@ const MIGRATIONS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS users_photo ON users(photo_path)",
   // 0: the creator chose to go without escrow, so donations go straight to them (src/server/domain.ts).
   "ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS escrow BIGINT NOT NULL DEFAULT 1",
+  // The receipt's file (src/server/evidence.ts); evidence_document is its name.
+  "ALTER TABLE milestones ADD COLUMN IF NOT EXISTS evidence_document_path TEXT",
+  // Captions used to end in a note about the picture's shape, meant for whoever drew the page.
+  "UPDATE campaigns SET hero_caption = replace(hero_caption, ' · 16:10', '') WHERE hero_caption LIKE '%16:10'",
 ];
 
 /**

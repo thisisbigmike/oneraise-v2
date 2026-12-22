@@ -99,6 +99,28 @@ export interface EscrowFigure {
   mobileLabel: string;
 }
 
+/** A photo of a stage's work. */
+export interface EvidencePhoto {
+  id: string;
+  caption: string;
+  /** Null for demo records, which have only a caption. */
+  url: string | null;
+  /** Added after the stage was submitted, because a moderator asked for more. */
+  addedLater: boolean;
+}
+
+/** A stage's receipt or other document. */
+export interface EvidenceReceipt {
+  name: string;
+  /** Null for demo records, and for anyone who may not open it. */
+  url: string | null;
+  /** There is a file, but not for this viewer. */
+  locked: boolean;
+}
+
+/** What a creator can do with a stage's evidence: add and remove, only add, or neither. */
+export type EvidenceAccess = "edit" | "add" | "none";
+
 export interface DetailMilestone {
   stageNumber: string;
   label: string;
@@ -108,9 +130,10 @@ export interface DetailMilestone {
   badgeLabel: string;
   badgeVariant: BadgeVariant;
   meta: string;
+  /** The evidence stays empty until the stage is submitted. */
   evidenceNote: string;
-  evidence: string[];
-  evidenceDocument: string | null;
+  evidence: EvidencePhoto[];
+  receipt: EvidenceReceipt | null;
   terms: string;
 }
 
@@ -204,6 +227,7 @@ export interface ContextCampaign {
   donorsLabel: string;
   timeLeftLabel: string;
   escrow: boolean;
+  imageUrl: string | null;
   milestones: Milestone[];
 }
 
@@ -216,6 +240,7 @@ export interface ReviewQueueItem {
   milestoneId: number;
   campaign: string;
   campaignSlug: string;
+  imageUrl: string | null;
   /** "Milestone 2 · Pit relining" */
   milestone: string;
   milestoneLabel: string;
@@ -227,7 +252,8 @@ export interface ReviewQueueItem {
   windowPct: number;
   urgent: boolean;
   evidenceNote: string;
-  evidence: string[];
+  evidence: EvidencePhoto[];
+  receipt: EvidenceReceipt | null;
   releasesFrom: string;
   disputedOf: string;
   termsNote: string;
@@ -240,6 +266,7 @@ export interface DonorPledge {
   id: number;
   campaign: string;
   campaignSlug: string;
+  imageUrl: string | null;
   creator: string;
   location: string;
   pledgedLabel: string;
@@ -359,8 +386,9 @@ export interface CurrentStage {
   phase: "draft" | "review" | "awaiting" | "disputed";
   dueLabel: string;
   note: string;
-  evidence: string[];
-  evidenceDocument: string | null;
+  evidence: EvidencePhoto[];
+  receipt: EvidenceReceipt | null;
+  evidenceAccess: EvidenceAccess;
   requirements: { label: string; met: boolean }[];
   termsNote: string;
   submittedNote: string;
@@ -495,10 +523,10 @@ export interface DisputeCaseDetail {
   totalCampaignDonors: number;
   submission: {
     date: string;
-    evidence: string[];
+    evidence: EvidencePhoto[];
     note: string;
     termsNote: string;
-    document?: string;
+    receipt: EvidenceReceipt | null;
   };
   donorComplaints: {
     initials: string;
@@ -594,6 +622,7 @@ export interface ModerationCampaign {
   campaignId: number;
   campaignSlug: string;
   campaign: string;
+  imageUrl: string | null;
   campaignMeta: string;
   topReason: string;
   reports: number;

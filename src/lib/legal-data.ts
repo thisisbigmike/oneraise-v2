@@ -83,6 +83,7 @@ export const privacyContent: ContentPageData = {
         "Identity, name, email, country, a profile picture if a donor adds one, and for creators the documents an identity check requires",
         "Payment details: card details are held by our payment processor and never stored on our servers; a creator's payout bank account or wallet address is stored encrypted",
         "Activity, donations, milestone reviews, disputes raised, and support requests",
+        "Photos and receipts a creator uploads to show a stage is done. Before a photo is sent, your browser removes the details your camera saved in it, including where it was taken. A PDF is kept as it is",
         "Location, only roughly: the sign-up form starts at the country your internet connection is in. You can change it, and we keep the country you send, not the guess",
       ],
     },
@@ -105,9 +106,9 @@ export const privacyContent: ContentPageData = {
     {
       heading: "Who we share it with",
       paragraphs: [
-        "Other people on OneRaise. When you donate, your name, your profile picture if you added one, and the amount show on that campaign's page. If you choose to hide your name, the page says Anonymous and leaves your picture out. The campaign's creator sees your name, picture and country either way. If you raise funds, your creator name, location, bio and photos are public. Nobody on the site sees your email.",
+        "Other people on OneRaise. When you donate, your name, your profile picture if you added one, and the amount show on that campaign's page. If you choose to hide your name, the page says Anonymous and leaves your picture out. The campaign's creator sees your name, picture and country either way. If you raise funds, your creator name, location, bio and photos are public, and so are the photos you upload for a stage once you submit it. Its receipt opens only for that campaign's donors and our moderators. Nobody on the site sees your email.",
         "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
-        "The services that run the site on our behalf: Vercel (hosting, file storage for photos and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from) and our email provider (to send sign-in, verification and donation emails).",
+        "The services that run the site on our behalf: Vercel (hosting, file storage for photos, receipts and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from) and our email provider (to send sign-in, verification and donation emails).",
       ],
     },
     {
