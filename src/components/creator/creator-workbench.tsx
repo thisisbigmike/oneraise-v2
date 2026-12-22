@@ -725,7 +725,7 @@ export function CreatorWorkbench({
           )}
           {data.recentDonors.map((d) => (
             <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
-              <Avatar initials={d.initials} size={32} fontSize={12} />
+              <Avatar initials={d.initials} photoUrl={d.photoUrl} size={32} fontSize={12} />
               <span style={{ fontSize: 14, fontWeight: 500, width: 200, flexShrink: 0 }}>
                 {d.name}
                 {d.nameHidden && (

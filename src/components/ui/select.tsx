@@ -126,15 +126,18 @@ export function Select({
     if (open) listRef.current?.children[active]?.scrollIntoView({ block: "nearest" });
   }, [open, active]);
 
-  // A form reset (including React's after a successful action) returns an
-  // uncontrolled dropdown to its starting value, as a <select> would.
+  // A form reset (including the one React does after every action) returns an
+  // uncontrolled dropdown to its starting value, as a <select> would. The value
+  // is read off the element: React resets the form as soon as it has updated the
+  // page, before effects run, so `initial` here would still be the old one and a
+  // refused form would lose what was picked.
   useEffect(() => {
     const form = hiddenRef.current?.form;
     if (!form || value !== undefined) return;
-    const onReset = () => setInner(initial);
+    const onReset = () => setInner(hiddenRef.current?.dataset.initial ?? "");
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
-  }, [value, initial]);
+  }, [value]);
 
   /** Next option starting with what has been typed in the last half second. */
   const match = (key: string, from: number) => {
@@ -214,7 +217,7 @@ export function Select({
 
   return (
     <>
-      {name && <input ref={hiddenRef} type="hidden" name={name} value={current} />}
+      {name && <input ref={hiddenRef} type="hidden" name={name} value={current} data-initial={initial} />}
       <button
         ref={triggerRef}
         id={id}

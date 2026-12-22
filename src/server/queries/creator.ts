@@ -3,9 +3,11 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
+import { donorPhotoUrl } from "../donor-photo";
 import {
   CLOSED_DONOR,
   DONOR_NAME,
+  DONOR_PHOTO,
   DONOR_PLACE,
   PLATFORM_FEE,
   available,
@@ -246,8 +248,8 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
 }
 
 async function donorEntries(campaignId: number, limit: number): Promise<DonorEntry[]> {
-  return (await all<{ id: number; backer_name: string; backer_location: string; hide_name: number; amount: number; created_at: number; position: number | null }>(
-    `SELECT p.id, ${DONOR_NAME}, ${DONOR_PLACE}, p.hide_name, p.amount, p.created_at, t.position
+  return (await all<{ id: number; backer_name: string; backer_location: string; photo_path: string | null; hide_name: number; amount: number; created_at: number; position: number | null }>(
+    `SELECT p.id, ${DONOR_NAME}, ${DONOR_PLACE}, ${DONOR_PHOTO}, p.hide_name, p.amount, p.created_at, t.position
      FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id ${CLOSED_DONOR}
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT ?`,
     campaignId,
@@ -256,6 +258,7 @@ async function donorEntries(campaignId: number, limit: number): Promise<DonorEnt
     id: p.id,
     initials: initialsOf(p.backer_name),
     name: p.backer_name,
+    photoUrl: donorPhotoUrl(p.photo_path),
     nameHidden: p.hide_name === 1,
     amount: usd(p.amount),
     meta: [longDate(p.created_at), p.backer_location].filter(Boolean).join(" · "),

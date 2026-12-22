@@ -10,7 +10,7 @@ export default async function DonorFollowing() {
   const [creators, reviewCount] = await Promise.all([getFollowing(viewer), getReviewCount(viewer)]);
   return (
     <DonorFollowingPage
-      account={{ initials: viewer.initials, name: viewer.displayName, roleLabel: viewer.roleLabel }}
+      account={{ initials: viewer.initials, photoUrl: viewer.photoUrl, name: viewer.displayName, roleLabel: viewer.roleLabel }}
       creators={creators}
       reviewCount={reviewCount}
     />

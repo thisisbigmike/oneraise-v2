@@ -14,6 +14,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
     <WelcomeView
       firstName={viewer.name.split(" ")[0]}
       initials={viewer.initials}
+      photoUrl={viewer.photoUrl}
       role={viewer.role}
       next={next}
       campaign={campaign}

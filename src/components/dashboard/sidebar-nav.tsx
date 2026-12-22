@@ -21,6 +21,7 @@ export function SidebarNav({
   items,
   groups,
   accountInitials,
+  accountPhotoUrl,
   accountName,
   accountRole,
   topSlot,
@@ -29,6 +30,7 @@ export function SidebarNav({
   items?: SidebarItem[];
   groups?: { label?: string; items: SidebarItem[] }[];
   accountInitials: string;
+  accountPhotoUrl?: string | null;
   accountName: string;
   accountRole: string;
   topSlot?: ReactNode;
@@ -155,7 +157,7 @@ export function SidebarNav({
         <div
           style={{ display: "flex", alignItems: "center", gap: 10, padding: 8 }}
         >
-          <Avatar initials={accountInitials} size={32} />
+          <Avatar initials={accountInitials} photoUrl={accountPhotoUrl} size={32} />
           <div
             style={{
               display: "flex",

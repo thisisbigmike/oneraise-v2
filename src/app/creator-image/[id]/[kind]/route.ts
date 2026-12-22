@@ -12,7 +12,7 @@ export async function GET(
   }
   const prefix = kind === "profile" ? "profile_image" : "cover_image";
   const row = await get<{ path: string | null; data: string | null }>(`SELECT ${prefix}_path AS path, ${prefix}_data AS data FROM creators WHERE id = ?`, id);
-  if (row?.path) return (await fileResponse(row.path, { cacheForever: true })) ?? new Response(null, { status: 404 });
+  if (row?.path) return (await fileResponse(row.path, { cache: "forever" })) ?? new Response(null, { status: 404 });
   // Until startup has moved it to Blob storage (db.ts), an older image may still be in the row.
   const match = row?.data?.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
   if (!match) return new Response(null, { status: 404 });

@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const id = Number((await params).id);
   const user = await get<Record<string, unknown>>(
     `SELECT id, email, name, country, role, email_verified_at, two_factor, suspended_at, card_label, notify_prefs,
-            password_changed_at, last_sign_in_at, created_at FROM users WHERE id = ?`,
+            password_changed_at, last_sign_in_at, created_at, photo_path IS NOT NULL AS has_profile_picture FROM users WHERE id = ?`,
     id,
   );
   if (!user) return new Response("No such user.", { status: 404 });

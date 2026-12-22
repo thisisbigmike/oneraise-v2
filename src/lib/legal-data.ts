@@ -78,9 +78,10 @@ export const privacyContent: ContentPageData = {
         "Account details you give us at signup, payment and payout information handled by our processor, and the evidence, messages and decisions that pass through a campaign's milestones and disputes.",
       ],
       list: [
-        "Identity, name, email, country, and for creators the documents an identity check requires",
+        "Identity, name, email, country, a profile picture if a donor adds one, and for creators the documents an identity check requires",
         "Payment details: card details are held by our payment processor and never stored on our servers; a creator's payout bank account or wallet address is stored encrypted",
         "Activity, donations, milestone reviews, disputes raised, and support requests",
+        "Location, only roughly: the sign-up form starts at the country your internet connection is in. You can change it, and we keep the country you send, not the guess",
       ],
     },
     {
@@ -102,7 +103,7 @@ export const privacyContent: ContentPageData = {
     {
       heading: "Who we share it with",
       paragraphs: [
-        "Other people on OneRaise. When you donate, your name and the amount show on that campaign's page. If you choose to hide your name, the page says Anonymous instead. The campaign's creator sees your name and country either way. If you raise funds, your creator name, location, bio and photos are public. Nobody on the site sees your email.",
+        "Other people on OneRaise. When you donate, your name, your profile picture if you added one, and the amount show on that campaign's page. If you choose to hide your name, the page says Anonymous and leaves your picture out. The campaign's creator sees your name, picture and country either way. If you raise funds, your creator name, location, bio and photos are public. Nobody on the site sees your email.",
         "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
         "The services that run the site on our behalf: Vercel (hosting, file storage for photos and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from) and our email provider (to send sign-in, verification and donation emails).",
       ],
@@ -111,13 +112,14 @@ export const privacyContent: ContentPageData = {
       heading: "How long we keep it",
       paragraphs: [
         "Donation, escrow and dispute records, including the donor's name, are kept for seven years to satisfy financial recordkeeping requirements. Support messages are kept as a record of what was asked and answered.",
-        "Your other account details are kept while your account is open. When it closes, we delete your email, your sign-in history and any Google account ID from it, and take your name off every page of the site.",
+        "Your other account details are kept while your account is open. When it closes, we delete your email, your profile picture, your sign-in history and any Google account ID from it, and take your name off every page of the site.",
       ],
     },
     {
       heading: "Your choices",
       paragraphs: [
         "You can hide your name on a campaign's page when you donate, and hide it or show it again later in Your donations. Our page changes straight away, but a search engine may keep an old copy for a while.",
+        "Donors can change or remove their profile picture in Account settings. The old picture is deleted.",
         "Donors can close their account in Account settings once none of their money is in escrow. Creators can ask us to close theirs, and anyone can ask for a copy of their data, through our contact page. Write to us there too if you have a question this policy does not answer.",
       ],
     },

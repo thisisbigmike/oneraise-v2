@@ -354,7 +354,7 @@ function TabContent({ tab, detail }: { tab: Tab; detail: CampaignDetail }) {
             borderBottom: i === detail.backers.length - 1 ? undefined : "1px solid hsl(var(--border))",
           }}
         >
-          <Avatar initials={b.initials} size={32} fontSize={12} />
+          <Avatar initials={b.initials} photoUrl={b.photoUrl} size={32} fontSize={12} />
           <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{b.name}</span>
           <span className="numeric" style={{ fontSize: 14, fontWeight: 600, width: 70, flexShrink: 0, textAlign: "right" }}>
             {b.amount}
@@ -591,6 +591,7 @@ function PledgeConfirm({
   detail,
   choice,
   gaveBefore,
+  hasPhoto,
   hideName,
   onHideName,
   onClose,
@@ -599,12 +600,14 @@ function PledgeConfirm({
   detail: CampaignDetail;
   choice: Choice;
   gaveBefore: boolean;
+  hasPhoto: boolean;
   hideName: boolean;
   onHideName: (hide: boolean) => void;
   onClose: () => void;
   onPledged: (message: string) => void;
 }) {
   const [state, action] = useActionState(createPledge, {});
+  const you = hasPhoto ? "your name, picture" : "your name";
   useEffect(() => {
     if (state.ok && state.message) onPledged(state.message);
   }, [state.ok, state.message, onPledged]);
@@ -670,8 +673,8 @@ function PledgeConfirm({
             </span>
             <span id="hide-name-note" style={{ fontSize: 13, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
               {hideName
-                ? `Everyone sees “Anonymous” and the amount${gaveBefore ? ", for your earlier donations here too" : ""}. The creator still sees your name and country.`
-                : "Everyone sees your name and the amount. The creator also sees your country."}{" "}
+                ? `Everyone sees “Anonymous” and the amount${gaveBefore ? ", for your earlier donations here too" : ""}. The creator still sees ${you} and country.`
+                : `Everyone sees ${you} and the amount. The creator also sees your country.`}{" "}
               Nobody on the site sees your email.
             </span>
           </span>
@@ -886,7 +889,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
               </Link>
               {viewer.signedIn ? (
                 <Link href={viewer.homeHref} aria-label="Your account">
-                  <Avatar initials={viewer.initials ?? "?"} size={36} fontSize={13} />
+                  <Avatar initials={viewer.initials ?? "?"} photoUrl={viewer.photoUrl} size={36} fontSize={13} />
                 </Link>
               ) : (
                 <Link href={signInHref!} className="ms-btn ms-btn--ghost ms-btn--md">
@@ -1066,7 +1069,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
                 }}
               >
                 {detail.backerCount > 0 && (
-                  <BackerStack initials={detail.backers.map((b) => b.initials)} totalCount={detail.backerCount} max={5} />
+                  <BackerStack backers={detail.backers} totalCount={detail.backerCount} max={5} />
                 )}
                 <span className="numeric" style={{ fontSize: 14 }}>
                   {count(detail.backerCount)} backers
@@ -1385,7 +1388,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             }}
           >
             {detail.backerCount > 0 && (
-              <BackerStack initials={detail.backers.map((b) => b.initials)} totalCount={detail.backerCount} max={4} size="sm" />
+              <BackerStack backers={detail.backers} totalCount={detail.backerCount} max={4} size="sm" />
             )}
             <span className="numeric" style={{ fontSize: 13, flex: 1 }}>
               {count(detail.backerCount)} backers
@@ -1547,6 +1550,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           detail={detail}
           choice={choice}
           gaveBefore={viewer.pledgedTotal != null}
+          hasPhoto={viewer.photoUrl != null}
           hideName={hideName}
           onHideName={setHideNameChoice}
           onClose={() => setShowConfirm(false)}

@@ -98,7 +98,7 @@ function Body({ donors, total, compact }: { donors: DonorEntry[]; total: number;
               borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",
             }}
           >
-            <Avatar initials={d.initials} size={32} fontSize={12} />
+            <Avatar initials={d.initials} photoUrl={d.photoUrl} size={32} fontSize={12} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 500 }}>{d.name}</span>
               <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>

@@ -304,7 +304,7 @@ export function DonorOverview({
         size="sm"
         end={
           <Link href="/donor/settings" aria-label="Account settings">
-            <Avatar initials={account.initials} size={32} fontSize={12} />
+            <Avatar initials={account.initials} photoUrl={account.photoUrl} size={32} fontSize={12} />
           </Link>
         }
       />

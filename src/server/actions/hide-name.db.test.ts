@@ -49,7 +49,7 @@ describe.skipIf(!safe)("hiding a donor's name", () => {
       `SELECT u.id, u.name, u.role, c.id AS "creatorId" FROM users u LEFT JOIN creators c ON c.owner_user_id = u.id WHERE u.email = ?`,
       email,
     ))!;
-    return { ...u, email, initials: "", roleLabel: "", displayName: u.name, emailVerified: true, managesAdmins: false, twoFactor: false, permissions: [] };
+    return { ...u, email, initials: "", roleLabel: "", displayName: u.name, photoUrl: null, emailVerified: true, managesAdmins: false, twoFactor: false, permissions: [] };
   };
 
   const donate = (who: Viewer, amount: number, hideName: boolean) => {

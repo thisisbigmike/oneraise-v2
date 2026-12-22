@@ -40,6 +40,7 @@ const GLYPHS: Record<string, string[]> = {
   ],
   clock: ["M12 6v6l4 2"],
   "trending-up": ["M16 7h6v6", "m22 7-8.5 8.5-5-5L2 17"],
+  user: ["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"],
   users: [
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
     "M22 21v-2a4 4 0 0 0-3-3.87",
@@ -91,6 +92,7 @@ const GLYPHS: Record<string, string[]> = {
 const EXTRAS: Record<string, ReactNode> = {
   search: <circle key="e" cx="11" cy="11" r="8" />,
   clock: <circle key="e" cx="12" cy="12" r="10" />,
+  user: <circle key="e" cx="12" cy="7" r="4" />,
   users: <circle key="e" cx="9" cy="7" r="4" />,
   lock: <rect key="e" width="18" height="11" x="3" y="11" rx="2" ry="2" />,
   "circle-dollar-sign": <circle key="e" cx="12" cy="12" r="10" />,

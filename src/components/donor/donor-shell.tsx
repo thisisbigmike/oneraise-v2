@@ -19,6 +19,7 @@ export type DonorActive =
 
 export interface ShellAccount {
   initials: string;
+  photoUrl: string | null;
   name: string;
   roleLabel: string;
 }
@@ -120,6 +121,7 @@ export function DonorShell({
           <SidebarNav
             items={navItems(active, reviewCount)}
             accountInitials={account.initials}
+            accountPhotoUrl={account.photoUrl}
             accountName={account.name}
             accountRole={account.roleLabel}
           />

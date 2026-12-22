@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
+import { donorPhotoUrl } from "../donor-photo";
 import {
   CLOSED_DONOR,
   PHASE_LABEL,
@@ -276,7 +277,7 @@ export async function getCampaignPage(
     "SELECT id, title, body, created_at FROM updates WHERE campaign_id = ? ORDER BY created_at DESC",
     c.id,
   );
-  const backers = await all<{ id: number; backer_name: string; anonymous: boolean; amount: number }>(
+  const backers = await all<{ id: number; backer_name: string; anonymous: boolean; photo_path: string | null; amount: number }>(
     `SELECT p.id, ${PUBLIC_DONOR}, p.amount
      FROM pledges p ${CLOSED_DONOR}
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT 12`,
@@ -355,6 +356,7 @@ export async function getCampaignPage(
       initials: initialsOf(b.backer_name),
       name: b.backer_name,
       anonymous: b.anonymous,
+      photoUrl: donorPhotoUrl(b.photo_path),
       amount: usd(b.amount),
     })),
     tiers: tiers.map((t) => {
@@ -376,6 +378,7 @@ export async function getCampaignPage(
   let viewerState: CampaignViewerState = {
     signedIn: false,
     initials: null,
+    photoUrl: null,
     homeHref: "/signin",
     following: false,
     pledgedTotal: null,
@@ -391,6 +394,7 @@ export async function getCampaignPage(
     viewerState = {
       signedIn: true,
       initials: viewer.initials,
+      photoUrl: viewer.photoUrl,
       homeHref: homeFor(viewer.role),
       following,
       pledgedTotal: pledged.n ? usd(pledged.n) : null,

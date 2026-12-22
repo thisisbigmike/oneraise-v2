@@ -472,6 +472,9 @@ const MIGRATIONS = [
   "CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub)",
   // The donor asked to be "Anonymous" on the campaign page (PUBLIC_DONOR in src/server/domain.ts).
   "ALTER TABLE pledges ADD COLUMN IF NOT EXISTS hide_name BIGINT NOT NULL DEFAULT 0",
+  // Donors' profile pictures (src/server/donor-photo.ts).
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_path TEXT",
+  "CREATE UNIQUE INDEX IF NOT EXISTS users_photo ON users(photo_path)",
 ];
 
 /**

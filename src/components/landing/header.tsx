@@ -140,7 +140,7 @@ export function Header({ variant = "solid" }: HeaderProps) {
                   Dashboard
                 </Link>
                 <Link href={home} aria-label={`${viewer.displayName}, your account`}>
-                  <Avatar initials={viewer.initials} size={36} fontSize={13} />
+                  <Avatar initials={viewer.initials} photoUrl={viewer.photoUrl} size={36} fontSize={13} />
                 </Link>
               </>
             ) : (
@@ -170,7 +170,7 @@ export function Header({ variant = "solid" }: HeaderProps) {
             <>
               {viewer ? (
                 <Link href={home} aria-label={`${viewer.displayName}, your account`}>
-                  <Avatar initials={viewer.initials} size={32} fontSize={12} />
+                  <Avatar initials={viewer.initials} photoUrl={viewer.photoUrl} size={32} fontSize={12} />
                 </Link>
               ) : (
                 <Link

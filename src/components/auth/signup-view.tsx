@@ -4,12 +4,12 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { CampaignContextPanel } from "@/components/auth/context-panel";
+import { CountryField } from "@/components/auth/country-field";
+import { PhotoPicker } from "@/components/account/photo-picker";
 import { Icon } from "@/components/ui/icon";
 import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
-import { COUNTRY_NAMES } from "@/lib/countries";
 import { signUp } from "@/server/actions/auth";
 import type { ContextCampaign } from "@/lib/view-models";
-import { Select } from "@/components/ui/select";
 import { GoogleSignIn, googleHref } from "@/components/auth/google-button";
 
 export type Role = "donor" | "creator";
@@ -129,11 +129,14 @@ export function SignUpView({
   next,
   campaign,
   initialRole,
+  country,
   google,
 }: {
   next: string | null;
   campaign: ContextCampaign | null;
   initialRole: Role;
+  /** Where the visitor seems to be, when accounts can be opened there. */
+  country: string | null;
   /** Sign in with Google is configured. */
   google: boolean;
 }) {
@@ -288,6 +291,14 @@ export function SignUpView({
           <form action={action} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <input type="hidden" name="role" value={role} />
             {next && <input type="hidden" name="next" value={next} />}
+            {role === "donor" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 500 }}>
+                  Profile picture <span style={{ fontWeight: 400, color: "hsl(var(--muted-foreground))" }}>(optional)</span>
+                </span>
+                <PhotoPicker id="su-photo" saved={null} note="Shows beside your name on campaigns you donate to." error={errors.photo} />
+              </div>
+            )}
             {/* Side by side while each still gets 160px, stacked on a narrow phone. */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 16 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -342,23 +353,7 @@ export function SignUpView({
               />
               <FieldError message={errors.email} />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label htmlFor="su-country" style={{ fontSize: 14, fontWeight: 500 }}>
-                Country of residence
-              </label>
-              <Select
-                id="su-country"
-                name="country"
-                options={COUNTRY_NAMES}
-                defaultValue={state.values?.country ?? COUNTRY_NAMES[0]}
-                aria-describedby="su-country-note"
-                style={{ height: "var(--control-h-lg)" }}
-              />
-              <span id="su-country-note" style={{ fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
-                Sets the currency you donate in and the campaigns you are eligible to fund. Raising funds later needs this to match your payout account.
-              </span>
-              <FieldError message={errors.country} />
-            </div>
+            <CountryField id="su-country" detected={country} chosen={state.values?.country} error={errors.country} />
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="su-pass" style={{ fontSize: 14, fontWeight: 500 }}>
                 Password

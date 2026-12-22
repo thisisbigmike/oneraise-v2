@@ -7,7 +7,10 @@ import { all, get, run, tx } from "../db";
 import { destroySession, getViewer } from "../auth";
 import { DISPUTE_DEADLINE, OPEN_DISPUTE, campaignById, nextCode, pledgeShares } from "../domain";
 import { clearTwoFactor } from "../two-factor";
+import { readPhoto, setDonorPhoto } from "../donor-photo";
+import { removeFile } from "../files";
 import { COUNTRY_NAMES } from "@/lib/countries";
+import { PHOTO_PROBLEM } from "@/lib/donor-photo";
 import type { ActionState } from "@/lib/view-models";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
@@ -97,11 +100,14 @@ export async function updateDonorProfile(_prev: ActionState, formData: FormData)
   if (!viewer) return { error: "Sign in again to save changes." };
   const name = text(formData.get("name"));
   const country = text(formData.get("country"));
+  const photo = readPhoto(formData.get("photo"));
   const fieldErrors: Record<string, string> = {};
   if (name.length < 2 || name.length > 80) fieldErrors.name = "Use between 2 and 80 characters.";
   if (!COUNTRY_NAMES.includes(country)) fieldErrors.country = "Choose a country from the list.";
+  if (photo.kind === "invalid") fieldErrors.photo = PHOTO_PROBLEM;
   if (Object.keys(fieldErrors).length) return { fieldErrors };
   await run("UPDATE users SET name = ?, country = ? WHERE id = ?", name, country, viewer.id);
+  if (photo.kind === "new" || photo.kind === "remove") await setDonorPhoto(viewer.id, photo.kind === "new" ? photo.bytes : null);
   revalidatePath("/", "layout");
   return { ok: true, message: "Profile saved." };
 }
@@ -138,10 +144,11 @@ export async function closeAccount(): Promise<ActionState> {
   let held = 0;
   for (const p of pledges) held += pledgeShares(p.amount, p.refunded, (await campaignById(p.campaign_id))!).inEscrow;
   if (held >= 0.5) return { error: "Your account can close once every milestone you fund has settled." };
+  const photo = await get<{ photo_path: string | null }>("SELECT photo_path FROM users WHERE id = ?", viewer.id);
   const closedEmail = `closed-${viewer.id}-${randomBytes(4).toString("hex")}@deleted.invalid`;
   await tx(async () => {
     await run(
-      "UPDATE users SET name = 'Closed account', email = ?, password_hash = ?, google_sub = NULL, suspended_at = ? WHERE id = ?",
+      "UPDATE users SET name = 'Closed account', email = ?, password_hash = ?, google_sub = NULL, photo_path = NULL, suspended_at = ? WHERE id = ?",
       closedEmail,
       `closed$${randomBytes(16).toString("hex")}`,
       Date.now(),
@@ -154,6 +161,7 @@ export async function closeAccount(): Promise<ActionState> {
     await run("DELETE FROM follows WHERE user_id = ?", viewer.id);
     await run("DELETE FROM sessions WHERE user_id = ?", viewer.id);
   });
+  await removeFile(photo?.photo_path ?? null);
   await destroySession();
   revalidatePath("/", "layout");
   redirect("/");

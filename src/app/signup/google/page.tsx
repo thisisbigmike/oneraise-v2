@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { GoogleSignUpView } from "@/components/auth/google-signup-view";
-import { getViewer } from "@/server/auth";
+import { getViewer, visitorCountry } from "@/server/auth";
 import { pendingSignUp } from "@/server/google";
 import { getContextCampaign } from "@/server/queries/public";
 import { campaignSlugFrom, homeFor } from "@/lib/roles";
@@ -22,6 +22,7 @@ export default async function GoogleSignUpPage() {
       firstName={pending.firstName}
       lastName={pending.lastName}
       initialRole={pending.role ?? (pending.next === "/create-campaign" ? "creator" : "donor")}
+      country={await visitorCountry()}
       campaign={campaign}
       viewing={pending.next != null}
     />

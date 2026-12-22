@@ -10,7 +10,7 @@ export default async function DonorPledges() {
   const [pledges, reviewCount] = await Promise.all([getDonorPledges(viewer), getReviewCount(viewer)]);
   return (
     <DonorDonationsPage
-      account={{ initials: viewer.initials, name: viewer.displayName, roleLabel: viewer.roleLabel }}
+      account={{ initials: viewer.initials, photoUrl: viewer.photoUrl, name: viewer.displayName, roleLabel: viewer.roleLabel }}
       pledges={pledges}
       reviewCount={reviewCount}
     />

@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
 import { currentSessionId } from "../auth";
+import { donorPhotoUrl } from "../donor-photo";
 import {
   PHASE_LABEL,
   acceptsPledges,
@@ -376,13 +377,14 @@ export async function getDonorSettings(viewer: Viewer): Promise<DonorSettingsDat
     email: string;
     email_verified_at: number | null;
     country: string;
+    photo_path: string | null;
     card_label: string | null;
     card_expiry: string | null;
     password_changed_at: number;
     two_factor: number;
     notify_prefs: string;
   }>(
-    "SELECT name, email, email_verified_at, country, card_label, card_expiry, password_changed_at, two_factor, notify_prefs FROM users WHERE id = ?",
+    "SELECT name, email, email_verified_at, country, photo_path, card_label, card_expiry, password_changed_at, two_factor, notify_prefs FROM users WHERE id = ?",
     viewer.id,
   ))!;
   const p = await portfolio(viewer.id);
@@ -403,6 +405,7 @@ export async function getDonorSettings(viewer: Viewer): Promise<DonorSettingsDat
   return {
     name: u.name,
     initials: initialsOf(u.name),
+    photoUrl: donorPhotoUrl(u.photo_path),
     email: u.email,
     emailVerified: u.email_verified_at != null,
     country: u.country,

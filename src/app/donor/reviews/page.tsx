@@ -9,6 +9,6 @@ export default async function DonorReviews() {
   const viewer = await requireViewer("/donor/reviews", ["donor", "creator"]);
   const queue = await getReviewQueue(viewer);
   return (
-    <DonorReviewsPage account={{ initials: viewer.initials, name: viewer.displayName, roleLabel: viewer.roleLabel }} queue={queue} />
+    <DonorReviewsPage account={{ initials: viewer.initials, photoUrl: viewer.photoUrl, name: viewer.displayName, roleLabel: viewer.roleLabel }} queue={queue} />
   );
 }
