@@ -38,6 +38,7 @@ export const termsContent: ContentPageData = {
       paragraphs: [
         "On a campaign with escrow, a donation is charged to your payment method when you make it and held in escrow, not paid to the creator. Escrow releases in the amounts and on the schedule the campaign's published milestones set out, see our escrow and refund policy for the full mechanics.",
         "On a campaign without escrow, a donation is charged when you make it and paid to the creator, less our fee. We never hold that money, so we cannot release it in stages, freeze it in a dispute or refund it.",
+        "Every amount is recorded in whole US dollars: in any other currency, what you see is an estimate at a recent exchange rate, and the US dollar amount shown before you confirm a donation is the one we record.",
       ],
     },
     {
@@ -84,7 +85,7 @@ export const privacyContent: ContentPageData = {
         "Payment details: card details are held by our payment processor and never stored on our servers; a creator's payout bank account or wallet address is stored encrypted",
         "Activity, donations, milestone reviews, disputes raised, and support requests",
         "Photos and receipts a creator uploads to show a stage is done. Before a photo is sent, your browser removes the details your camera saved in it, including where it was taken. A PDF is kept as it is",
-        "Location, only roughly: the sign-up form starts at the country your internet connection is in. You can change it, and we keep the country you send, not the guess",
+        "Location, only roughly: the country your internet connection is in decides which currency amounts show in, and where the sign-up form starts. You can change both. We keep the country you send when you sign up, not the one we looked up",
       ],
     },
     {
@@ -108,7 +109,8 @@ export const privacyContent: ContentPageData = {
       paragraphs: [
         "Other people on OneRaise. When you donate, your name, your profile picture if you added one, and the amount show on that campaign's page. If you choose to hide your name, the page says Anonymous and leaves your picture out. The campaign's creator sees your name, picture and country either way. If you raise funds, your creator name, location, bio and photos are public, and so are the photos you upload for a stage once you submit it. Its receipt opens only for that campaign's donors and our moderators. Nobody on the site sees your email.",
         "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
-        "The services that run the site on our behalf: Vercel (hosting, file storage for photos, receipts and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from) and our email provider (to send sign-in, verification and donation emails).",
+        "The services that run the site on our behalf: Vercel (hosting, file storage for photos, receipts and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from), Komoot (place suggestions: it gets what is typed in a location box, and nothing about who typed it) and our email provider (to send sign-in, verification and donation emails).",
+        "To show amounts in other currencies, our server asks Binance, Bybit and a public list of bank rates what a US dollar costs. It tells them which currency it wants, and nothing about you.",
       ],
     },
     {
@@ -132,9 +134,9 @@ export const privacyContent: ContentPageData = {
 export const cookiesContent: ContentPageData = {
   eyebrow: "Legal",
   title: "Cookie policy",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
-    "OneRaise uses a small number of cookies to keep you signed in and to remember choices like a dismissed banner. We do not use third-party advertising cookies.",
+    "OneRaise uses a small number of cookies to keep you signed in and to remember a few choices, like the currency you picked. We do not use third-party advertising cookies.",
   sections: [
     {
       heading: "Essential cookies",
@@ -145,7 +147,9 @@ export const cookiesContent: ContentPageData = {
     {
       heading: "Preference cookies",
       paragraphs: [
-        "Remember small choices, like whether you have dismissed a notice, so you are not asked again on every visit.",
+        "Remember a choice, so you don't have to make it again on every visit.",
+        "If you pick a currency, a cookie called or_currency remembers it for a year. It is only set if you pick one, and going back to the currency of the country you are in deletes it.",
+        "If you run campaigns, a cookie called or_campaign remembers which one your dashboard shows, also for a year.",
       ],
     },
     {

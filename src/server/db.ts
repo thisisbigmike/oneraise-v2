@@ -483,6 +483,8 @@ const MIGRATIONS = [
   "UPDATE campaigns SET hero_caption = replace(hero_caption, ' · 16:10', '') WHERE hero_caption LIKE '%16:10'",
   // Set when a donor's picture is taken away, so signing in with Google doesn't put one back (src/server/donor-photo.ts).
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_declined BIGINT NOT NULL DEFAULT 0",
+  // What a dollar costs in other currencies (src/server/rates.ts). asked_at is the last try, which may have failed.
+  "CREATE TABLE IF NOT EXISTS exchange_rates (currency TEXT PRIMARY KEY, per_usd DOUBLE PRECISION, source TEXT, fetched_at BIGINT NOT NULL DEFAULT 0, asked_at BIGINT NOT NULL)",
 ];
 
 /**

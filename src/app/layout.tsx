@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
+import { MoneyProvider } from "@/components/money-context";
 import { ViewerProvider } from "@/components/viewer-context";
 import { getViewer } from "@/server/auth";
+import { visitorMoney } from "@/server/money";
 import "./globals.css";
 
 const DESCRIPTION =
@@ -25,11 +27,13 @@ export const metadata: Metadata = {
 // Reading the session cookie here renders every route per request: the whole
 // site reflects the live database and whoever is signed in.
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const viewer = await getViewer();
+  const [viewer, money] = await Promise.all([getViewer(), visitorMoney()]);
   return (
     <html lang="en">
       <body>
-        <ViewerProvider viewer={viewer}>{children}</ViewerProvider>
+        <ViewerProvider viewer={viewer}>
+          <MoneyProvider money={money}>{children}</MoneyProvider>
+        </ViewerProvider>
         {/* Vercel Web Analytics: page views only, no cookies. */}
         <Analytics />
       </body>

@@ -1,6 +1,7 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
-import { DAY, stageNumber, usd } from "@/lib/format";
+import type { ShowMoney } from "./money";
+import { DAY, stageNumber } from "@/lib/format";
 import { escrowAvailable, pledgeShares, releaseBreakdown, splitRefund } from "@/lib/money";
 import type { CampaignStatus, Milestone } from "@/lib/types";
 
@@ -278,7 +279,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
 };
 
 /** The rail every dashboard and card draws. */
-export function trackFor(milestones: MilestoneRow[], disputes: Map<number, DisputeRowDb>, now = Date.now()): Milestone[] {
+export function trackFor(milestones: MilestoneRow[], disputes: Map<number, DisputeRowDb>, now: number, money: ShowMoney): Milestone[] {
   return milestones.map((m, i) => {
     const phase = phaseOf(m, disputes.has(m.id), now);
     const state: Milestone["state"] =
@@ -293,7 +294,7 @@ export function trackFor(milestones: MilestoneRow[], disputes: Map<number, Dispu
       label: m.label,
       state,
       statusLabel: PHASE_LABEL[phase],
-      amount: usd(m.amount),
+      amount: money(m.amount),
       barState: i === milestones.length - 1 ? undefined : phase === "released" ? "released" : "pending",
     };
   });

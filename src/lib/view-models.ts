@@ -277,7 +277,8 @@ export interface DonorPledge {
   pledgedAmount: string;
   inEscrow: string;
   released: string;
-  refunded: string;
+  /** Null when nothing has come back. */
+  refunded: string | null;
   stageNote: string;
   /** The campaign's page shows everything they gave to it as Anonymous. */
   nameHidden: boolean;

@@ -10,7 +10,9 @@ import { createCampaign, saveCampaignWizardProgress } from "@/server/actions/cre
 import { Select } from "@/components/ui/select";
 import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
-import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import { CAMPAIGN_CATEGORIES, MAX_GOAL, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import { partsInDollars, signOf, toDollars, type Money } from "@/lib/currencies";
+import { usd } from "@/lib/format";
 import { toJpegDataUrl } from "@/lib/image-file";
 import type { CampaignWizardDraft } from "@/lib/view-models";
 import uploadStyles from "./campaign-image-upload.module.css";
@@ -129,7 +131,7 @@ function EscrowChoice({ escrow, onChange }: { escrow: boolean; onChange: (escrow
   );
 }
 
-export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWizardDraft | null }) {
+export function CreateCampaignPage({ initialDraft, currencies }: { initialDraft: CampaignWizardDraft | null; currencies: Money[] }) {
   const [step, setStep] = useState<Step>(initialDraft?.step ?? 1);
   const [state, saveAction] = useActionState(createCampaign, {});
   const [progressState, saveProgress] = useActionState(saveCampaignWizardProgress, {});
@@ -144,7 +146,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
   const [imageError, setImageError] = useState("");
 
   const [goal, setGoal] = useState(initialDraft?.goal ?? "");
-  const [currency, setCurrency] = useState(initialDraft?.currency ?? CAMPAIGN_CURRENCIES[0]);
+  const [currency, setCurrency] = useState(initialDraft?.goal ? initialDraft.currency : currencies[0].currency);
   const [duration, setDuration] = useState(initialDraft?.duration ?? "30");
 
   const [escrow, setEscrow] = useState(initialDraft?.escrow ?? true);
@@ -161,6 +163,20 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
     [stages],
   );
   const goalNum = Number(goal) || 0;
+  /*
+   * Amounts are typed in the creator's currency and saved as whole dollars at
+   * today's rate. `money` is missing when a saved draft was typed in a currency
+   * there's no rate for right now. A rate seen once is kept: switching the
+   * site's currency halfway sends other rates, and the amounts already typed
+   * still need theirs.
+   */
+  const [rates, setRates] = useState(currencies);
+  const unseen = currencies.filter((option) => !rates.some((rate) => rate.currency === option.currency));
+  if (unseen.length) setRates([...rates, ...unseen]);
+  const money = rates.find((rate) => rate.currency === currency);
+  const goalDollars = money ? toDollars(goalNum, money) : 0;
+  const stageDollars = partsInDollars(stages.map((m) => Number(m.amount) || 0), goalDollars);
+  const typed = (amount: number) => `${signOf(currency)}${amount.toLocaleString("en-US")}`;
   const reviewStages = stages.length
     ? stages
     : [{ label: WHOLE_PROJECT_STAGE, amount: String(goalNum), note: "" }];
@@ -180,10 +196,10 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
     location.trim().length > 0 &&
     summary.trim().length > 0 &&
     imageData.length > 0;
-  const canContinueStep2 = goalNum > 0;
+  const canContinueStep2 = goalDollars > 0 && goalDollars <= MAX_GOAL;
   const canContinueStep3 = !escrow || (stages.every(
     (m) => m.label.trim() && Number(m.amount) > 0,
-  ) && (stages.length === 0 || milestonesTotal === goalNum));
+  ) && (stages.length === 0 || (milestonesTotal === goalNum && stageDollars.every((dollars) => dollars > 0))));
   const progressPayload = JSON.stringify({
     step,
     title,
@@ -259,8 +275,8 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
               {!escrow
                 ? "sends donations straight to you, without escrow"
                 : stages.length
-                  ? `has ${stages.length} ${stages.length === 1 ? "stage" : "stages"} totalling ${currency} ${milestonesTotal.toLocaleString()}`
-                  : `is held in escrow as one stage of ${currency} ${goalNum.toLocaleString()}`}
+                  ? `has ${stages.length} ${stages.length === 1 ? "stage" : "stages"} totalling ${typed(milestonesTotal)}`
+                  : `is held in escrow as one stage of ${typed(goalNum)}`}
               . {state.message}
             </p>
             <Link
@@ -452,9 +468,26 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                     />
                   </Field>
                   <Field label="Currency" htmlFor="cc-currency">
-                    <Select id="cc-currency" options={CAMPAIGN_CURRENCIES} value={currency} onChange={setCurrency} />
+                    <Select id="cc-currency" options={[...new Set([currency, ...rates.map((rate) => rate.currency)])]} value={currency} onChange={setCurrency} />
                   </Field>
                 </div>
+                {!money ? (
+                  <p role="alert" style={{ margin: 0, color: "hsl(var(--destructive))", fontSize: 12, lineHeight: 1.5 }}>
+                    There&apos;s no {currency} rate right now. Try again in a few minutes, or enter the goal in US dollars.
+                  </p>
+                ) : goalDollars > MAX_GOAL ? (
+                  <p role="alert" style={{ margin: 0, color: "hsl(var(--destructive))", fontSize: 12, lineHeight: 1.5 }}>
+                    The most a campaign can raise is {usd(MAX_GOAL)}.
+                  </p>
+                ) : (
+                  currency !== "USD" &&
+                  goalNum > 0 && (
+                    <p style={{ margin: 0, color: "hsl(var(--muted-foreground))", fontSize: 12, lineHeight: 1.5 }}>
+                      Saved as {usd(goalDollars)}. OneRaise keeps its books in US dollars, so the goal people see in {currency} moves a little with the
+                      exchange rate.
+                    </p>
+                  )
+                )}
                 <Field
                   label="Days to raise it"
                   htmlFor="cc-duration"
@@ -596,7 +629,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                           type="number"
                           min={0}
                           className="ms-input"
-                          placeholder={`${currency} amount`}
+                          placeholder={`Amount in ${currency}`}
                           value={m.amount}
                           onChange={(e) =>
                             updateMilestone(i, { amount: e.target.value })
@@ -651,13 +684,18 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                     style={{ fontSize: 14, fontWeight: 600 }}
                   >
                     {stages.length
-                      ? `${currency} ${milestonesTotal.toLocaleString()} of ${currency} ${goalNum.toLocaleString()}`
-                      : `${currency} ${goalNum.toLocaleString()}`}
+                      ? `${typed(milestonesTotal)} of ${typed(goalNum)}`
+                      : typed(goalNum)}
                   </span>
                 </div>
                 {stages.length > 0 && milestonesTotal !== goalNum && (
                   <p role="alert" style={{ margin: 0, color: "hsl(var(--destructive))", fontSize: 12, lineHeight: 1.5 }}>
-                    Stage amounts must total {currency} {goalNum.toLocaleString()} to continue.
+                    Stage amounts must total {typed(goalNum)} to continue.
+                  </p>
+                )}
+                {stages.length > 0 && milestonesTotal === goalNum && stageDollars.some((dollars) => dollars < 1) && (
+                  <p role="alert" style={{ margin: 0, color: "hsl(var(--destructive))", fontSize: 12, lineHeight: 1.5 }}>
+                    Every stage has to be worth at least one US dollar.
                   </p>
                 )}
               </>
@@ -716,7 +754,8 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                     className="numeric"
                     style={{ fontSize: 14, fontWeight: 600 }}
                   >
-                    {currency} {goalNum.toLocaleString()} · {duration} days
+                    {typed(goalNum)}
+                    {currency === "USD" ? "" : ` (${usd(goalDollars)})`} · {duration} days
                   </span>
                 </div>
                 <div
@@ -757,7 +796,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                         className="numeric"
                         style={{ fontSize: 13, fontWeight: 600 }}
                       >
-                        {currency} {(Number(m.amount) || 0).toLocaleString()}
+                        {typed(Number(m.amount) || 0)}
                       </span>
                     </div>
                   ))}
@@ -792,7 +831,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                         color: "hsl(var(--muted-foreground))",
                       }}
                     >
-                      Milestones must add up to your {currency} {goalNum.toLocaleString()} funding goal before you can continue. They currently total {currency} {milestonesTotal.toLocaleString()}.
+                      Milestones must add up to your {typed(goalNum)} funding goal before you can continue. They currently total {typed(milestonesTotal)}.
                     </span>
                   </div>
                 )}
@@ -851,11 +890,11 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                 <input type="hidden" name="location" value={location} />
                 <input type="hidden" name="summary" value={summary} />
                 <input type="hidden" name="imageData" value={imageData} />
-                <input type="hidden" name="goal" value={goal} />
+                <input type="hidden" name="goal" value={goalDollars} />
                 <input type="hidden" name="currency" value={currency} />
                 <input type="hidden" name="duration" value={duration} />
                 <input type="hidden" name="escrow" value={escrow ? "on" : "off"} />
-                <input type="hidden" name="milestones" value={JSON.stringify(stages)} />
+                <input type="hidden" name="milestones" value={JSON.stringify(stages.map((m, i) => ({ ...m, amount: stageDollars[i] })))} />
                 <SubmitButton className="ms-btn ms-btn--primary ms-btn--lg" pendingLabel="Saving…">
                   Save as draft
                 </SubmitButton>

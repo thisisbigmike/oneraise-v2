@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { GiantName } from "@/components/ui/giant-name";
 import styles from "./footer-column.module.css";
 
@@ -204,13 +205,16 @@ export function FooterColumns({
           </div>
 
           <div className={styles.legal}>
-            <span className="numeric">© {new Date().getUTCFullYear()} {company.name}</span>
+            <span className={`numeric ${styles.copyright}`}>© {new Date().getUTCFullYear()} {company.name}</span>
             <div className={styles.legalLinks}>
               {legal.map((link) => (
                 <Link key={link.text} href={link.href} className={styles.legalLink}>
                   {link.text}
                 </Link>
               ))}
+            </div>
+            <div className={styles.currency}>
+              <CurrencyPicker />
             </div>
           </div>
         </div>

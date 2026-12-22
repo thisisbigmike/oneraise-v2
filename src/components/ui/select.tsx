@@ -15,7 +15,7 @@ import { Icon } from "@/components/ui/icon";
 import styles from "./select.module.css";
 
 const ROW = 36;
-const MAX_HEIGHT = 280;
+const MAX_HEIGHT = 340;
 const GAP = 6;
 
 /**
@@ -65,6 +65,7 @@ export function Select({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [placement, setPlacement] = useState<CSSProperties | null>(null);
+  const [dark, setDark] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -76,6 +77,8 @@ export function Select({
   const measure = useCallback(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
+    // The list is drawn outside the trigger's surroundings, so it's told when those are dark (the footer).
+    setDark(trigger.closest(".dark") !== null);
     const r = trigger.getBoundingClientRect();
     const below = window.innerHeight - r.bottom - GAP - 8;
     const above = r.top - GAP - 8;
@@ -244,7 +247,7 @@ export function Select({
       {open &&
         placement &&
         createPortal(
-          <ul ref={listRef} id={listId} role="listbox" className={`ms-menu__content ${styles.list}`} style={placement}>
+          <ul ref={listRef} id={listId} role="listbox" className={`ms-menu__content ${styles.list} ${dark ? "dark" : ""}`} style={placement}>
             {options.map((option, i) => (
               <li
                 key={option}

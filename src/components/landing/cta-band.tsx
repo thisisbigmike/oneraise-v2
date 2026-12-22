@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { MIN_DONATION } from "@/lib/donation";
+import { localMoney } from "@/server/money";
 import styles from "./responsive.module.css";
 
-export function CtaBand() {
+export async function CtaBand() {
+  const smallest = (await localMoney())(MIN_DONATION);
   return (
     <>
       {/* Desktop */}
@@ -41,8 +44,8 @@ export function CtaBand() {
                 textWrap: "pretty",
               }}
             >
-              Donations start at $10, and you can see exactly which stage your
-              money is holding at any time.
+              Donations start at {smallest}, and you can see exactly which stage
+              your money is holding at any time.
             </p>
           </div>
           <div
@@ -103,8 +106,8 @@ export function CtaBand() {
               textWrap: "pretty",
             }}
           >
-            Donations start at $10, and you can see exactly which stage your money
-            is holding at any time.
+            Donations start at {smallest}, and you can see exactly which stage
+            your money is holding at any time.
           </p>
           <Link
             href="/discover"

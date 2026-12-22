@@ -13,6 +13,9 @@ import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { FieldError, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { createPledge, toggleFollow } from "@/server/actions/public";
+import { useMoney } from "@/components/money-context";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
+import { show, signOf } from "@/lib/currencies";
 import { count, plural, usd } from "@/lib/format";
 import { MIN_DONATION, parseDonationAmount } from "@/lib/donation";
 import type { CampaignDetail, CampaignViewerState, DetailMilestone, Tier } from "@/lib/view-models";
@@ -394,6 +397,9 @@ function CustomAmountOption({
   error: string | null;
   compact?: boolean;
 }) {
+  const money = useMoney();
+  const sign = signOf(money.currency).trim();
+  const parsed = parseDonationAmount(value, money);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (selected) inputRef.current?.focus();
@@ -456,7 +462,7 @@ function CustomAmountOption({
               className="numeric"
               style={{ position: "absolute", left: 12, fontSize: 15, color: "hsl(var(--muted-foreground))", pointerEvents: "none" }}
             >
-              $
+              {sign}
             </span>
             <input
               ref={inputRef}
@@ -464,18 +470,23 @@ function CustomAmountOption({
               inputMode="numeric"
               autoComplete="off"
               className="ms-input numeric"
-              aria-label="Custom donation amount in US dollars"
+              aria-label={`Custom donation amount in ${money.currency === "USD" ? "US dollars" : money.currency}`}
               aria-invalid={error ? true : undefined}
               aria-describedby={describedBy}
-              placeholder={String(MIN_DONATION)}
+              placeholder={Math.ceil(MIN_DONATION * money.perUsd).toLocaleString("en-US")}
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              style={{ width: "100%", paddingLeft: 26, height: compact ? 44 : undefined }}
+              style={{ width: "100%", paddingLeft: `calc(${sign.length * 1.2}ch + 15px)`, height: compact ? 44 : undefined }}
             />
           </div>
           {error && (
             <span id="custom-amount-error" style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--destructive))" }}>
               {error}
+            </span>
+          )}
+          {money.currency !== "USD" && parsed.ok && (
+            <span style={{ fontSize: 12, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>
+              Recorded as {usd(parsed.amount)}, about {show(parsed.amount, money)}. We keep whole US dollars.
             </span>
           )}
         </div>
@@ -622,6 +633,7 @@ function PledgeConfirm({
   onPledged: (message: string) => void;
 }) {
   const [state, action] = useActionState(createPledge, {});
+  const money = useMoney();
   const you = hasPhoto ? "your name, picture" : "your name";
   useEffect(() => {
     if (state.ok && state.message) onPledged(state.message);
@@ -647,6 +659,7 @@ function PledgeConfirm({
       >
         {[
           { l: "Your donation", v: choice.amount },
+          ...(money.currency === "USD" ? [] : [{ l: "Recorded as", v: `US${usd(choice.value)}` }]),
           detail.escrow
             ? { l: "Releases", v: `One stage at a time · ${plural(detail.milestones.length, "stage")}` }
             : { l: "Goes to", v: "The creator, straight away" },
@@ -799,7 +812,11 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
   const [tabDesktop, setTabDesktop] = useState<Tab>("story");
   const [tabMobile, setTabMobile] = useState<Tab>("story");
   const [selectedTier, setSelectedTier] = useState<number | "custom">(detail.defaultTierIndex);
-  const [customAmount, setCustomAmount] = useState("");
+  const money = useMoney();
+  // Kept with the currency it was typed in: the 20,000 someone typed in naira must not turn into $20,000 when they switch.
+  const [custom, setCustom] = useState({ text: "", currency: money.currency });
+  const customAmount = custom.currency === money.currency ? custom.text : "";
+  const setCustomAmount = (text: string) => setCustom({ text, currency: money.currency });
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showTierSheet, setShowTierSheet] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -817,11 +834,11 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
    * way. `amount` is null while a custom entry is empty or invalid, which is
    * what disables the button.
    */
-  const parsedCustom = selectedTier === "custom" ? parseDonationAmount(customAmount) : null;
+  const parsedCustom = selectedTier === "custom" ? parseDonationAmount(customAmount, money) : null;
   const choice: Choice | null =
     selectedTier === "custom"
       ? parsedCustom?.ok
-        ? { value: parsedCustom.amount, amount: usd(parsedCustom.amount) }
+        ? { value: parsedCustom.amount, amount: show(parsedCustom.amount, money) }
         : null
       : tier
         ? { value: tier.amountValue, amount: tier.amount }
@@ -1197,6 +1214,9 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
               >
                 Report this campaign
               </Link>
+              <div style={{ paddingLeft: 4 }}>
+                <CurrencyPicker />
+              </div>
             </div>
           </div>
         </div>
@@ -1401,6 +1421,8 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
               <TabContent tab={tabMobile} detail={detail} />
             </div>
           </div>
+
+          <CurrencyPicker />
 
           <Link href={`/report-campaign?campaign=${detail.slug}`} style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
             Report this campaign

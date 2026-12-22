@@ -24,7 +24,11 @@ export const CAMPAIGN_CATEGORIES = [
   "Other",
 ];
 
+/** What a creator can be paid out in. */
 export const CAMPAIGN_CURRENCIES = ["USD", "GBP", "EUR", "NGN"];
+
+/** The biggest goal a campaign can have, in dollars. */
+export const MAX_GOAL = 10_000_000;
 
 /** The one stage a campaign gets when its creator defines none: the whole goal. */
 export const WHOLE_PROJECT_STAGE = "Whole project";

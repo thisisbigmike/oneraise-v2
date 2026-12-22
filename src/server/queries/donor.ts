@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
+import { localMoney } from "../money";
 import { currentSessionId } from "../auth";
 import { donorPhotoUrl } from "../donor-photo";
 import { photosOf, receiptOf } from "../evidence";
@@ -24,7 +25,7 @@ import {
   type MilestoneRow,
 } from "../domain";
 import { toCard } from "./public";
-import { DAY, initialsOf, longDate, percent, plural, span, usd } from "@/lib/format";
+import { DAY, initialsOf, longDate, percent, plural, span } from "@/lib/format";
 import { currencyFor } from "@/lib/countries";
 import type {
   CampaignCard,
@@ -86,6 +87,7 @@ async function portfolio(userId: number): Promise<Portfolio> {
 }
 
 async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: MilestoneRow[], now: number): Promise<DonorPledge> {
+  const money = await localMoney();
   const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
   const shares = pledgeShares(t.amount, t.refunded, c);
   const fullyRefunded = shares.inEscrow < 0.5 && t.refunded > 0 && shares.released < 0.5;
@@ -96,15 +98,15 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
   if (!c.escrow) stageNote = "Paid straight to the creator";
   else if (fullyRefunded) stageNote = `Refunded in full${t.last_refund_at ? ` · ${longDate(t.last_refund_at)}` : ""}`;
   else if (refundedStage && t.refunded > 0)
-    stageNote = `Stage ${refundedStage.position} refunded · ${usd(t.refunded)} back to you`;
+    stageNote = `Stage ${refundedStage.position} refunded · ${money(t.refunded)} back to you`;
   else if (current)
     stageNote = `${stageLabel(milestones)} · ${current.label.toLowerCase()} ${PHASE_LABEL[phaseOf(current, disputes.has(current.id), now)].toLowerCase()}`;
   else if (milestones.length) stageNote = "Every stage released";
   else stageNote = "No stages defined yet";
 
   const pledgedLabel = fullyRefunded
-    ? `Donated ${usd(t.amount)} · refunded`
-    : `Donated ${usd(t.amount)} · ${c.escrow ? stageLabel(milestones).toLowerCase() : "no escrow"}`;
+    ? `Donated ${money(t.amount)} · refunded`
+    : `Donated ${money(t.amount)} · ${c.escrow ? stageLabel(milestones).toLowerCase() : "no escrow"}`;
 
   return {
     id: c.id,
@@ -116,11 +118,11 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
     pledgedLabel,
     status: fullyRefunded ? "refunded" : displayStatus(c, now),
     escrow: c.escrow === 1,
-    milestones: trackFor(milestones, disputes, now),
-    pledgedAmount: usd(t.amount),
-    inEscrow: usd(shares.inEscrow),
-    released: usd(shares.released),
-    refunded: usd(t.refunded),
+    milestones: trackFor(milestones, disputes, now, money),
+    pledgedAmount: money(t.amount),
+    inEscrow: money(shares.inEscrow),
+    released: money(shares.released),
+    refunded: t.refunded > 0 ? money(t.refunded) : null,
     stageNote,
     nameHidden: t.hidden === 1,
   };
@@ -134,7 +136,8 @@ export async function getDonorPledges(viewer: Viewer): Promise<DonorPledge[]> {
   );
 }
 
-function figuresFor(p: Portfolio): DonorFigures {
+async function figuresFor(p: Portfolio): Promise<DonorFigures> {
+  const money = await localMoney();
   let inEscrow = 0;
   let released = 0;
   let refunded = 0;
@@ -157,21 +160,21 @@ function figuresFor(p: Portfolio): DonorFigures {
     if (t.refunded > 0) refundedStages += Math.max(1, ms.filter((m) => m.state === "refunded").length);
   }
   return {
-    inEscrow: { value: usd(inEscrow), meta: holding ? `Across ${plural(holding, "campaign")}` : "Nothing held right now" },
+    inEscrow: { value: money(inEscrow), meta: holding ? `Across ${plural(holding, "campaign")}` : "Nothing held right now" },
     released: {
-      value: usd(released),
+      value: money(released),
       meta:
         [releasedStages && `${plural(releasedStages, "milestone")} approved`, direct && `${plural(direct, "campaign")} paid without escrow`]
           .filter(Boolean)
           .join(" · ") || "No stage has released yet",
     },
     refunded: {
-      value: usd(refunded),
+      value: money(refunded),
       meta:
         refunded === 0
           ? "Nothing refunded"
           : queued > 0
-            ? `${usd(queued)} still on its way back`
+            ? `${money(queued)} still on its way back`
             : `${plural(refundedStages, "failed stage")}`,
     },
   };
@@ -206,6 +209,7 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
     )).map((r) => [r.campaign_id, r.amount]),
   );
 
+  const money = await localMoney();
   return rows.map((m) => {
     const c = campaigns.get(m.campaign_id)!;
     const siblings = allMilestones.get(c.id) ?? [];
@@ -222,8 +226,8 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
       imageUrl: campaignImageUrl(c),
       milestone: `Milestone ${m.position} · ${m.label}`,
       milestoneLabel: m.label,
-      amount: usd(m.amount),
-      yourShare: usd(share),
+      amount: money(m.amount),
+      yourShare: money(share),
       windowLabel: `Dispute window closes in ${span(remaining)}`,
       windowRemaining: span(remaining),
       windowPct: percent(windowLength - remaining, windowLength),
@@ -232,12 +236,12 @@ export async function getReviewQueue(viewer: Viewer): Promise<ReviewQueueItem[]>
       evidence: photosOf(m),
       // Everyone in this queue has donated.
       receipt: receiptOf(m, true),
-      releasesFrom: usd(releases),
+      releasesFrom: money(releases),
       disputedOf: `${disputeCounts.get(m.id) ?? 0} of ${c.backers}`,
       termsNote: termsWithDate(m, c.launched_at, longDate),
       creatorName: c.creator_name,
       submittedDate: longDate(m.submitted_at ?? now),
-      track: trackFor(prior ? [prior, m] : [m], openDisputes, now),
+      track: trackFor(prior ? [prior, m] : [m], openDisputes, now, money),
     };
   });
 }
@@ -263,6 +267,7 @@ export async function getDonorOverview(viewer: Viewer): Promise<{
   liveNow: CampaignCard[];
 }> {
   await connection();
+  const money = await localMoney();
   const p = await portfolio(viewer.id);
   const backed = new Set(p.totals.map((t) => t.campaign_id));
   const open = (await campaignsWhere("c.status = 'live'"))
@@ -271,17 +276,18 @@ export async function getDonorOverview(viewer: Viewer): Promise<{
     .slice(0, 3);
   const openMilestones = await milestonesByCampaign(open.map((c) => c.id));
   return {
-    figures: figuresFor(p),
+    figures: await figuresFor(p),
     queue: await getReviewQueue(viewer),
     pledges: await Promise.all(
       p.totals.map((t) => describePledge(t, p.campaigns.get(t.campaign_id)!, p.milestones.get(t.campaign_id) ?? [], p.now)),
     ),
-    liveNow: open.map((c) => toCard(c, openMilestones.get(c.id) ?? [], p.now)),
+    liveNow: open.map((c) => toCard(c, openMilestones.get(c.id) ?? [], p.now, money)),
   };
 }
 
 export async function getDonorRefunds(viewer: Viewer): Promise<{ figure: DonorFigures["refunded"]; refunds: DonorRefund[] }> {
   await connection();
+  const money = await localMoney();
   const p = await portfolio(viewer.id);
   const refunds: DonorRefund[] = [];
   for (const t of p.totals) {
@@ -308,15 +314,15 @@ export async function getDonorRefunds(viewer: Viewer): Promise<{ figure: DonorFi
       campaign: c.title,
       creator: c.creator_name,
       location: c.location,
-      amount: usd(t.refunded),
+      amount: money(t.refunded),
       statusLabel,
       note: queued
         ? "Queued refunds land on the card you donated with 3 to 5 working days after the batch runs."
         : "Refunds land back on the card you donated with, 3 to 5 working days after a milestone is refunded.",
-      milestones: trackFor(milestones, disputes, p.now),
+      milestones: trackFor(milestones, disputes, p.now, money),
     });
   }
-  return { figure: figuresFor(p).refunded, refunds };
+  return { figure: (await figuresFor(p)).refunded, refunds };
 }
 
 export async function getFollowing(viewer: Viewer): Promise<FollowedCreator[]> {
@@ -400,7 +406,7 @@ export async function getDonorSettings(viewer: Viewer): Promise<DonorSettingsDat
     viewer.id,
   ))!;
   const p = await portfolio(viewer.id);
-  const figures = figuresFor(p);
+  const figures = await figuresFor(p);
   const held = p.totals.reduce((s, t) => s + pledgeShares(t.amount, t.refunded, p.campaigns.get(t.campaign_id)!).inEscrow, 0);
   const cardPledges = u.card_label
     ? (await get<{ n: number }>("SELECT COUNT(*) AS n FROM pledges WHERE user_id = ? AND card_label = ?", viewer.id, u.card_label))!.n

@@ -114,7 +114,7 @@ function PledgeCard({ p }: { p: DonorPledge }) {
               { l: "You donated", v: p.pledgedAmount },
               ...(p.escrow ? [{ l: "Still in escrow", v: p.inEscrow }] : []),
               { l: p.escrow ? "Released" : "Paid to the creator", v: p.released },
-              ...(p.refunded !== "$0" ? [{ l: "Refunded", v: p.refunded }] : []),
+              ...(p.refunded ? [{ l: "Refunded", v: p.refunded }] : []),
             ].map((f) => (
               <div key={f.l} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                 <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>

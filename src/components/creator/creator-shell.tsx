@@ -11,6 +11,7 @@ import {
 } from "@/components/dashboard/mobile-tab-bar";
 import { switchCampaign } from "@/server/actions/creator";
 import type { CreatorShellData } from "@/lib/view-models";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Only } from "@/components/ui/only";
 
 /** The campaign picker at the top of the creator sidebar. */
@@ -219,6 +220,9 @@ export function CreatorShell({
             }}
           >
             {desktop}
+            <div style={{ marginTop: "auto", padding: "0 40px 32px" }}>
+              <CurrencyPicker />
+            </div>
           </div>
         </div>
       </Only>
@@ -231,6 +235,9 @@ export function CreatorShell({
           }}
         >
           {mobile}
+          <div style={{ marginTop: "auto", padding: "0 20px 24px" }}>
+            <CurrencyPicker />
+          </div>
           <MobileTabBar items={tabItems(active)} />
         </div>
       </Only>
