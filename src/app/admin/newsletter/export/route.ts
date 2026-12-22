@@ -1,9 +1,8 @@
 import { all } from "@/server/db";
 import { getViewer } from "@/server/auth";
+import { csv } from "@/lib/csv";
 
 export const dynamic = "force-dynamic";
-
-const csv = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 /** Subscribed addresses only, for importing into an email tool. */
 export async function GET() {

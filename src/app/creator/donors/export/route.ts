@@ -3,10 +3,9 @@ import { all } from "@/server/db";
 import { getViewer } from "@/server/auth";
 import { CLOSED_DONOR, DONOR_NAME, DONOR_PLACE } from "@/server/domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "@/server/queries/creator";
+import { csv } from "@/lib/csv";
 
 export const dynamic = "force-dynamic";
-
-const csv = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 /** Every donation to the creator's active campaign as CSV: name, place, amount, tier, date, and whether the name is hidden. */
 export async function GET() {
