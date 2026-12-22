@@ -1,9 +1,8 @@
 import { all } from "@/server/db";
 import { getViewer } from "@/server/auth";
+import { csv } from "@/lib/csv";
 
 export const dynamic = "force-dynamic";
-
-const csv = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 /** The full audit log as CSV, newest first. */
 export async function GET() {

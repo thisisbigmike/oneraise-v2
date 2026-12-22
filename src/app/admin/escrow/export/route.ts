@@ -1,9 +1,8 @@
 import { getViewer } from "@/server/auth";
 import { available, campaignsWhere, displayStatus, escrowBalance } from "@/server/domain";
+import { csv } from "@/lib/csv";
 
 export const dynamic = "force-dynamic";
-
-const csv = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 /** Every published campaign's escrow position as CSV. */
 export async function GET() {
