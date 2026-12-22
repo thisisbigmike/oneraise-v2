@@ -18,7 +18,14 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
       <body style={{ margin: 0, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#F7F5EF", color: "#1C1917", fontFamily: "system-ui, sans-serif", padding: 20 }}>
         <title>Something went wrong | OneRaise</title>
         <div style={{ maxWidth: 480, display: "flex", flexDirection: "column", gap: 14 }}>
-          <strong style={{ color: "#166534", fontSize: 20 }}>OneRaise</strong>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a plain file, with nothing left to fail */}
+          <img
+            src="/brand/logo-on-cream.png"
+            alt="OneRaise"
+            width={158}
+            height={48}
+            style={{ marginLeft: -9, color: "#166534", fontSize: 20, fontWeight: 700 }}
+          />
           <h1 style={{ fontFamily: "Georgia, serif", fontSize: 36, lineHeight: 1.1, margin: 0 }}>The site didn&apos;t load</h1>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: "#57534E" }}>
             Nothing you were doing has been charged or released. Try again in a moment.

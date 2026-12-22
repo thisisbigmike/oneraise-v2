@@ -1,8 +1,13 @@
-# Fonts for the share image
+# Fonts and logo for the share cards
 
-`src/app/opengraph-image.tsx` draws the link-preview card with `next/og`, which
-can't read woff2 or variable fonts. These are static TTF instances cut from the
-site's own fonts in `public/fonts`:
+`src/app/opengraph-image.tsx` and `src/app/campaigns/[slug]/opengraph-image.tsx`
+draw the link-preview cards with `next/og`.
+
+`logo.svg` is the logo for dark backgrounds, `brand/oneraise-horizontal-reversed.svg`
+without its clear space, so its ring lines up with the text below it.
+
+`next/og` can't read woff2 or variable fonts, so these are static TTF instances
+cut from the site's own fonts in `public/fonts`:
 
 | File | Source | Axes |
 | --- | --- | --- |

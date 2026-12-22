@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { BrandLogoMark } from "@/components/ui/brand-logo-mark";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import styles from "./footer-column.module.css";
 
 /**
@@ -117,8 +117,7 @@ export function FooterColumns({
         <div className={styles.columns}>
           <div className={styles.brand}>
             <Link href={company.href} className={`font-display ${styles.wordmark}`}>
-              <BrandLogoMark size={34} />
-              {company.name}
+              <BrandLogo name={company.name} />
             </Link>
 
             <p className={styles.description}>{company.description}</p>

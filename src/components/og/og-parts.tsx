@@ -6,7 +6,7 @@ import { join } from "node:path";
  * src/app/campaigns/[slug]/opengraph-image.tsx), drawn with next/og in the
  * dark palette from colors.css. ImageResponse can't read woff2 or variable
  * fonts, so assets/og holds static TTF instances of the site's Fraunces and
- * Inter.
+ * Inter, along with the logo as outlines.
  */
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -17,16 +17,15 @@ export const OG = {
   hairline: "#2A4636",
   ink: "#E9EDE3",
   inkMuted: "#9BAF98",
-  green: "#166534",
-  sage: "#DDE7D0",
+  cream: "#F7F5EF",
   lime: "#A3E635",
   limeOn: "#14532D",
 };
 
-const font = (file: string) => readFile(join(process.cwd(), "assets/og", file));
+const asset = (file: string) => readFile(join(process.cwd(), "assets/og", file));
 
 export async function ogFonts() {
-  const [fraunces, inter, interSemibold] = await Promise.all([font("fraunces-600.ttf"), font("inter-400.ttf"), font("inter-600.ttf")]);
+  const [fraunces, inter, interSemibold] = await Promise.all([asset("fraunces-600.ttf"), asset("inter-400.ttf"), asset("inter-600.ttf")]);
   return [
     { name: "Fraunces", data: fraunces, style: "normal" as const, weight: 600 as const },
     { name: "Inter", data: inter, style: "normal" as const, weight: 400 as const },
@@ -34,19 +33,9 @@ export async function ogFonts() {
   ];
 }
 
-/** The logo mark and wordmark, as on the site header. */
-export function OgBrand({ size = 56 }: { size?: number }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: size * 0.29 }}>
-      <svg width={size} height={size} viewBox="0 0 40 40">
-        <rect x="1" y="1" width="38" height="38" rx="12" fill={OG.green} />
-        <path d="M9 29h7v-7h7v-7h8" stroke={OG.sage} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <path d="M26 10h5v5" stroke="#FCFBF6" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <circle cx="9" cy="29" r="2.2" fill="#FCFBF6" />
-        <circle cx="16" cy="22" r="1.6" fill="#FCFBF6" />
-        <circle cx="23" cy="15" r="1.6" fill="#FCFBF6" />
-      </svg>
-      <div style={{ fontFamily: "Fraunces", fontSize: size * 0.72, letterSpacing: "-0.01em", color: OG.ink }}>OneRaise</div>
-    </div>
-  );
+/** The logo for dark backgrounds, `height` px tall. Cut to the artwork, so its ring lines up with text set below it. */
+export async function OgBrand({ height = 63 }: { height?: number }) {
+  const svg = (await asset("logo.svg")).toString("base64");
+  // eslint-disable-next-line @next/next/no-img-element -- next/og draws it; next/image can't run there
+  return <img src={`data:image/svg+xml;base64,${svg}`} alt="" width={Math.round(height * 3.97)} height={height} />;
 }

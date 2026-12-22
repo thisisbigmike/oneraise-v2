@@ -234,6 +234,18 @@ Setting it up, in [Google Cloud console](https://console.cloud.google.com):
 Previews have no fixed address to register with Google, so leave the variables out of Preview: the buttons stay hidden
 there.
 
+### Logo
+
+The logo, the Open Ring, and its usage guide are in [`brand/`](brand/README.md). The site uses copies cut from those
+masters, so a change to the logo has to reach each of them:
+
+| Where it shows | File |
+| --- | --- |
+| Top bars, dashboard sidebars, footers, photo placeholders | `src/components/ui/brand-logo.tsx`, inline so it takes the text colour |
+| Browser tab and home screen | `src/app/favicon.ico`, `icon.svg`, `apple-icon.png` and `manifest.ts`, with `public/brand/icon-*.png` and `maskable-512.png` |
+| Share cards | `assets/og/logo.svg`; the home card also draws the ring large |
+| Emails, and the page shown when the site itself fails | `public/brand/logo-on-cream.png` |
+
 ### Error tracking
 
 Errors go to Rollbar (added through the Vercel Marketplace, connected to

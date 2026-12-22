@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { BrandLogoMark } from "@/components/ui/brand-logo-mark";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { Icon } from "@/components/ui/icon";
 import { ActionMessage, SubmitButton } from "@/components/ui/form-status";
 import { subscribeToNewsletter } from "@/server/actions/public";
@@ -118,8 +118,7 @@ export function FooterNewsletter() {
         <div className={styles.columns}>
           <div className={styles.brand}>
             <Link href="/" className={`font-display ${styles.wordmarkRow}`}>
-              <BrandLogoMark size={30} />
-              OneRaise
+              <BrandLogo />
             </Link>
             <p className={styles.brandText}>
               Milestone crowdfunding. Escrow held by Onefold Trust Services, registered in England.

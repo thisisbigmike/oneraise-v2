@@ -57,7 +57,7 @@ export function SignInView({
               textDecoration: "none",
             }}
           >
-            <ImagePlaceholder caption="16:10" style={{ width: 72, height: 45, flexShrink: 0 }} />
+            <ImagePlaceholder style={{ width: 72, height: 45, flexShrink: 0 }} />
             <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
               <span
                 style={{

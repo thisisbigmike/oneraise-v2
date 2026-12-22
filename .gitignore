@@ -11,3 +11,6 @@ next-env.d.ts
 /data
 .vercel
 .env*
+
+# Logo presentation and unused concepts, kept locally
+/brand/board

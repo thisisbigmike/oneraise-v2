@@ -3,8 +3,8 @@ import { OG, OG_SIZE, OgBrand, ogFonts } from "@/components/og/og-parts";
 
 /*
  * The card chat apps and social sites show when a OneRaise link is shared.
- * The milestone staircase from the logo mark carries the idea: money moves up
- * one stage at a time. Built once at build time; nothing here reads the request.
+ * The logo's ring, drawn large, carries the idea: one stage lifts out, the rest
+ * stays in escrow. Built once at build time; nothing here reads the request.
  * Campaign links get their own card (campaigns/[slug]/opengraph-image.tsx).
  */
 
@@ -12,14 +12,10 @@ export const alt = "OneRaise: money follows the work. Donations wait in escrow a
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
-const { canvas: CANVAS, surface: SURFACE, hairline: HAIRLINE, ink: INK, inkMuted: INK_MUTED, lime: LIME, limeOn: LIME_ON } = OG;
+const { canvas: CANVAS, surface: SURFACE, hairline: HAIRLINE, ink: INK, inkMuted: INK_MUTED, cream: CREAM, lime: LIME, limeOn: LIME_ON } = OG;
 
-/** The three treads of the staircase: where each stage's node and label sit. */
-const STAGES = [
-  { x: 810, y: 520, label: "Stage 1 · Released", done: true },
-  { x: 915, y: 410, label: "Stage 2 · In review", done: false },
-  { x: 1020, y: 300, label: "Stage 3 · Locked", done: false },
-];
+/** The ring's box on the card. It keeps the logo's proportions, 176 x 194. */
+const RING = { left: 786, top: 154, width: 342, height: 377 };
 
 function Pill({ children, primary }: { children: string; primary?: boolean }) {
   return (
@@ -44,38 +40,48 @@ function Pill({ children, primary }: { children: string; primary?: boolean }) {
 }
 
 export default async function Image() {
-
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: CANVAS, color: INK, fontFamily: "Inter" }}>
-        <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: "absolute", left: 0, top: 0 }}>
-          <path d="M810 520h105v-110h105v-110h110" stroke={LIME} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <path d="M1070 190h60v60" stroke={INK} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          {STAGES.map((s) => (
-            <circle key={s.label} cx={s.x} cy={s.y} r={s.done ? 15 : 12} fill={s.done ? LIME : CANVAS} stroke={LIME} strokeWidth="6" />
-          ))}
+        <svg width={RING.width} height={RING.height} viewBox="40 31 176 194" style={{ position: "absolute", left: RING.left, top: RING.top }}>
+          <path d="M60.38 80.69A88 88 0 1 0 195.62 80.69L168.56 107.76A50 50 0 1 1 87.44 107.76Z" fill={CREAM} />
+          <path d="M184.31 51.38A88 88 0 0 0 71.69 51.38L98.76 78.44A50 50 0 0 1 157.24 78.44Z" fill={LIME} />
         </svg>
-        {STAGES.map((s) => (
+        <div style={{ position: "absolute", left: RING.left, top: RING.top - 58, width: RING.width, display: "flex", justifyContent: "center" }}>
           <div
-            key={s.label}
             style={{
-              position: "absolute",
-              left: s.x + 2,
-              top: s.y + 22,
               display: "flex",
-              padding: "7px 12px",
+              padding: "8px 14px",
               borderRadius: 999,
-              fontSize: 17,
+              fontSize: 19,
               lineHeight: 1,
               fontWeight: 600,
               background: SURFACE,
               border: `1.5px solid ${HAIRLINE}`,
-              color: s.done ? LIME : INK_MUTED,
+              color: LIME,
             }}
           >
-            {s.label}
+            Stage 1 · Released
           </div>
-        ))}
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            left: RING.left,
+            top: RING.top + 177,
+            width: RING.width,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            fontSize: 23,
+            lineHeight: 1.25,
+            fontWeight: 600,
+            color: INK_MUTED,
+          }}
+        >
+          <div style={{ display: "flex" }}>Held in</div>
+          <div style={{ display: "flex" }}>escrow</div>
+        </div>
 
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "60px 0 64px 72px", width: 760 }}>
           <OgBrand />

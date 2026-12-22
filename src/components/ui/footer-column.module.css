@@ -40,9 +40,6 @@
 }
 
 .wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   color: hsl(var(--primary));
   font-size: 24px;
   font-weight: 600;

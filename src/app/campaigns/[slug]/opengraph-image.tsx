@@ -33,7 +33,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     return new ImageResponse(
       (
         <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: OG.canvas }}>
-          <OgBrand size={96} />
+          <OgBrand height={110} />
         </div>
       ),
       { ...size, fonts },
@@ -49,7 +49,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: OG.canvas, color: OG.ink, fontFamily: "Inter" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 56px 60px 72px", width: textWidth + 128 }}>
-          <OgBrand size={44} />
+          <OgBrand height={50} />
 
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ display: "flex", fontFamily: "Fraunces", fontSize: image ? 56 : 66, lineHeight: 1.08, letterSpacing: "-0.02em", maxWidth: textWidth }}>
