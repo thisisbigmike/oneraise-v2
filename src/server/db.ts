@@ -481,6 +481,8 @@ const MIGRATIONS = [
   "ALTER TABLE milestones ADD COLUMN IF NOT EXISTS evidence_document_path TEXT",
   // Captions used to end in a note about the picture's shape, meant for whoever drew the page.
   "UPDATE campaigns SET hero_caption = replace(hero_caption, ' · 16:10', '') WHERE hero_caption LIKE '%16:10'",
+  // Set when a donor's picture is taken away, so signing in with Google doesn't put one back (src/server/donor-photo.ts).
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_declined BIGINT NOT NULL DEFAULT 0",
 ];
 
 /**

@@ -16,6 +16,7 @@ export function GoogleSignUpView({
   email,
   firstName,
   lastName,
+  picture,
   initialRole,
   country,
   campaign,
@@ -24,6 +25,8 @@ export function GoogleSignUpView({
   email: string;
   firstName: string;
   lastName: string;
+  /** The one on their Google account, as a data URL. */
+  picture: string | null;
   initialRole: Role;
   /** Where the visitor seems to be, when accounts can be opened there. */
   country: string | null;
@@ -78,7 +81,13 @@ export function GoogleSignUpView({
             <span style={{ fontSize: 14, fontWeight: 500 }}>
               Profile picture <span style={{ fontWeight: 400, color: "hsl(var(--muted-foreground))" }}>(optional)</span>
             </span>
-            <PhotoPicker id="gs-photo" saved={null} note="Shows beside your name on campaigns you donate to." error={errors.photo} />
+            <PhotoPicker
+              id="gs-photo"
+              saved={null}
+              suggested={picture ? { picture, note: "From your Google account. Shows beside your name on campaigns you donate to." } : null}
+              note="Shows beside your name on campaigns you donate to."
+              error={errors.photo}
+            />
           </div>
         )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 16 }}>

@@ -93,6 +93,8 @@ export interface GoogleIdentity {
   email: string;
   firstName: string;
   lastName: string;
+  /** Where Google serves the account's picture; google-picture.ts fetches it. */
+  picture: string | null;
 }
 
 export type GoogleResult =
@@ -150,7 +152,9 @@ export async function finishGoogle(origin: string, params: URLSearchParams): Pro
   const fullName = typeof claims.name === "string" ? claims.name.trim() : "";
   const firstName = (typeof claims.given_name === "string" && claims.given_name.trim()) || fullName.split(" ")[0] || email.split("@")[0];
   const lastName = (typeof claims.family_name === "string" && claims.family_name.trim()) || fullName.split(" ").slice(1).join(" ");
-  return { ok: true, identity: { sub: claims.sub, email, firstName, lastName }, next: flow.next, role: flow.role };
+  // It waits in a cookie during sign-up, and browsers drop a cookie over 4 KB.
+  const picture = typeof claims.picture === "string" && claims.picture.length <= 1000 ? claims.picture : null;
+  return { ok: true, identity: { sub: claims.sub, email, firstName, lastName, picture }, next: flow.next, role: flow.role };
 }
 
 interface Pending extends GoogleIdentity {

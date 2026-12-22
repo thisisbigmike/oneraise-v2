@@ -10,12 +10,13 @@ import styles from "./photo-picker.module.css";
 /**
  * A donor's profile picture, inside whichever form it's part of. The picked
  * picture travels in the hidden `photo` field ("" leaves things as they are,
- * "remove" takes the saved one away), so a refused form doesn't lose it the
- * way a file input would.
+ * "remove" takes away the saved or suggested one), so a refused form doesn't
+ * lose it the way a file input would.
  */
 export function PhotoPicker({
   id,
   saved,
+  suggested = null,
   initials,
   note,
   error,
@@ -23,12 +24,14 @@ export function PhotoPicker({
   id: string;
   /** The picture on file, if any. */
   saved: string | null;
+  /** A picture chosen for them, as a data URL, and the note while it's showing. It's sent like one they picked, unless they change or remove it. */
+  suggested?: { picture: string; note: string } | null;
   /** Shown while there's no picture. Without them it's a plain outline of a person. */
   initials?: string;
   note: string;
   error?: string;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(suggested?.picture ?? null);
   const [removed, setRemoved] = useState(false);
   const [problem, setProblem] = useState("");
   const shown = picked ?? (removed ? null : saved);
@@ -69,7 +72,7 @@ export function PhotoPicker({
               className="ms-btn ms-btn--ghost ms-btn--sm"
               onClick={() => {
                 setPicked(null);
-                setRemoved(saved != null);
+                setRemoved(saved != null || suggested != null);
                 setProblem("");
               }}
             >
@@ -79,7 +82,7 @@ export function PhotoPicker({
         </div>
         <div aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span id={`${id}-note`} style={{ fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
-            {note}
+            {suggested && picked === suggested.picture ? suggested.note : note}
           </span>
           <FieldError message={problem || error} />
         </div>

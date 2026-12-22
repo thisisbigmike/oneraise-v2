@@ -163,6 +163,11 @@ square first, which also drops the location a phone writes into its photos.
 account's current picture. It shows wherever the donor's name does, so hiding
 their name hides it too. Admins can take one down in Admin → Users.
 
+A donor who comes in with Google starts with the picture on their Google
+account (`src/server/google-picture.ts`). We keep our own copy, so visitors'
+browsers never ask Google for it. `users.photo_declined` remembers that a
+picture was taken away, so the next Google sign-in doesn't put one back.
+
 Identity documents (photo ID, address proof, bank statement) go from the
 creator's browser straight into the same private store, under
 `identity/<creator id>/`, using short-lived tokens from `/api/identity-upload`,
@@ -221,8 +226,10 @@ PKCE, state and nonce, and keeps the site's own sessions:
 - **An existing account with the same email** gets the Google account linked, and its owner is emailed. If that
   account's email was never verified, its password, sessions and two-factor are cleared first: whoever set them may
   not own the address, and Google has just shown who does.
-- **No account yet:** `/signup/google` asks for account type, name, country and the terms. Google has already
-  verified the email; the account gets a random password, and "Forgot password?" sets a real one.
+- **No account yet:** `/signup/google` asks for account type, name, country and the terms, and shows a donor their
+  Google picture to keep, change or remove. Google has already verified the email; the account gets a random
+  password, and "Forgot password?" sets a real one.
+- **A donor without a picture** gets their Google one, and their dashboard says so.
 - **Two-factor still applies.** Google replaces the password, not the code.
 - **Suspended accounts** are refused. So is a Google account whose email Google hasn't verified.
 

@@ -90,9 +90,9 @@ export const privacyContent: ContentPageData = {
     {
       heading: "If you use Continue with Google",
       paragraphs: [
-        "Google sends us your name, your email address and an ID for your Google account. It also sends a link to your profile picture, which we do not use or keep. We never see your Google password, and we do not ask for your contacts, files, calendar or anything else in your Google account.",
+        "Google sends us your name, your email address, an ID for your Google account and a link to your profile picture. If you donate, we copy that picture and use it as your profile picture here, unless you already have one or have removed one. The sign-up form shows it first. We never see your Google password, and we do not ask for your contacts, files, calendar or anything else in your Google account.",
         "We use these to create your OneRaise account and to sign you in. After that, your name and email are used and shared like anyone else's, as this page describes. We do not use them for advertising, sell them, or use them to train AI models.",
-        "They are stored encrypted, and your email and Google account ID are deleted when your account closes. You can also disconnect OneRaise from your Google account at any time, at myaccount.google.com/connections.",
+        "They are stored encrypted, and your email, your picture and your Google account ID are deleted when your account closes. You can also disconnect OneRaise from your Google account at any time, at myaccount.google.com/connections.",
       ],
     },
     {
@@ -122,7 +122,7 @@ export const privacyContent: ContentPageData = {
       heading: "Your choices",
       paragraphs: [
         "You can hide your name on a campaign's page when you donate, and hide it or show it again later in Your donations. Our page changes straight away, but a search engine may keep an old copy for a while.",
-        "Donors can change or remove their profile picture in Account settings. The old picture is deleted.",
+        "Donors can change or remove their profile picture in Account settings. The old picture is deleted, and once you remove one we don't copy it from Google again.",
         "Donors can close their account in Account settings once none of their money is in escrow. Creators can ask us to close theirs, and anyone can ask for a copy of their data, through our contact page. Write to us there too if you have a question this policy does not answer.",
       ],
     },

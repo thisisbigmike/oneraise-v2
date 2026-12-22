@@ -5,7 +5,9 @@ import { after } from "next/server";
 import { randomBytes } from "node:crypto";
 import { get, run } from "@/server/db";
 import { clientIp, createSession } from "@/server/auth";
+import { setDonorPhoto, wantsGooglePicture } from "@/server/donor-photo";
 import { finishGoogle, googleEnabled, holdPendingSignUp } from "@/server/google";
+import { googlePicture } from "@/server/google-picture";
 import { hashPassword } from "@/server/password";
 import { sendGoogleLinkedEmail } from "@/server/notify";
 import { clearTwoFactor, isTrustedDevice, startChallenge, twoFactorUser } from "@/server/two-factor";
@@ -24,6 +26,18 @@ interface Account {
 }
 
 const COLUMNS = "id, name, email, role, suspended_at, email_verified_at, google_sub";
+
+/** A donor without a picture gets their Google one. Whatever goes wrong, they still get signed in. */
+async function addGooglePicture(userId: number, address: string | null): Promise<boolean> {
+  try {
+    const picture = (await wantsGooglePicture(userId)) ? await googlePicture(address) : null;
+    if (picture) await setDonorPhoto(userId, picture);
+    return picture != null;
+  } catch (error) {
+    console.error("Adding a Google picture failed", error);
+    return false;
+  }
+}
 
 /** Google sends the browser back here; see src/server/google.ts for the checks. */
 export async function GET(request: NextRequest) {
@@ -63,6 +77,9 @@ export async function GET(request: NextRequest) {
     redirect("/two-factor");
   }
   await createSession(user.id);
+  const pictureAdded = await addGooglePicture(user.id, identity.picture);
   revalidatePath("/", "layout");
-  redirect(next ?? homeFor(user.role));
+  const home = homeFor(user.role);
+  // Their dashboard says where the picture came from and how to change it.
+  redirect(next ?? (pictureAdded ? `${home}?picture=google` : home));
 }
