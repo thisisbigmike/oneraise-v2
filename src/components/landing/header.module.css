@@ -8,7 +8,8 @@
  * PillNav's overlay tone and drops them once the page scrolls past the hero.
  *
  * Colour note, as in pill-nav.module.css: `--canvas` is read as the system's
- * "on dark" cream, which holds while nothing in src applies `.dark`.
+ * "on dark" cream, which holds because only the footer applies `.dark`, and
+ * only to itself.
  */
 
 .navLink {

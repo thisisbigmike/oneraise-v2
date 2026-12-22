@@ -13,8 +13,8 @@
  *    canvas is invisible.
  *
  * Colour note: `--canvas` is read in the overlay tone as the system's "on
- * dark" cream. That holds while the app never applies `.dark`, nothing in src
- * does. Under a real dark theme these want pinning to the light primitives.
+ * dark" cream. That holds because only the footer applies `.dark`, and
+ * only to itself. Under a real dark theme these want pinning to the light primitives.
  */
 
 .wrap {

@@ -1,18 +1,21 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { GiantName } from "@/components/ui/giant-name";
 import styles from "./footer-column.module.css";
 
 /**
- * The four-column site footer: brand and socials on the left, link columns and
- * contact details on the right, legal line underneath.
+ * The site footer: brand and socials on the left, link columns and contact
+ * details on the right, the legal line, and OneRaise giant along the bottom
+ * edge (giant-name.tsx).
  *
- * Ported from a Tailwind component onto this kit's design system, tokens from
- * colors.css, `Icon` for the Lucide glyphs, and a CSS module for the
- * breakpoints and hover states that inline styles can't express.
+ * It's the one dark part of the site: the panel is a `.dark` scope, so every
+ * token and `ms-` component inside takes its dark value (colors.css).
  *
  * Everything is overridable through props, so the same footer serves a
- * different set of links wherever it is mounted.
+ * different set of links wherever it is mounted. The home page puts its
+ * newsletter sign-up on top (footer-newsletter.tsx).
  */
 
 export interface FooterLink {
@@ -37,8 +40,13 @@ export interface FooterColumnProps {
   company?: { name: string; initials: string; description: string; href: string };
   social?: { icon: string; label: string; href: string }[];
   columns?: FooterColumnData[];
-  contact?: FooterContact;
+  /** Null leaves the contact column out. */
+  contact?: FooterContact | null;
   legal?: FooterLink[];
+  /** Goes above the columns. */
+  lead?: ReactNode;
+  /** Sits right against the section above it, which must be on --surface. */
+  flush?: boolean;
 }
 
 const DEFAULT_COMPANY = {
@@ -57,7 +65,8 @@ const DEFAULT_SOCIAL = [
   { icon: "dribbble", label: "OneRaise on Dribbble", href: "https://dribbble.com/oneraise" },
 ];
 
-const DEFAULT_COLUMNS: FooterColumnData[] = [
+/** The columns every version of the footer has. */
+export const MAIN_COLUMNS: FooterColumnData[] = [
   {
     title: "For donors",
     links: [
@@ -76,6 +85,10 @@ const DEFAULT_COLUMNS: FooterColumnData[] = [
       { text: "Creator dashboard", href: "/creator" },
     ],
   },
+];
+
+const DEFAULT_COLUMNS: FooterColumnData[] = [
+  ...MAIN_COLUMNS,
   {
     title: "Help",
     links: [
@@ -104,95 +117,105 @@ export function FooterColumns({
   columns = DEFAULT_COLUMNS,
   contact = DEFAULT_CONTACT,
   legal = DEFAULT_LEGAL,
+  lead,
+  flush = false,
 }: FooterColumnProps) {
-  const contactRows = [
+  const contactRows = contact && [
     { icon: "mail", text: contact.email, href: `mailto:${contact.email}` },
     { icon: "phone", text: contact.phone, href: `tel:${contact.phone.replace(/\s/g, "")}` },
     { icon: "map-pin", text: contact.address, href: null },
   ];
 
   return (
-    <footer className={styles.footer}>
-      <div className={styles.inner}>
-        <div className={styles.columns}>
-          <div className={styles.brand}>
-            <Link href={company.href} className={`font-display ${styles.wordmark}`}>
-              <BrandLogo name={company.name} />
-            </Link>
+    <footer className={`${styles.footer} ${flush ? styles.flush : ""}`}>
+      <div className={`dark ${styles.panel}`}>
+        <div className={styles.inner}>
+          {lead}
 
-            <p className={styles.description}>{company.description}</p>
+          <div className={styles.columns}>
+            <div className={styles.brand}>
+              <Link href={company.href} className={`font-display ${styles.wordmark}`}>
+                <BrandLogo name={company.name} />
+              </Link>
 
-            <ul className={styles.socials}>
-              {social.map((item) => (
-                <li key={item.label}>
-                  <a href={item.href} className={styles.social} rel="noreferrer noopener" target="_blank">
-                    <span className="sr-only">{item.label}</span>
-                    <Icon name={item.icon} size={20} style={{ width: 20, height: 20 }} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+              <p className={styles.description}>{company.description}</p>
 
-          <div className={styles.links}>
-            {columns.map((column) => (
-              <div key={column.title} className={styles.column}>
-                <span className={`eyebrow ${styles.columnTitle}`}>{column.title}</span>
-                <ul className={styles.columnList}>
-                  {column.links.map((link) => (
-                    <li key={link.text}>
-                      <Link href={link.href} className={`${styles.link} ${link.hasIndicator ? styles.liveLink : ""}`}>
-                        {link.text}
-                        {link.hasIndicator && (
-                          <span aria-hidden="true" className={styles.pulse}>
-                            <span className={styles.pulseRing} />
-                            <span className={styles.pulseDot} />
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-
-            <div className={styles.column}>
-              <span className={`eyebrow ${styles.columnTitle}`}>Contact</span>
-              <ul className={styles.columnList}>
-                {contactRows.map((row) => (
-                  <li key={row.text}>
-                    {row.href ? (
-                      <a href={row.href} className={styles.contactRow}>
-                        <span className={styles.contactIcon}>
-                          <Icon name={row.icon} size={16} style={{ width: 16, height: 16 }} />
-                        </span>
-                        <span>{row.text}</span>
-                      </a>
-                    ) : (
-                      <span className={styles.contactRow}>
-                        <span className={styles.contactIcon}>
-                          <Icon name={row.icon} size={16} style={{ width: 16, height: 16 }} />
-                        </span>
-                        <address className={styles.address}>{row.text}</address>
-                      </span>
-                    )}
+              <ul className={styles.socials}>
+                {social.map((item) => (
+                  <li key={item.label}>
+                    <a href={item.href} className={styles.social} rel="noreferrer noopener" target="_blank">
+                      <span className="sr-only">{item.label}</span>
+                      <Icon name={item.icon} size={20} style={{ width: 20, height: 20 }} />
+                    </a>
                   </li>
                 ))}
               </ul>
             </div>
+
+            <div className={styles.links}>
+              {columns.map((column) => (
+                <div key={column.title} className={styles.column}>
+                  <span className={`eyebrow ${styles.columnTitle}`}>{column.title}</span>
+                  <ul className={styles.columnList}>
+                    {column.links.map((link) => (
+                      <li key={link.text}>
+                        <Link href={link.href} className={`${styles.link} ${link.hasIndicator ? styles.liveLink : ""}`}>
+                          {link.text}
+                          {link.hasIndicator && (
+                            <span aria-hidden="true" className={styles.pulse}>
+                              <span className={styles.pulseRing} />
+                              <span className={styles.pulseDot} />
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+
+              {contactRows && (
+                <div className={`${styles.column} ${styles.contact}`}>
+                  <span className={`eyebrow ${styles.columnTitle}`}>Contact</span>
+                  <ul className={styles.columnList}>
+                    {contactRows.map((row) => (
+                      <li key={row.text}>
+                        {row.href ? (
+                          <a href={row.href} className={`${styles.link} ${styles.contactRow}`}>
+                            <span className={styles.contactIcon}>
+                              <Icon name={row.icon} size={16} style={{ width: 16, height: 16 }} />
+                            </span>
+                            <span>{row.text}</span>
+                          </a>
+                        ) : (
+                          <span className={styles.contactRow}>
+                            <span className={styles.contactIcon}>
+                              <Icon name={row.icon} size={16} style={{ width: 16, height: 16 }} />
+                            </span>
+                            <address className={styles.address}>{row.text}</address>
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.legal}>
+            <span className="numeric">© {new Date().getUTCFullYear()} {company.name}</span>
+            <div className={styles.legalLinks}>
+              {legal.map((link) => (
+                <Link key={link.text} href={link.href} className={styles.legalLink}>
+                  {link.text}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className={styles.legal}>
-          <span className="numeric">© {new Date().getUTCFullYear()} {company.name}</span>
-          <div className={styles.legalLinks}>
-            {legal.map((link) => (
-              <Link key={link.text} href={link.href} className={styles.legalLink}>
-                {link.text}
-              </Link>
-            ))}
-          </div>
-        </div>
+        <GiantName />
       </div>
     </footer>
   );

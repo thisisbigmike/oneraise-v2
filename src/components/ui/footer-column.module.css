@@ -1,23 +1,34 @@
 /*
- * footer-column.module.css, the four-column site footer.
+ * footer-column.module.css, the site footer: a dark panel with rounded
+ * shoulders that the page comes to rest on.
  *
- * Ported from a Tailwind original onto the design system: every colour is a
- * token from colors.css, the breakpoints match responsive.module.css (1024px),
- * and spacing uses the system's scale. No hex values, per colours.css.
+ * Every colour is a token from colors.css, read inside the panel's `.dark`
+ * scope. The breakpoints match responsive.module.css (1024px).
  */
 
+/* What shows behind the panel's rounded corners: the page above it. */
 .footer {
   width: 100%;
   margin-top: 64px;
-  border-top: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background-color: hsl(var(--secondary) / 0.45);
+  background-color: hsl(var(--canvas));
+}
+
+.flush {
+  margin-top: 0;
+  background-color: hsl(var(--surface));
+}
+
+.panel {
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
 .inner {
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 56px 20px 24px;
+  padding: 48px 20px 40px;
   display: flex;
   flex-direction: column;
   gap: 40px;
@@ -26,7 +37,7 @@
 .columns {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 32px;
+  gap: 40px;
 }
 
 /* --- Brand ---------------------------------------------------------------- */
@@ -34,32 +45,16 @@
 .brand {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
-  text-align: center;
 }
 
 .wordmark {
-  color: hsl(var(--primary));
+  color: hsl(var(--foreground));
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.014em;
   text-decoration: none;
-}
-
-.mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0;
 }
 
 .description {
@@ -72,33 +67,43 @@
 
 .socials {
   display: flex;
-  justify-content: center;
-  gap: 20px;
+  gap: 10px;
 }
 
 .social {
   display: flex;
-  color: hsl(var(--primary));
-  transition: color var(--duration-control) var(--ease-out);
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  color: hsl(var(--foreground));
+  transition:
+    background-color var(--duration-control) var(--ease-out),
+    border-color var(--duration-control) var(--ease-out),
+    color var(--duration-control) var(--ease-out);
 }
 
-.social:hover {
-  color: hsl(var(--primary-hover));
+.social:hover,
+.social:focus-visible {
+  border-color: hsl(var(--accent));
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
 }
 
 /* --- Link columns --------------------------------------------------------- */
 
 .links {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 20px;
 }
 
 .column {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  text-align: center;
 }
 
 .columnTitle {
@@ -118,15 +123,19 @@
   transition: color var(--duration-control) var(--ease-out);
 }
 
-.link:hover {
-  color: hsl(var(--primary-hover));
+.link:hover,
+.link:focus-visible {
+  color: hsl(var(--accent));
+}
+
+.link:focus-visible {
+  text-decoration: underline;
 }
 
 /* The live-chat dot: a single sanctioned use of the lime accent as a fill. */
 .liveLink {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
 }
 
@@ -166,27 +175,27 @@
 
 /* --- Contact -------------------------------------------------------------- */
 
-.contactRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: hsl(var(--foreground));
-  font-size: 14px;
-  text-decoration: none;
+.contact {
+  grid-column: 1 / -1;
 }
 
-.contactRow:hover {
-  color: hsl(var(--primary-hover));
+.contactRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .contactIcon {
   display: flex;
   flex-shrink: 0;
-  color: hsl(var(--primary));
+  margin-top: 2px;
+  color: hsl(var(--accent));
 }
 
 .address {
+  max-width: 30ch;
   font-style: normal;
 }
 
@@ -195,21 +204,18 @@
 .legal {
   display: flex;
   flex-direction: column-reverse;
-  align-items: center;
   gap: 12px;
   padding-top: 24px;
   border-top: 1px solid hsl(var(--border));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   letter-spacing: 0.02em;
-  text-align: center;
 }
 
 .legalLinks {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 16px;
+  gap: 10px 16px;
 }
 
 .legalLink {
@@ -218,49 +224,64 @@
   text-decoration: none;
 }
 
-.legalLink:hover {
-  color: hsl(var(--primary-hover));
+.legalLink:hover,
+.legalLink:focus-visible {
+  color: hsl(var(--accent));
+}
+
+.legalLink:focus-visible {
+  text-decoration: underline;
 }
 
 /* --- Desktop -------------------------------------------------------------- */
 
 @media (min-width: 1024px) {
+  .panel {
+    border-radius: 48px 48px 0 0;
+  }
+
   .inner {
-    padding: 72px 120px 28px;
-    gap: 48px;
+    padding: 88px 120px 56px;
+    gap: 64px;
   }
 
   .columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: 56px;
   }
 
-  .brand {
-    align-items: flex-start;
-    text-align: left;
+  .description {
+    max-width: 72ch;
   }
 
-  .socials {
-    justify-content: flex-start;
-  }
-
+  /* As many columns as there are, each as wide as its links. */
   .links {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    justify-content: space-between;
+    gap: 32px;
   }
 
-  .column {
-    text-align: left;
+  .link {
+    white-space: nowrap;
   }
 
-  .liveLink,
-  .contactRow {
-    justify-content: flex-start;
+  .contact {
+    grid-column: auto;
   }
 
   .legal {
     flex-direction: row;
     justify-content: space-between;
-    text-align: left;
+    padding-top: 28px;
+  }
+}
+
+/* Wide enough for the brand to stand beside the columns. */
+@media (min-width: 1280px) {
+  .columns {
+    grid-template-columns: 264px minmax(0, 1fr);
+    gap: 48px;
   }
 }
 
@@ -269,5 +290,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pulseRing {
     animation: none;
+  }
+}
+
+/* Paper leaves out backgrounds, and light text on white is no use to anyone. */
+@media print {
+  .footer {
+    display: none;
   }
 }
