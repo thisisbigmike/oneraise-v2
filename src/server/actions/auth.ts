@@ -145,7 +145,7 @@ async function createAccount(a: { email: string; passwordHash: string; name: str
 }
 
 /** The account exists by now, so a failed upload costs them the picture, not the sign-up. */
-async function addFirstPhoto(userId: number, bytes: Buffer) {
+async function addFirstPhoto(userId: number, bytes: Buffer | null) {
   await setDonorPhoto(userId, bytes).catch((error) => console.error("Saving a sign-up picture failed", error));
 }
 
@@ -188,7 +188,8 @@ export async function finishGoogleSignUp(_prev: ActionState, formData: FormData)
     role,
     googleSub: pending.sub,
   });
-  if (photo?.kind === "new") await addFirstPhoto(userId, photo.bytes);
+  // Taking the suggested Google picture off the form counts as not wanting one.
+  if (photo?.kind === "new" || photo?.kind === "remove") await addFirstPhoto(userId, photo.kind === "new" ? photo.bytes : null);
   await clearPendingSignUp();
   await createSession(userId);
   revalidatePath("/", "layout");

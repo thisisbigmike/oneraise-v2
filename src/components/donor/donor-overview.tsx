@@ -143,15 +143,18 @@ export function DonorOverview({
   queue,
   pledges,
   liveNow,
+  welcome,
 }: {
   account: ShellAccount;
   figures: DonorFigures;
   queue: ReviewQueueItem[];
   pledges: DonorPledge[];
   liveNow: CampaignCard[];
+  /** Something to tell them as they arrive. */
+  welcome: string | null;
 }) {
   const [openItemId, setOpenItemId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(welcome);
   const openItem = queue.find((q) => q.id === openItemId) ?? null;
   const isQuiet = queue.length === 0;
 

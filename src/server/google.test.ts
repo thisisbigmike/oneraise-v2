@@ -68,7 +68,7 @@ describe("finishGoogle", () => {
     const result = await finishGoogle(ORIGIN, new URLSearchParams({ code: "abc", state }));
     expect(result).toEqual({
       ok: true,
-      identity: { sub: "1234567890", email: "amina@example.org", firstName: "Amina", lastName: "Bello" },
+      identity: { sub: "1234567890", email: "amina@example.org", firstName: "Amina", lastName: "Bello", picture: null },
       next: "/campaigns/x",
       role: "creator",
     });
@@ -125,6 +125,15 @@ describe("finishGoogle", () => {
     expect(await finishGoogle(ORIGIN, new URLSearchParams({ code: "abc", state }))).toEqual({ ok: false, reason: "failed" });
   });
 
+  it("passes on where the account's picture is, unless it wouldn't fit in the sign-up cookie", async () => {
+    for (const [picture, kept] of [["https://lh3.googleusercontent.com/a/x=s96-c", "https://lh3.googleusercontent.com/a/x=s96-c"], [`https://lh3.googleusercontent.com/${"x".repeat(1000)}`, null], [42, null]]) {
+      const { state, nonce } = await start();
+      googleReturns({ ...valid(nonce), picture });
+      const result = await finishGoogle(ORIGIN, new URLSearchParams({ code: "abc", state }));
+      expect(result.ok && result.identity.picture).toBe(kept);
+    }
+  });
+
   it("splits a single name when Google gives no parts", async () => {
     const { state, nonce } = await start();
     googleReturns({ ...valid(nonce), given_name: undefined, family_name: undefined, name: "Ngozi Okafor Eze" });
@@ -135,7 +144,7 @@ describe("finishGoogle", () => {
 
 describe("pending sign-up", () => {
   it("round-trips through a sealed cookie and rejects a tampered one", async () => {
-    await holdPendingSignUp({ sub: "1", email: "a@example.org", firstName: "A", lastName: "B" }, null, "donor");
+    await holdPendingSignUp({ sub: "1", email: "a@example.org", firstName: "A", lastName: "B", picture: null }, null, "donor");
     expect(await pendingSignUp()).toMatchObject({ sub: "1", email: "a@example.org", role: "donor" });
     jar.set("or_google_new", jar.get("or_google_new")!.slice(0, -4) + "AAAA");
     expect(await pendingSignUp()).toBeNull();
