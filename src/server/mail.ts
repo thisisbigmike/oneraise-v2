@@ -9,8 +9,8 @@ import { SITE_URL } from "@/lib/site";
  * so local work and previews never email real people; in development the
  * auth pages show their links on screen instead (PREVIEW_LINKS).
  *
- * Every message is one short layout: a heading, a few paragraphs and at most
- * one button, sent as both plain text and HTML.
+ * Every message is one short layout: the logo, a heading, a few paragraphs and
+ * at most one button, sent as both plain text and HTML.
  */
 
 const key = process.env.RESEND_API_KEY;
@@ -28,6 +28,10 @@ export interface Mail {
   footnote?: string;
 }
 
+// Mail apps drop SVG, so the logo is a PNG from public/, three times the size it's shown at. It sits on a cream
+// panel the colour of the message, so the green still reads where a dark mode darkens everything around it.
+const LOGO = { src: `${SITE_URL}/brand/logo-on-cream.png`, width: 158, height: 48 };
+
 const absolute = (href: string) => (href.startsWith("http") ? href : `${SITE_URL}${href}`);
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -43,7 +47,7 @@ function render(mail: Mail) {
   ].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#F7F5EF;font-family:-apple-system,Segoe UI,Inter,Arial,sans-serif;color:#1C1917">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-<div style="font-family:Georgia,serif;font-size:22px;font-weight:600;color:#166534;margin-bottom:24px">OneRaise</div>
+<a href="${SITE_URL}" style="display:block;width:${LOGO.width}px;margin-bottom:16px;text-decoration:none"><img src="${LOGO.src}" width="${LOGO.width}" height="${LOGO.height}" alt="OneRaise" style="display:block;border:0;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#166534"></a>
 <div style="background:#FCFBF6;border:1px solid #E7E2D6;border-radius:14px;padding:28px">
 <h1 style="font-family:Georgia,serif;font-size:24px;line-height:1.25;margin:0 0 16px">${escape(mail.heading)}</h1>
 ${mail.paragraphs.map((p) => `<p style="font-size:15px;line-height:1.6;margin:0 0 14px;color:#44403C">${escape(p)}</p>`).join("\n")}

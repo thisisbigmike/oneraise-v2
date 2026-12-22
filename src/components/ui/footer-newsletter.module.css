@@ -132,9 +132,6 @@
 }
 
 .wordmarkRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   color: hsl(var(--primary));
   font-size: 21px;
   font-weight: 600;

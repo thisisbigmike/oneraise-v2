@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderMail, sendMail } from "./mail";
 
@@ -22,6 +23,13 @@ describe("renderMail", () => {
     const { html, text } = renderMail(mail);
     expect(html).toContain('href="http://localhost:3000/donor"');
     expect(text).toContain("Review the evidence: http://localhost:3000/donor");
+  });
+
+  it("heads the HTML with the logo from the site, named for readers with images off", () => {
+    const { html, text } = renderMail(mail);
+    expect(html).toContain('<img src="http://localhost:3000/brand/logo-on-cream.png" width="158" height="48" alt="OneRaise"');
+    expect(existsSync("public/brand/logo-on-cream.png")).toBe(true);
+    expect(text).not.toContain("logo-on-cream");
   });
 
   it("keeps full URLs as they are", () => {

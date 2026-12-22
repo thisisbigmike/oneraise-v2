@@ -33,7 +33,7 @@ export function ReviewQueueRow({
         }}
       >
         <div style={{ display: "flex", gap: 12 }}>
-          <ImagePlaceholder caption="16:10" style={{ width: 64, height: 40, flexShrink: 0 }} />
+          <ImagePlaceholder style={{ width: 64, height: 40, flexShrink: 0 }} />
           <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>{item.campaign}</span>
             <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{item.milestone}</span>
@@ -73,7 +73,7 @@ export function ReviewQueueRow({
     // room for all six pieces, so the window bar, badge and button take a
     // second line.
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 20px", padding: 20 }}>
-      <ImagePlaceholder caption="16:10" style={{ width: 72, height: 45, flexShrink: 0 }} />
+      <ImagePlaceholder style={{ width: 72, height: 45, flexShrink: 0 }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: "0 1 300px", minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>{item.campaign}</span>
         <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>{item.milestone}</span>

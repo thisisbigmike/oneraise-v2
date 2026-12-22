@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { signOut } from "@/server/actions/auth";
 
 export interface SidebarItem {
@@ -70,7 +71,7 @@ export function SidebarNav({
             color: "hsl(var(--primary))",
           }}
         >
-          OneRaise
+          <BrandLogo />
         </Link>
         {brandBadge}
       </div>
