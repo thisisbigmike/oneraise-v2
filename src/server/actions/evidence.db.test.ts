@@ -205,6 +205,7 @@ describe.skipIf(!safe)("the evidence behind a stage", () => {
     expect(seen.evidence).toHaveLength(7);
     const photo = await open(seen.evidence[0].url!, null);
     expect([photo.status, photo.headers.get("x-cache")]).toEqual([200, "day"]);
+    for (const who of [stranger, donor, other, kestrel, reviewer]) expect(await status(seen.evidence[0].url!, who)).toBe(200);
 
     expect(seen.receipt).toEqual({ name: "Steel invoice", url: null, locked: true });
     expect((await onThePage(stranger)).receipt).toMatchObject({ url: null, locked: true });
@@ -250,11 +251,12 @@ describe.skipIf(!safe)("the evidence behind a stage", () => {
   it("goes dark when the campaign is taken down", async () => {
     await db.run("UPDATE milestones SET state = 'released', released_at = ? WHERE id = ?", Date.now(), stage.id);
     const address = (await onThePage(null)).evidence[0].url!;
-    expect(await status(address, null)).toBe(200);
+    const receipt = (await onThePage(donor)).receipt!.url!;
+    expect([await status(address, null), await status(receipt, donor)]).toEqual([200, 200]);
     await domain.refundCampaign(stage.campaign_id, { id: null, name: "Test", source: "test" }, "Not a real project", "Takedown", "taken_down", "Takedown");
-    expect(await status(address, null)).toBe(404);
-    expect(await status(address, donor)).toBe(404);
-    expect(await status(address, reviewer)).toBe(200);
+    for (const file of [address, receipt]) {
+      expect([await status(file, null), await status(file, donor), await status(file, kestrel), await status(file, reviewer)], file).toEqual([404, 404, 200, 200]);
+    }
     expect(await onThePage(null)).toMatchObject({ evidence: [], evidenceNote: "", receipt: null });
   });
 
