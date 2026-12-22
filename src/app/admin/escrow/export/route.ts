@@ -4,12 +4,12 @@ import { csv } from "@/lib/csv";
 
 export const dynamic = "force-dynamic";
 
-/** Every published campaign's escrow position as CSV. */
+/** The escrow position of every published campaign that uses it, as CSV. */
 export async function GET() {
   const viewer = await getViewer();
   if (viewer?.role !== "admin" || !viewer.twoFactor || !viewer.permissions.includes("escrow")) return new Response("Staff only, with two-factor on and access to this area.", { status: 403 });
   const now = Date.now();
-  const rows = (await campaignsWhere("c.status != 'draft'")).sort((a, b) => escrowBalance(b) - escrowBalance(a));
+  const rows = (await campaignsWhere("c.status != 'draft' AND c.escrow = 1")).sort((a, b) => escrowBalance(b) - escrowBalance(a));
   const body = [
     ["Campaign", "Creator", "Status", "Currency", "Raised", "Released", "Refunded (paid)", "Refunds queued", "Escrow balance", "Available to release"]
       .map(csv)

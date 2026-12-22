@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { CampaignContextPanel } from "@/components/auth/context-panel";
+import { CampaignContextPanel, escrowPitch } from "@/components/auth/context-panel";
 import { CountryField } from "@/components/auth/country-field";
 import { PhotoPicker } from "@/components/account/photo-picker";
 import { RoleFork, type Role } from "@/components/auth/signup-view";
@@ -49,8 +49,7 @@ export function GoogleSignUpView({
       contextPanel={
         <CampaignContextPanel
           eyebrow={viewing ? "You were viewing" : "Open now"}
-          heading="Escrow, in stages"
-          body="A donation is held rather than paid. The creator draws one milestone at a time, and only after donors have had 72 hours to review the work."
+          {...escrowPitch(campaign)}
           campaign={campaign}
         />
       }

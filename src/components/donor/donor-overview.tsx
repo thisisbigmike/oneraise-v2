@@ -72,7 +72,7 @@ function NoPledges() {
     >
       <span style={{ fontSize: 15, fontWeight: 600 }}>You haven&apos;t backed a campaign yet</span>
       <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-        Donations sit in escrow and release one milestone at a time, you review each one.
+        Unless a campaign says No escrow, your donation is held and released one milestone at a time, and you review each one.
       </span>
       <Link href="/discover" className="ms-btn ms-btn--primary ms-btn--md">
         Discover campaigns
@@ -113,8 +113,8 @@ function PledgeCard({ p }: { p: DonorPledge }) {
           <div style={{ display: "flex", alignItems: "center", gap: 24, marginTop: 4 }}>
             {[
               { l: "You donated", v: p.pledgedAmount },
-              { l: "Still in escrow", v: p.inEscrow },
-              { l: "Released", v: p.released },
+              ...(p.escrow ? [{ l: "Still in escrow", v: p.inEscrow }] : []),
+              { l: p.escrow ? "Released" : "Paid to the creator", v: p.released },
               ...(p.refunded !== "$0" ? [{ l: "Refunded", v: p.refunded }] : []),
             ].map((f) => (
               <div key={f.l} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -391,8 +391,8 @@ export function DonorOverview({
                 <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
                   {[
                     { l: "Donated", v: p.pledgedAmount },
-                    { l: "In escrow", v: p.inEscrow },
-                    { l: "Released", v: p.released },
+                    ...(p.escrow ? [{ l: "In escrow", v: p.inEscrow }] : []),
+                    { l: p.escrow ? "Released" : "Paid to creator", v: p.released },
                   ].map((f) => (
                     <div key={f.l} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                       <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>

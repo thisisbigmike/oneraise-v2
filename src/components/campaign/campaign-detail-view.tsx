@@ -586,6 +586,21 @@ function Dialog({
   );
 }
 
+/** What happens to a donation here, beside every button that makes one. */
+const donationTerms = (detail: CampaignDetail) =>
+  detail.escrow
+    ? "Charged when funding closes. Released one stage at a time. Refunded in full if a stage fails review."
+    : "Goes straight to the creator. This campaign doesn't use escrow, so OneRaise can't refund it.";
+
+function NoEscrowBadge() {
+  return (
+    <span className="ms-badge ms-badge--outline">
+      <Icon name="alert-triangle" size={12} style={{ width: 12, height: 12 }} />
+      No escrow
+    </span>
+  );
+}
+
 /** The last step before a donation is recorded. */
 function PledgeConfirm({
   detail,
@@ -632,7 +647,9 @@ function PledgeConfirm({
       >
         {[
           { l: "Your donation", v: choice.amount },
-          { l: "Releases", v: `One stage at a time · ${detail.milestones.length} stages` },
+          detail.escrow
+            ? { l: "Releases", v: `One stage at a time · ${plural(detail.milestones.length, "stage")}` }
+            : { l: "Goes to", v: "The creator, straight away" },
         ].map((row, i, arr) => (
           <div
             key={row.l}
@@ -687,9 +704,7 @@ function PledgeConfirm({
       </form>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", color: "hsl(var(--muted-foreground))" }}>
         <Icon name="lock" size={14} style={{ width: 14, height: 14, marginTop: 2, flexShrink: 0 }} />
-        <span style={{ fontSize: 12, lineHeight: 1.5 }}>
-          Charged when funding closes. Released one stage at a time. Refunded in full if a stage fails review.
-        </span>
+        <span style={{ fontSize: 12, lineHeight: 1.5 }}>{donationTerms(detail)}</span>
       </div>
     </Dialog>
   );
@@ -796,6 +811,7 @@ const CLOSED_LABEL: Partial<Record<CampaignDetail["status"], string>> = {
   funded: "Funding has closed",
   failed: "This campaign didn't reach its goal",
   refunded: "This campaign was refunded",
+  closed: "OneRaise closed this campaign",
   paused: "Paused, not taking donations",
   draft: "Not published yet",
 };
@@ -915,7 +931,10 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             <div className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
               {detail.category} · {detail.location}
             </div>
-            <StatusBadge status={detail.status} />
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+              {!detail.escrow && <NoEscrowBadge />}
+              <StatusBadge status={detail.status} />
+            </div>
           </div>
 
           <h1
@@ -1190,9 +1209,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
 
                 <div style={{ display: "flex", gap: 10, alignItems: "flex-start", color: "hsl(var(--muted-foreground))" }}>
                   <Icon name="lock" size={14} style={{ width: 14, height: 14, marginTop: 2 }} />
-                  <span style={{ fontSize: 12, lineHeight: 1.5 }}>
-                    Charged when funding closes. Released one stage at a time. Refunded in full if a stage fails review.
-                  </span>
+                  <span style={{ fontSize: 12, lineHeight: 1.5 }}>{donationTerms(detail)}</span>
                 </div>
               </div>
               <Link
@@ -1235,7 +1252,10 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
               <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
                 {detail.category} · {detail.location.split(",")[0]}
               </span>
-              <StatusBadge status={detail.status} />
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                {!detail.escrow && <NoEscrowBadge />}
+                <StatusBadge status={detail.status} />
+              </div>
             </div>
             <h2 className="font-display" style={{ fontSize: 32, lineHeight: 1.1, letterSpacing: "-0.02em", fontWeight: 600, margin: 0, textWrap: "balance" }}>
               {detail.title}
@@ -1312,13 +1332,13 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           >
             <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
-                Released
+                {detail.escrow ? "Released" : "Paid to creator"}
               </span>
               <span className="numeric" style={{ fontSize: 20, fontWeight: 600 }}>
                 {detail.releasedValue}
               </span>
               <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                {detail.releasedCount} of {detail.milestones.length} stages
+                {detail.escrow ? `${detail.releasedCount} of ${plural(detail.milestones.length, "stage")}` : "As donations come in"}
               </span>
             </div>
             <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 4, borderLeft: "1px solid hsl(var(--border))" }}>
@@ -1326,9 +1346,9 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
                 In escrow
               </span>
               <span className="numeric" style={{ fontSize: 20, fontWeight: 600 }}>
-                {detail.heldValue}
+                {detail.escrow ? detail.heldValue : "None"}
               </span>
-              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Held by trustee</span>
+              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>{detail.escrow ? "Held by trustee" : "No refunds from OneRaise"}</span>
             </div>
           </div>
 
@@ -1482,7 +1502,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
                   Amount
                 </h3>
                 <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-                  Released to {detail.creator.name.split(" ")[0]} one stage at a time.
+                  {detail.escrow ? "Released" : "Goes straight"} to {detail.creator.name.split(" ")[0]}{detail.escrow ? " one stage at a time" : ""}.
                 </span>
               </div>
               <button
@@ -1513,7 +1533,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 12, borderTop: "1px solid hsl(var(--border))" }}>
               <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>Your donation</span>
               <span className="numeric" style={{ fontSize: 17, fontWeight: 600 }}>
-                {choice ? `${choice.amount} · ${detail.milestones.length} stages` : "Not available"}
+                {choice ? `${choice.amount} · ${detail.escrow ? plural(detail.milestones.length, "stage") : "no escrow"}` : "Not available"}
               </span>
             </div>
             <button
@@ -1529,7 +1549,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
               Continue
             </button>
             <span style={{ fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))", textAlign: "center" }}>
-              Charged when funding closes. Refunded in full if a stage fails review.
+              {donationTerms(detail)}
             </span>
           </div>
         </div>

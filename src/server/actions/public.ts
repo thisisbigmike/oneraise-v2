@@ -79,7 +79,7 @@ export async function createPledge(_prev: ActionState, formData: FormData): Prom
   revalidatePath("/", "layout");
   return {
     ok: true,
-    message: `Your ${usd(amount)} donation to ${c.title} is in.${hideName ? " This page shows it as Anonymous." : ""} It's charged when funding closes and released one stage at a time.`,
+    message: `Your ${usd(amount)} donation to ${c.title} is in.${hideName ? " This page shows it as Anonymous." : ""} ${c.escrow ? "It's charged when funding closes and released one stage at a time." : "It goes straight to the creator."}`,
   };
 }
 

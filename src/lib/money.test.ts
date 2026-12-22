@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLATFORM_FEE, escrowAvailable, pledgeShares, releaseBreakdown, splitRefund } from "./money";
+import { PLATFORM_FEE, directPayouts, escrowAvailable, pledgeShares, releaseBreakdown, splitRefund } from "./money";
 
 describe("pledgeShares", () => {
   it("gives each donation its proportional slice of releases", () => {
@@ -121,6 +121,31 @@ describe("splitRefund", () => {
         expect(s.share).toBeGreaterThanOrEqual(0);
         // Within a dollar of its exact proportional share.
         expect(Math.abs(s.share - (held[s.id].held * total) / totalHeld)).toBeLessThan(1);
+      }
+    }
+  });
+});
+
+describe("directPayouts", () => {
+  const gift = (day: string, amount: number) => ({ day, amount });
+
+  it("adds up each day's donations, oldest first", () => {
+    expect(directPayouts([gift("1 Dec", 500), gift("1 Dec", 100), gift("3 Dec", 200)])).toEqual([
+      { day: "1 Dec", donations: 2, gross: 600, fee: 15, net: 585 },
+      { day: "3 Dec", donations: 1, gross: 200, fee: 5, net: 195 },
+    ]);
+    expect(directPayouts([])).toEqual([]);
+  });
+
+  it("charges 2.5% overall, however small the donations or many the days", () => {
+    for (const amount of [5, 10, 20, 25, 30, 99]) {
+      for (const perDay of [1, 7]) {
+        const lines = directPayouts(Array.from({ length: 400 }, (_, i) => gift(`day ${Math.floor(i / perDay)}`, amount)));
+        const sum = (k: "gross" | "fee" | "net") => lines.reduce((s, l) => s + l[k], 0);
+        expect(sum("gross")).toBe(400 * amount);
+        expect(Math.abs(sum("fee") - 400 * amount * PLATFORM_FEE)).toBeLessThanOrEqual(0.5);
+        expect(sum("net")).toBe(sum("gross") - sum("fee"));
+        expect(lines.every((l) => l.fee >= 0 && l.net >= 0)).toBe(true);
       }
     }
   });

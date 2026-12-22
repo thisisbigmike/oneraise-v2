@@ -61,7 +61,7 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
     creatorName: c.creator_name,
     creatorLine: creatorLine(c),
     status: displayStatus(c, now),
-    stageLabel: stageLabel(milestones),
+    stageLabel: c.escrow ? stageLabel(milestones) : "No escrow",
     raised: usd(c.raised),
     goalLabel: goalLabel(c),
     fillPct: percent(c.raised, c.goal),
@@ -310,6 +310,7 @@ export async function getCampaignPage(
     subtitleDesktop: c.summary,
     subtitleMobile: c.summary_short,
     status,
+    escrow: c.escrow === 1,
     canPledge: acceptsPledges(c, now),
     creator: {
       id: c.creator_id,
@@ -319,25 +320,31 @@ export async function getCampaignPage(
       meta: `${plural(creatorStats.campaigns, "campaign")} · ${plural(creatorStats.released, "milestone")} released`,
       verified: c.kyc_status === "verified",
     },
-    figures: [
-      {
-        label: "Released to creator",
-        value: usd(c.released),
-        meta: released.length ? `${stagesPhrase(released.map((m) => m.position))}, signed off` : "Nothing released yet",
-      },
-      {
-        label: "Held in escrow",
-        value: usd(available(c)),
-        meta: queued > 0 ? `${usd(queued)} queued for refund` : "Releases only on approval",
-      },
-      next
-        ? {
-            label: "Next release",
-            value: usd(next.amount),
-            meta: `${next.label} · ${PHASE_LABEL[phaseOf(next, disputes.has(next.id), now)].toLowerCase()}`,
-          }
-        : { label: "Next release", value: "Not available", meta: "Every stage has settled" },
-    ],
+    figures: c.escrow
+      ? [
+          {
+            label: "Released to creator",
+            value: usd(c.released),
+            meta: released.length ? `${stagesPhrase(released.map((m) => m.position))}, signed off` : "Nothing released yet",
+          },
+          {
+            label: "Held in escrow",
+            value: usd(available(c)),
+            meta: queued > 0 ? `${usd(queued)} queued for refund` : "Releases only on approval",
+          },
+          next
+            ? {
+                label: "Next release",
+                value: usd(next.amount),
+                meta: `${next.label} · ${PHASE_LABEL[phaseOf(next, disputes.has(next.id), now)].toLowerCase()}`,
+              }
+            : { label: "Next release", value: "Not available", meta: "Every stage has settled" },
+        ]
+      : [
+          { label: "Paid to creator", value: usd(c.released), meta: "As each donation comes in" },
+          { label: "Held in escrow", value: "None", meta: "This campaign doesn't use escrow" },
+          { label: "Refunds", value: "Ask the creator", meta: "OneRaise holds nothing to refund" },
+        ],
     raised: usd(c.raised),
     goalLabel: goalLabel(c),
     fillPct: percent(c.raised, c.goal),
@@ -407,14 +414,15 @@ export async function getCampaignPage(
 
 /**
  * The campaign card the auth screens show, the one the visitor came from if
- * we know it, otherwise the most-backed campaign still open.
+ * we know it, otherwise the most-backed one still open. That one has escrow,
+ * which is what those screens go on to explain.
  */
 export async function getContextCampaign(slug?: string | null): Promise<ContextCampaign | null> {
   await connection();
   const now = Date.now();
   let c = slug ? await campaignBySlug(slug) : undefined;
   if (!c || c.status === "draft") {
-    c = (await campaignsWhere("c.status = 'live'"))
+    c = (await campaignsWhere("c.status = 'live' AND c.escrow = 1"))
       .filter((row) => acceptsPledges(row, now))
       .sort((a, b) => b.raised - a.raised)[0];
   }
@@ -430,6 +438,7 @@ export async function getContextCampaign(slug?: string | null): Promise<ContextC
     fillPct: percent(c.raised, c.goal),
     donorsLabel: plural(c.backers, "donor"),
     timeLeftLabel: timeLeft(c.ends_at, now),
+    escrow: c.escrow === 1,
     milestones: trackFor(milestones, disputes, now),
   };
 }

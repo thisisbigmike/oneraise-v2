@@ -92,7 +92,8 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
   const refundedStage = [...milestones].reverse().find((m) => m.state === "refunded");
 
   let stageNote: string;
-  if (fullyRefunded) stageNote = `Refunded in full${t.last_refund_at ? ` · ${longDate(t.last_refund_at)}` : ""}`;
+  if (!c.escrow) stageNote = "Paid straight to the creator";
+  else if (fullyRefunded) stageNote = `Refunded in full${t.last_refund_at ? ` · ${longDate(t.last_refund_at)}` : ""}`;
   else if (refundedStage && t.refunded > 0)
     stageNote = `Stage ${refundedStage.position} refunded · ${usd(t.refunded)} back to you`;
   else if (current)
@@ -102,7 +103,7 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
 
   const pledgedLabel = fullyRefunded
     ? `Donated ${usd(t.amount)} · refunded`
-    : `Donated ${usd(t.amount)} · ${stageLabel(milestones).toLowerCase()}`;
+    : `Donated ${usd(t.amount)} · ${c.escrow ? stageLabel(milestones).toLowerCase() : "no escrow"}`;
 
   return {
     id: c.id,
@@ -112,6 +113,7 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
     location: c.location,
     pledgedLabel,
     status: fullyRefunded ? "refunded" : displayStatus(c, now),
+    escrow: c.escrow === 1,
     milestones: trackFor(milestones, disputes, now),
     pledgedAmount: usd(t.amount),
     inEscrow: usd(shares.inEscrow),
@@ -137,6 +139,7 @@ function figuresFor(p: Portfolio): DonorFigures {
   let queued = 0;
   let holding = 0;
   let releasedStages = 0;
+  let direct = 0;
   let refundedStages = 0;
   for (const t of p.totals) {
     const c = p.campaigns.get(t.campaign_id)!;
@@ -146,6 +149,7 @@ function figuresFor(p: Portfolio): DonorFigures {
     refunded += t.refunded;
     queued += t.refunded - t.refunded_paid;
     if (shares.inEscrow >= 0.5) holding++;
+    if (!c.escrow) direct++;
     const ms = p.milestones.get(t.campaign_id) ?? [];
     releasedStages += ms.filter((m) => m.state === "released").length;
     if (t.refunded > 0) refundedStages += Math.max(1, ms.filter((m) => m.state === "refunded").length);
@@ -154,7 +158,10 @@ function figuresFor(p: Portfolio): DonorFigures {
     inEscrow: { value: usd(inEscrow), meta: holding ? `Across ${plural(holding, "campaign")}` : "Nothing held right now" },
     released: {
       value: usd(released),
-      meta: releasedStages ? `${plural(releasedStages, "milestone")} approved` : "No stage has released yet",
+      meta:
+        [releasedStages && `${plural(releasedStages, "milestone")} approved`, direct && `${plural(direct, "campaign")} paid without escrow`]
+          .filter(Boolean)
+          .join(" · ") || "No stage has released yet",
     },
     refunded: {
       value: usd(refunded),
@@ -318,8 +325,8 @@ export async function getFollowing(viewer: Viewer): Promise<FollowedCreator[]> {
     viewer.id,
   );
   return Promise.all(creators.map(async (cr) => {
-    const latest = (await all<Pick<CampaignRow, "slug" | "title" | "status" | "ends_at" | "paused_until">>(
-      `SELECT slug, title, status, ends_at, paused_until FROM campaigns WHERE creator_id = ? AND status != 'draft'
+    const latest = (await all<Pick<CampaignRow, "slug" | "title" | "status" | "ends_at" | "paused_until" | "escrow">>(
+      `SELECT slug, title, status, ends_at, paused_until, escrow FROM campaigns WHERE creator_id = ? AND status != 'draft'
        ORDER BY COALESCE(launched_at, created_at) DESC LIMIT 1`,
       cr.id,
     ))[0];

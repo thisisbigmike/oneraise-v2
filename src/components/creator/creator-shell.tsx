@@ -251,8 +251,8 @@ export function NoCampaign({ compact }: { compact?: boolean }) {
         </h2>
       </div>
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "hsl(var(--muted-foreground))", maxWidth: "56ch" }}>
-        Split the work into stages, say what evidence each one needs, and set a goal. Donors fund it into escrow and it
-        releases to you one stage at a time.
+        Say what you&apos;re raising for and set a goal. Then choose: donors fund it into escrow, which releases to you one stage at a time as
+        you show the work, or donations come straight to you.
       </p>
       <Link href="/create-campaign" className="ms-btn ms-btn--primary ms-btn--lg" style={{ width: "fit-content" }}>
         Start a campaign

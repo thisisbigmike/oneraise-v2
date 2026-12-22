@@ -178,7 +178,7 @@ export function SignUpView({
             </div>
             <div style={{ display: "flex", flexDirection: "column", marginTop: 36, borderTop: "1px solid hsl(var(--border))" }}>
               {[
-                { n: "01", t: "A donor donations", b: "The amount is held in escrow. Nothing reaches the creator yet." },
+                { n: "01", t: "A donor gives", b: "The amount is held in escrow. Nothing reaches the creator yet." },
                 { n: "02", t: "A creator submits a stage", b: "Evidence of the work goes up. The milestone reads In review." },
                 { n: "03", t: "Escrow releases", b: "Donors are notified and have 72 hours to dispute. Then the funds move." },
               ].map((row, i, arr) => (
@@ -198,7 +198,7 @@ export function SignUpView({
           <CampaignContextPanel
             eyebrow="You were viewing"
             heading="Your donation is waiting"
-            body="Finish setting up and you land straight back on this campaign to place it. Nothing is charged until funding closes."
+            body="Finish setting up and you land straight back on this campaign to place it. Nothing is charged until you confirm it."
             campaign={campaign}
           />
         ) : (

@@ -3,7 +3,7 @@
  * own (money.test.ts). Every stored amount is a whole number of dollars.
  */
 
-/** OneRaise's cut of each stage it releases. */
+/** OneRaise's cut of each stage it releases, or of each donation when there's no escrow. */
 export const PLATFORM_FEE = 0.025;
 
 /** A donation's slice of the campaign's releases, and what is still held for it. */
@@ -49,4 +49,28 @@ export function splitRefund(held: { id: number; held: number }[], amount: number
     remainder -= 1;
   }
   return { total, shares };
+}
+
+/**
+ * What a campaign without escrow has paid its creator, a line per day. Takes
+ * its donations oldest first. The fee is worked out on the running total and
+ * each day carries the difference: rounding every small donation to a whole
+ * dollar instead would charge well over 2.5%.
+ */
+export function directPayouts(donations: { day: string; amount: number }[]) {
+  const days: { day: string; donations: number; gross: number; fee: number; net: number }[] = [];
+  let raised = 0;
+  let charged = 0;
+  for (const { day, amount } of donations) {
+    let line = days.at(-1);
+    if (line?.day !== day) days.push((line = { day, donations: 0, gross: 0, fee: 0, net: 0 }));
+    raised += amount;
+    const fee = Math.round(raised * PLATFORM_FEE) - charged;
+    charged += fee;
+    line.donations += 1;
+    line.gross += amount;
+    line.fee += fee;
+    line.net = line.gross - line.fee;
+  }
+  return days;
 }

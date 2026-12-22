@@ -22,8 +22,10 @@ import {
   type CampaignRow,
   type MilestoneRow,
 } from "../domain";
+import { directPayouts } from "@/lib/money";
 import { readPrefs, sessionSummary } from "./donor";
 import {
+  DAY,
   count,
   dateTime,
   initialsOf,
@@ -75,6 +77,7 @@ const STATUS_LABEL: Record<string, string> = {
   paused: "Paused",
   failed: "Failed",
   refunded: "Refunded",
+  closed: "Closed",
 };
 
 function summary(c: CampaignRow, now: number): CreatorCampaignSummary {
@@ -289,18 +292,26 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
             ? "Identity verification was rejected. Contact support to appeal before this can publish."
             : "Submit your identity documents so a moderator can verify you, the campaign publishes once they do.";
   } else if (c.kyc_status === "stale") {
-    identityNote = "Your identity documents are more than a year old. Releases are on hold until you re-verify.";
+    identityNote = `Your identity documents are more than a year old. ${c.escrow ? "Releases" : "New donations"} are on hold until you re-verify.`;
   }
 
   return {
     campaign: summary(c, now),
     launched,
+    escrow: c.escrow === 1,
     kycStatus: c.kyc_status,
     payoutReady: Boolean(c.payout_account),
     figures: [
       { label: "Raised", value: usd(c.raised), meta: `${percent(c.raised, c.goal)}% of ${usd(c.goal)}` },
-      { label: "Drawn down", value: usd(c.released), meta: `${plural(releasedCount, "milestone")} released` },
-      { label: "Held in escrow", value: usd(available(c)), meta: `${plural(remaining, "stage")} remaining` },
+      ...(c.escrow
+        ? [
+            { label: "Drawn down", value: usd(c.released), meta: `${plural(releasedCount, "milestone")} released` },
+            { label: "Held in escrow", value: usd(available(c)), meta: `${plural(remaining, "stage")} remaining` },
+          ]
+        : [
+            { label: "Paid to you", value: usd(c.released), meta: "Before the 2.5% fee" },
+            { label: "Held in escrow", value: "None", meta: "You chose to go without it" },
+          ]),
       { label: "Donors", value: count(c.backers), meta: launched ? timeLeft(c.ends_at, now) : "Not launched" },
     ],
     stage: launched ? await currentStage(c, milestones, now) : null,
@@ -311,12 +322,12 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
   };
 }
 
-export async function getCreatorMilestones(viewer: Viewer): Promise<{ shortTitle: string; ladder: LadderStage[] } | null> {
+export async function getCreatorMilestones(viewer: Viewer): Promise<{ shortTitle: string; escrow: boolean; ladder: LadderStage[] } | null> {
   await connection();
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
   const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
-  return { shortTitle: c.short_title, ladder: await ladderFor(c, milestones, Date.now()) };
+  return { shortTitle: c.short_title, escrow: c.escrow === 1, ladder: await ladderFor(c, milestones, Date.now()) };
 }
 
 export async function getCreatorDonors(viewer: Viewer): Promise<{ donors: DonorEntry[]; total: number } | null> {
@@ -326,11 +337,30 @@ export async function getCreatorDonors(viewer: Viewer): Promise<{ donors: DonorE
   return { donors: await donorEntries(c.id, 250), total: c.backers };
 }
 
-export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: PayoutEntry[]; next: NextPayout | null } | null> {
+/** Without escrow every donation is a payout, listed by the day it was made. */
+async function directHistory(c: CampaignRow, now: number): Promise<PayoutEntry[]> {
+  const gifts = await all<{ amount: number; created_at: number }>("SELECT amount, created_at FROM pledges WHERE campaign_id = ? ORDER BY created_at", c.id);
+  const latest = new Map(gifts.map((g) => [longDate(g.created_at), g.created_at]));
+  return directPayouts(gifts.map((g) => ({ day: longDate(g.created_at), amount: g.amount })))
+    .map((d, i) => ({
+      id: i,
+      stage: plural(d.donations, "donation"),
+      when: `Donated ${d.day}`,
+      gross: usd(d.gross),
+      fee: negativeUsd(d.fee),
+      net: usd(d.net),
+      account: c.payout_account ?? "Payout account on file",
+      status: (latest.get(d.day)! + 2 * DAY <= now ? "Paid" : "Pending") as PayoutEntry["status"],
+    }))
+    .reverse();
+}
+
+export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: PayoutEntry[]; next: NextPayout | null; escrow: boolean } | null> {
   await connection();
   const now = Date.now();
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
+  if (!c.escrow) return { history: await directHistory(c, now), next: null, escrow: false };
   const history = (await all<{ id: number; position: number; label: string; gross: number; fee: number; net: number; account: string; released_at: number; paid_at: number }>(
     `SELECT po.id, m.position, m.label, po.gross, po.fee, po.net, po.account, po.released_at, po.paid_at
      FROM payouts po JOIN milestones m ON m.id = po.milestone_id
@@ -339,7 +369,7 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
   )).map((p) => ({
     id: p.id,
     stage: `${stageNumber(p.position)} · ${p.label}`,
-    releasedDate: longDate(p.released_at),
+    when: `Released ${longDate(p.released_at)}`,
     gross: usd(p.gross),
     fee: negativeUsd(p.fee),
     net: usd(p.net),
@@ -369,7 +399,7 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
               : "Held while a moderator decides the dispute.",
     };
   }
-  return { history, next };
+  return { history, next, escrow: true };
 }
 
 export async function getCreatorUpdates(viewer: Viewer): Promise<{ campaignTitle: string; updates: CampaignUpdateItem[] } | null> {
@@ -455,7 +485,9 @@ export async function getCreatorSettings(viewer: Viewer): Promise<CreatorSetting
     payoutCurrency: cr.payout_currency,
     nextPayoutNote: payouts?.next
       ? `${payouts.next.net} · when stage ${payouts.next.stage.split(" · ")[0]} releases, then two working days`
-      : "No payout scheduled",
+      : active && !active.escrow
+        ? "Each donation, two working days after it's made"
+        : "No payout scheduled",
     passwordChanged: `Last changed ${longDate(u.password_changed_at)}`,
     twoFactor: u.two_factor === 1,
     sessionsCount: sessions.count,

@@ -15,14 +15,15 @@ export interface ContentPageData {
 export const termsContent: ContentPageData = {
   eyebrow: "Legal",
   title: "Terms of use",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
     "These terms cover everyone who uses OneRaise, donors donating to a campaign, creators publishing one, and anyone browsing. They describe what escrow does and does not promise, and what happens when a milestone is disputed.",
   sections: [
     {
       heading: "1. What OneRaise is",
       paragraphs: [
-        "OneRaise is a milestone crowdfunding platform. A creator publishes a campaign broken into funded stages. A donor donations toward the whole campaign, but their money is only released to the creator one stage at a time, after that stage's evidence has stood for a dispute window with no unresolved objection.",
+        "OneRaise is a milestone crowdfunding platform. A creator publishes a campaign and chooses how donations reach them. With escrow, a donor gives toward the whole campaign, but their money is only released to the creator one stage at a time, after that stage's evidence has stood for a dispute window with no unresolved objection.",
+        "Without escrow, each donation goes straight to the creator. These campaigns are marked No escrow, and the last step before you donate says so again.",
         "We are not a bank and do not offer investment returns. A donation is a gift toward a project, made in the expectation that the creator delivers what a stage's published terms describe.",
       ],
     },
@@ -35,19 +36,20 @@ export const termsContent: ContentPageData = {
     {
       heading: "3. Donations and escrow",
       paragraphs: [
-        "A donation is charged to your payment method when you make it and held in escrow, not paid to the creator. Escrow releases in the amounts and on the schedule the campaign's published milestones set out, see our escrow and refund policy for the full mechanics.",
+        "On a campaign with escrow, a donation is charged to your payment method when you make it and held in escrow, not paid to the creator. Escrow releases in the amounts and on the schedule the campaign's published milestones set out, see our escrow and refund policy for the full mechanics.",
+        "On a campaign without escrow, a donation is charged when you make it and paid to the creator, less our fee. We never hold that money, so we cannot release it in stages, freeze it in a dispute or refund it.",
       ],
     },
     {
       heading: "4. Creator obligations",
       paragraphs: [
-        "A creator must submit evidence for a milestone that matches the terms published when that stage was funded, keep their identity and payout details current, and respond to a dispute within the window a moderator sets. Campaigns that misrepresent what a milestone will deliver are removed under our community guidelines.",
+        "A creator must submit evidence for a milestone that matches the terms published when that stage was funded, keep their identity and payout details current, and respond to a dispute within the window a moderator sets. A creator who goes without escrow must still spend donations on what the campaign describes. Campaigns that misrepresent what a milestone will deliver are removed under our community guidelines.",
       ],
     },
     {
       heading: "5. Disputes",
       paragraphs: [
-        "Any donor can dispute a submitted milestone before its window closes. A dispute holds the whole milestone's escrow, not just the disputing donor's share, until a moderator records a decision. Decisions are final once recorded, though a wrong one is corrected by a new entry that supersedes it, never by editing the original.",
+        "Disputes cover campaigns with escrow. Any donor can dispute a submitted milestone before its window closes. A dispute holds the whole milestone's escrow, not just the disputing donor's share, until a moderator records a decision. Decisions are final once recorded, though a wrong one is corrected by a new entry that supersedes it, never by editing the original.",
       ],
     },
     {
@@ -163,14 +165,14 @@ export const cookiesContent: ContentPageData = {
 export const guidelinesContent: ContentPageData = {
   eyebrow: "Trust & safety",
   title: "Community guidelines",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
-    "Every campaign on OneRaise is reviewed against the same policy set our moderation team uses when a campaign is reported. Publishing one means agreeing to keep it inside these lines for as long as it holds donor escrow.",
+    "Every campaign on OneRaise is reviewed against the same policy set our moderation team uses when a campaign is reported. Publishing one means agreeing to keep it inside these lines for as long as it takes donations or holds donor escrow.",
   sections: [
     {
-      heading: "1. Milestones must be real and specific",
+      heading: "1. Plans must be real and specific",
       paragraphs: [
-        'A campaign needs a defined milestone breakdown before it can publish, what each stage delivers, roughly when, and for how much. "We\'ll figure it out as we go" is not a milestone plan.',
+        'Say what donations pay for. If you split a campaign into stages, say what each one delivers, roughly when, and for how much. Without escrow this matters more, because donors have only your word. "We\'ll figure it out as we go" is not a plan.',
       ],
     },
     {
@@ -194,13 +196,13 @@ export const guidelinesContent: ContentPageData = {
     {
       heading: "5. Identity verification is not optional",
       paragraphs: [
-        "A creator's payout account must be verified before any milestone can release to it. Campaigns from unverified creators can publish a draft but cannot accept donations until verification clears.",
+        "A creator's payout account must be verified before any milestone can release to it, or any donation can reach it. Campaigns from unverified creators can publish a draft but cannot accept donations until verification clears.",
       ],
     },
     {
       heading: "What happens on a breach",
       paragraphs: [
-        "A moderator can pause a campaign pending changes, or take it down and refund every donor if the breach is severe. A creator barred for a takedown may appeal once, in writing, to a second moderator.",
+        "A moderator can pause a campaign pending changes, or take it down and refund whatever is still in escrow if the breach is severe. A creator barred for a takedown may appeal once, in writing, to a second moderator.",
       ],
     },
   ],
@@ -209,14 +211,14 @@ export const guidelinesContent: ContentPageData = {
 export const howEscrowWorksContent: ContentPageData = {
   eyebrow: "How it works",
   title: "How escrow works on OneRaise",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
-    "The short version: your donation doesn't go to the creator when you make it. It goes into escrow, and releases in pieces as the creator proves each stage of the work.",
+    "The short version: on a campaign with escrow, your donation doesn't go to the creator when you make it. It goes into escrow, and releases in pieces as the creator proves each stage of the work.",
   sections: [
     {
       heading: "The stages of a donation",
       paragraphs: [
-        "A donation moves through four stages, the same way for every campaign on the platform.",
+        "A donation moves through four stages, the same way for every campaign that uses escrow.",
       ],
       list: [
         "Donated, you pick a tier and pay. The charge settles, and the full amount moves into escrow.",
@@ -243,13 +245,20 @@ export const howEscrowWorksContent: ContentPageData = {
         "If a moderator upholds a dispute, or a creator misses a milestone's deadline without submitting evidence, that stage's held funds are refunded to every donor, split in proportion to what they donated. Later, not-yet-funded stages simply never charge, a partially completed campaign never takes money for work it never attempted.",
       ],
     },
+    {
+      heading: "Campaigns without escrow",
+      paragraphs: [
+        "A creator can choose to go without escrow. Each donation then goes straight to them: there are no stages, no dispute window, and no refund from OneRaise. The creator still has to pass our identity check first.",
+        "You'll always know. These campaigns are marked No escrow wherever they're listed and at the top of their page, and the last step before you donate says it again.",
+      ],
+    },
   ],
 };
 
 export const escrowAndRefundPolicyContent: ContentPageData = {
   eyebrow: "Legal",
   title: "Escrow and refund policy",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
     "The formal version of how escrow works, including exactly when a refund is issued, how it is calculated, and how long it takes to land back on your card.",
   sections: [
@@ -289,13 +298,19 @@ export const escrowAndRefundPolicyContent: ContentPageData = {
         "If a campaign is discontinued after some milestones have released, only the escrow for the remaining, unreleased milestones is refunded. Funds already released for completed stages are not clawed back.",
       ],
     },
+    {
+      heading: "Campaigns without escrow",
+      paragraphs: [
+        "Nothing is held for a campaign marked No escrow, so none of the refunds above apply to it. If we take one down, it stops taking donations, but the money already given went to its creator. Ask them for a refund, and use Report this campaign if you think you were misled.",
+      ],
+    },
   ],
 };
 
 export const payoutTermsContent: ContentPageData = {
   eyebrow: "For creators",
   title: "Payout terms",
-  updated: "Last updated 1 August 2026",
+  updated: "Last updated 22 December 2026",
   intro:
     "What happens between a milestone releasing and money reaching your bank account, and what we need from you before it can.",
   sections: [
@@ -309,18 +324,19 @@ export const payoutTermsContent: ContentPageData = {
       heading: "Platform fee",
       paragraphs: [
         "OneRaise takes a 2.5% fee from each milestone at the moment it releases, nothing is charged until a stage actually pays out, so an unfunded or refunded milestone costs you nothing.",
+        "If your campaign has no escrow, the same 2.5% comes out of what donors give, as they give it.",
       ],
     },
     {
       heading: "Timing",
       paragraphs: [
-        "Funds typically land in your account two working days after a milestone releases. International transfers can take longer depending on your bank and currency.",
+        "Funds typically land in your account two working days after a milestone releases or, without escrow, after a donation is made. International transfers can take longer depending on your bank and currency.",
       ],
     },
     {
       heading: "Changing your payout account",
       paragraphs: [
-        "You can change the account a campaign pays out to from Account settings. Doing so pauses any pending release for 72 hours while we re-run identity checks against the new account.",
+        "You can change the account a campaign pays out to from Account settings. Doing so pauses any pending release for 72 hours while we re-run identity checks against the new account. A campaign without escrow stops taking donations until they pass.",
       ],
     },
     {

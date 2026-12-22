@@ -9,4 +9,4 @@ export interface Milestone {
   barState?: MilestoneState;
 }
 
-export type CampaignStatus = "live" | "funded" | "expiring" | "failed" | "refunded" | "draft" | "paused";
+export type CampaignStatus = "live" | "funded" | "expiring" | "failed" | "refunded" | "closed" | "draft" | "paused";

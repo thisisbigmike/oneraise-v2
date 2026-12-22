@@ -492,6 +492,8 @@ export async function saveCampaignWizardProgress(_prev: ActionState, formData: F
     goal: parsed.goal!.slice(0, 20),
     currency: parsed.currency!.slice(0, 8),
     duration: parsed.duration!.slice(0, 3),
+    // Drafts saved before this was a choice don't carry it.
+    escrow: parsed.escrow !== false,
     milestones: parsed.milestones.map((m) => ({
       label: m.label.slice(0, 80),
       amount: m.amount.slice(0, 20),
@@ -520,6 +522,8 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   const goal = Math.round(Number(formData.get("goal")));
   const currency = text(formData.get("currency"));
   const duration = Math.round(Number(formData.get("duration")));
+  // Escrow unless the form clearly says otherwise.
+  const escrow = formData.get("escrow") !== "off";
   let milestones: { label: string; amount: number; note: string }[] = [];
   try {
     milestones = (JSON.parse(text(formData.get("milestones"))) as { label: string; amount: string | number; note: string }[])
@@ -549,16 +553,18 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   if (!(goal > 0 && goal <= 10_000_000)) problems.push("a funding goal");
   if (!CAMPAIGN_CURRENCIES.includes(currency)) problems.push("a currency");
   if (!(duration >= 7 && duration <= 90)) problems.push("a funding period of 7–90 days");
-  if (milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0))) {
+  if (escrow && (milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0)))) {
     problems.push("at most 10 stages, each with a name and an amount");
   }
-  if (milestones.length > 0 && milestones.reduce((sum, milestone) => sum + milestone.amount, 0) !== goal) {
+  if (escrow && milestones.length > 0 && milestones.reduce((sum, milestone) => sum + milestone.amount, 0) !== goal) {
     problems.push("stage amounts that add up exactly to the funding goal");
   }
   if (problems.length) return { error: `Add ${problems.join(", ")} before saving.` };
   // Stages are optional: without any, the whole goal is held as one stage
-  // and released once the creator shows the project is done.
-  if (milestones.length === 0) {
+  // and released once the creator shows the project is done. Without escrow
+  // nothing is held, so there are none at all.
+  if (!escrow) milestones = [];
+  else if (milestones.length === 0) {
     milestones = [{ label: WHOLE_PROJECT_STAGE, amount: goal, note: "The finished project, shown with photographs and receipts." }];
   }
 
@@ -586,8 +592,8 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
     if (creator.barred_at) throw new Refusal("This creator account is barred from publishing campaigns.");
     const campaignId = (await run(
       `INSERT INTO campaigns (slug, creator_id, title, short_title, category, location, summary, summary_short, story,
-         hero_caption, image_path, currency, goal, status, duration_days, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?) RETURNING id`,
+         hero_caption, image_path, escrow, currency, goal, status, duration_days, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?) RETURNING id`,
       slug,
       id,
       title,
@@ -599,6 +605,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
       JSON.stringify([summary]),
       `${category} · 16:10`,
       imagePath,
+      escrow ? 1 : 0,
       currency,
       goal,
       duration,

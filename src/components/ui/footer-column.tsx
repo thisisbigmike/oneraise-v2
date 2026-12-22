@@ -45,7 +45,7 @@ const DEFAULT_COMPANY = {
   name: "OneRaise",
   initials: "OR",
   description:
-    "Milestone crowdfunding. Donations are held in escrow and released one stage at a time, after donors have seen the work. Escrow held by Onefold Trust Services, registered in England.",
+    "Milestone crowdfunding. Unless a campaign says No escrow, donations are held and released one stage at a time, after donors have seen the work. Escrow held by Onefold Trust Services, registered in England.",
   href: "/",
 };
 
