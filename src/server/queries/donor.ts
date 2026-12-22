@@ -43,6 +43,7 @@ interface PledgeTotals {
   refunded_paid: number;
   first_at: number;
   last_refund_at: number | null;
+  hidden: number;
 }
 
 /** The viewer's donations, one row per campaign. */
@@ -50,7 +51,7 @@ async function pledgeTotals(userId: number): Promise<PledgeTotals[]> {
   return await all<PledgeTotals>(
     `SELECT p.campaign_id, SUM(p.amount) AS amount, MIN(p.created_at) AS first_at,
             COALESCE(SUM(r.refunded), 0) AS refunded, COALESCE(SUM(r.refunded_paid), 0) AS refunded_paid,
-            MAX(r.last_paid) AS last_refund_at
+            MAX(r.last_paid) AS last_refund_at, MIN(p.hide_name) AS hidden
      FROM pledges p
      LEFT JOIN (SELECT pledge_id, SUM(amount) AS refunded,
                        SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS refunded_paid,
@@ -116,6 +117,7 @@ async function describePledge(t: PledgeTotals, c: CampaignRow, milestones: Miles
     released: usd(shares.released),
     refunded: usd(t.refunded),
     stageNote,
+    nameHidden: t.hidden === 1,
   };
 }
 

@@ -4,8 +4,8 @@ import { all, get } from "../db";
 import { versioned } from "../files";
 import {
   CLOSED_DONOR,
-  DONOR_NAME,
   PHASE_LABEL,
+  PUBLIC_DONOR,
   acceptsPledges,
   available,
   campaignBySlug,
@@ -276,8 +276,8 @@ export async function getCampaignPage(
     "SELECT id, title, body, created_at FROM updates WHERE campaign_id = ? ORDER BY created_at DESC",
     c.id,
   );
-  const backers = await all<{ id: number; backer_name: string; amount: number }>(
-    `SELECT p.id, ${DONOR_NAME}, p.amount
+  const backers = await all<{ id: number; backer_name: string; anonymous: boolean; amount: number }>(
+    `SELECT p.id, ${PUBLIC_DONOR}, p.amount
      FROM pledges p ${CLOSED_DONOR}
      WHERE p.campaign_id = ? ORDER BY p.created_at DESC LIMIT 12`,
     c.id,
@@ -354,6 +354,7 @@ export async function getCampaignPage(
       id: b.id,
       initials: initialsOf(b.backer_name),
       name: b.backer_name,
+      anonymous: b.anonymous,
       amount: usd(b.amount),
     })),
     tiers: tiers.map((t) => {
@@ -378,20 +379,22 @@ export async function getCampaignPage(
     homeHref: "/signin",
     following: false,
     pledgedTotal: null,
+    nameHidden: false,
   };
   if (viewer) {
     const following = await get("SELECT 1 FROM follows WHERE user_id = ? AND creator_id = ?", viewer.id, c.creator_id) != null;
-    const pledged = (await get<{ n: number | null }>(
-      "SELECT SUM(amount) AS n FROM pledges WHERE user_id = ? AND campaign_id = ?",
+    const pledged = (await get<{ n: number | null; hidden: number | null }>(
+      "SELECT SUM(amount) AS n, MIN(hide_name) AS hidden FROM pledges WHERE user_id = ? AND campaign_id = ?",
       viewer.id,
       c.id,
-    ))!.n;
+    ))!;
     viewerState = {
       signedIn: true,
       initials: viewer.initials,
       homeHref: homeFor(viewer.role),
       following,
-      pledgedTotal: pledged ? usd(pledged) : null,
+      pledgedTotal: pledged.n ? usd(pledged.n) : null,
+      nameHidden: pledged.hidden === 1,
     };
   }
 

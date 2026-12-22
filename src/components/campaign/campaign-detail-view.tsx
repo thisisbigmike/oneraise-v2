@@ -13,7 +13,7 @@ import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { FieldError, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
 import { createPledge, toggleFollow } from "@/server/actions/public";
-import { count, usd } from "@/lib/format";
+import { count, plural, usd } from "@/lib/format";
 import { MIN_DONATION, parseDonationAmount } from "@/lib/donation";
 import type { CampaignDetail, CampaignViewerState, DetailMilestone, Tier } from "@/lib/view-models";
 import styles from "@/styles/responsive.module.css";
@@ -590,11 +590,17 @@ function Dialog({
 function PledgeConfirm({
   detail,
   choice,
+  gaveBefore,
+  hideName,
+  onHideName,
   onClose,
   onPledged,
 }: {
   detail: CampaignDetail;
   choice: Choice;
+  gaveBefore: boolean;
+  hideName: boolean;
+  onHideName: (hide: boolean) => void;
   onClose: () => void;
   onPledged: (message: string) => void;
 }) {
@@ -643,9 +649,33 @@ function PledgeConfirm({
           </div>
         ))}
       </div>
-      <form action={action} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <form action={action} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <input type="hidden" name="campaign" value={detail.slug} />
         <input type="hidden" name="amount" value={choice.value} />
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer" }}>
+          {/* React resets the form after every submit, failed ones too, and a reset goes back to
+              defaultChecked. With `checked` the box would untick itself and the name would show. */}
+          <input
+            name="hideName"
+            type="checkbox"
+            defaultChecked={hideName}
+            onChange={(e) => onHideName(e.target.checked)}
+            aria-labelledby="hide-name-label"
+            aria-describedby="hide-name-note"
+            style={{ marginTop: 5, flexShrink: 0 }}
+          />
+          <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span id="hide-name-label" style={{ fontSize: 14, fontWeight: 500 }}>
+              Don&apos;t show my name on the campaign page
+            </span>
+            <span id="hide-name-note" style={{ fontSize: 13, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
+              {hideName
+                ? `Everyone sees “Anonymous” and the amount${gaveBefore ? ", for your earlier donations here too" : ""}. The creator still sees your name and country.`
+                : "Everyone sees your name and the amount. The creator also sees your country."}{" "}
+              Nobody on the site sees your email.
+            </span>
+          </span>
+        </label>
         <FormError message={state.error} />
         <FieldError message={state.fieldErrors?.amount} />
         <SubmitButton className="ms-btn ms-btn--primary ms-btn--lg" style={{ width: "100%" }} pendingLabel="Placing donation…">
@@ -777,6 +807,9 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
   const [showConfirm, setShowConfirm] = useState(false);
   const [evidenceFor, setEvidenceFor] = useState<DetailMilestone | null>(null);
   const [pledgedMessage, setPledgedMessage] = useState<string | null>(null);
+  // Kept here so closing the confirm dialog to change the amount doesn't undo it.
+  const [hideNameChoice, setHideNameChoice] = useState<boolean | null>(null);
+  const hideName = hideNameChoice ?? viewer.nameHidden;
 
   const tier = selectedTier === "custom" ? undefined : (detail.tiers[selectedTier] ?? detail.tiers[0]);
 
@@ -811,15 +844,19 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
   const handlePledged = useCallback((message: string) => {
     setShowConfirm(false);
     setPledgedMessage(message);
+    setHideNameChoice(null);
   }, []);
 
-  const firstNames = detail.backers.slice(0, 2).map((b) => b.name.split(" ")[0]);
-  const backersSentence =
-    detail.backerCount === 0
-      ? "Be the first to back this"
-      : detail.backerCount <= 2
-        ? `· ${firstNames.join(" and ")}`
-        : `· ${firstNames.join(", ")} and ${count(detail.backerCount - 2)} others`;
+  // Names the latest two who show theirs. Everyone else is only counted.
+  const firstNames = detail.backers
+    .filter((b) => !b.anonymous)
+    .slice(0, 2)
+    .map((b) => b.name.split(" ")[0]);
+  const others = detail.backerCount - firstNames.length;
+  let backersSentence = "";
+  if (detail.backerCount === 0) backersSentence = "Be the first to back this";
+  else if (firstNames.length > 0)
+    backersSentence = others === 0 ? `· ${firstNames.join(" and ")}` : `· ${firstNames.join(", ")} and ${plural(others, "other")}`;
 
   return (
     <div style={{ background: "hsl(var(--canvas))" }}>
@@ -1506,7 +1543,15 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
       )}
 
       {showConfirm && choice && viewer.signedIn && (
-        <PledgeConfirm detail={detail} choice={choice} onClose={() => setShowConfirm(false)} onPledged={handlePledged} />
+        <PledgeConfirm
+          detail={detail}
+          choice={choice}
+          gaveBefore={viewer.pledgedTotal != null}
+          hideName={hideName}
+          onHideName={setHideNameChoice}
+          onClose={() => setShowConfirm(false)}
+          onPledged={handlePledged}
+        />
       )}
 
       {evidenceFor && <EvidenceDialog milestone={evidenceFor} onClose={() => setEvidenceFor(null)} />}

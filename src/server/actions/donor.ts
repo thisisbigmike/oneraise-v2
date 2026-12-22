@@ -73,6 +73,25 @@ export async function reviewMilestone(_prev: ActionState, formData: FormData): P
   };
 }
 
+/**
+ * Hides the donor's name on a campaign's page, or shows it again, for all they
+ * gave to it. Only their own donations match, and anything but a clear "show"
+ * hides.
+ */
+export async function setNameHidden(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Sign in again to change this." };
+  const { changes } = await run(
+    "UPDATE pledges SET hide_name = ? WHERE user_id = ? AND campaign_id = ?",
+    formData.get("visibility") === "show" ? 0 : 1,
+    viewer.id,
+    Number(formData.get("campaign")) || 0,
+  );
+  if (!changes) return { error: "We couldn't find a donation from you to that campaign." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function updateDonorProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer();
   if (!viewer) return { error: "Sign in again to save changes." };

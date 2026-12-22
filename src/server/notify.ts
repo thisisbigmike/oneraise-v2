@@ -74,8 +74,8 @@ export async function sendGoogleLinkedEmail(user: { name: string; email: string;
 
 /** A receipt to the donor, and a note to the creator if they asked for one per donation. */
 export async function notifyPledge(pledgeId: number) {
-  const p = await get<{ amount: number; slug: string; title: string; donor: string; donor_email: string | null; owner: string; owner_email: string; owner_prefs: string }>(
-    `SELECT p.amount, c.slug, c.title, du.name AS donor, du.email AS donor_email, ou.name AS owner, ou.email AS owner_email, ou.notify_prefs AS owner_prefs
+  const p = await get<{ amount: number; hide_name: number; slug: string; title: string; donor: string; donor_email: string | null; owner: string; owner_email: string; owner_prefs: string }>(
+    `SELECT p.amount, p.hide_name, c.slug, c.title, du.name AS donor, du.email AS donor_email, ou.name AS owner, ou.email AS owner_email, ou.notify_prefs AS owner_prefs
      FROM pledges p JOIN campaigns c ON c.id = p.campaign_id JOIN creators cr ON cr.id = c.creator_id
      JOIN users ou ON ou.id = cr.owner_user_id LEFT JOIN users du ON du.id = p.user_id WHERE p.id = ?`,
     pledgeId,
@@ -89,6 +89,9 @@ export async function notifyPledge(pledgeId: number) {
       paragraphs: [
         `Your ${usd(p.amount)} donation to ${p.title} is recorded.`,
         "It's held in escrow and released to the creator one stage at a time, only after they show that stage is done. You'll get a say before each release.",
+        ...(p.hide_name === 1
+          ? ["The campaign's page shows it as Anonymous. The creator can still see your name. You can change this under your donations."]
+          : []),
       ],
       action: { label: "See your donations", href: "/donor/donations" },
     });
@@ -98,7 +101,10 @@ export async function notifyPledge(pledgeId: number) {
       to: p.owner_email,
       subject: `New donation: ${usd(p.amount)} to ${p.title}`,
       heading: `${usd(p.amount)} from ${p.donor}`,
-      paragraphs: [`A new donation to ${p.title} is now in escrow.`],
+      paragraphs: [
+        `A new donation to ${p.title} is now in escrow.`,
+        ...(p.hide_name === 1 ? ["They asked us to hide their name, so your campaign's page shows them as Anonymous. Please don't share it."] : []),
+      ],
       action: { label: "Open your dashboard", href: "/creator" },
       footnote: "You get this because \"Every new donation\" is on in your settings.",
     });

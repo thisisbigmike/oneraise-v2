@@ -270,8 +270,10 @@ npm test          # unit tests: escrow maths, donation amounts, TOTP, encryption
 ```
 
 `npm run test:db` runs real releases and refunds against a freshly seeded
-Postgres and checks the ledger still balances. It wipes the database it's given,
-so it refuses anything but one on this machine and needs `ONERAISE_TEST_DB=1`:
+Postgres and checks the ledger still balances. It also checks who gets which
+email, and that a donor who hides their name or closes their account is off the
+public pages. It wipes the database it's given, so it refuses anything but one
+on this machine and needs `ONERAISE_TEST_DB=1`:
 
 ```bash
 DATABASE_URL=postgres://user@localhost:5432/oneraise_test ONERAISE_TEST_DB=1 npm run test:db

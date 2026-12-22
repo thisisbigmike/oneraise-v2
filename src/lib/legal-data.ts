@@ -102,7 +102,7 @@ export const privacyContent: ContentPageData = {
     {
       heading: "Who we share it with",
       paragraphs: [
-        "Other people on OneRaise. When you donate, your name and the amount show on that campaign's page, and its creator also sees your country. If you raise funds, your creator name, location, bio and photos are public. Nobody on the site sees your email.",
+        "Other people on OneRaise. When you donate, your name and the amount show on that campaign's page. If you choose to hide your name, the page says Anonymous instead. The campaign's creator sees your name and country either way. If you raise funds, your creator name, location, bio and photos are public. Nobody on the site sees your email.",
         "Our payment processor, to move money. A moderator, to review a dispute you are party to, they see the evidence and messages relevant to that case, not your full account history. We do not sell donor or creator data to third parties.",
         "The services that run the site on our behalf: Vercel (hosting, file storage for photos and identity documents, and cookie-free page-view analytics), Neon (our database), Rollbar (reports of errors on the site, with the page and IP address they came from) and our email provider (to send sign-in, verification and donation emails).",
       ],
@@ -117,6 +117,7 @@ export const privacyContent: ContentPageData = {
     {
       heading: "Your choices",
       paragraphs: [
+        "You can hide your name on a campaign's page when you donate, and hide it or show it again later in Your donations. Our page changes straight away, but a search engine may keep an old copy for a while.",
         "Donors can close their account in Account settings once none of their money is in escrow. Creators can ask us to close theirs, and anyone can ask for a copy of their data, through our contact page. Write to us there too if you have a question this policy does not answer.",
       ],
     },
