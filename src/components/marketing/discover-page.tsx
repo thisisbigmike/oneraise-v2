@@ -171,6 +171,7 @@ export function DiscoverPage({ campaigns }: { campaigns: CampaignCard[] }) {
               >
                 <CampaignArtwork
                   caption={c.heroCaption}
+                  label={c.title}
                   imageUrl={c.imageUrl}
                   style={{ width: "100%", height: 190 }}
                 />

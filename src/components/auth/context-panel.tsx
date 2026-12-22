@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { MilestoneTrack } from "@/components/campaign/milestone-track";
 import type { ContextCampaign } from "@/lib/view-models";
@@ -50,7 +50,7 @@ export function CampaignContextPanel({
         }}
       >
         <div style={{ display: "flex", gap: 20, padding: 20 }}>
-          <ImagePlaceholder caption="16:10" style={{ width: 176, height: 110, flexShrink: 0 }} />
+          <CampaignArtwork imageUrl={contextCampaign.imageUrl} label={contextCampaign.title} style={{ width: 176, height: 110, borderRadius: 8, flexShrink: 0 }} />
           <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
             <h3
               className="font-display"
