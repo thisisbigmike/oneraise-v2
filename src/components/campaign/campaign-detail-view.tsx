@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FundingProgress } from "@/components/campaign/funding-progress";
 import { BackerStack } from "@/components/campaign/backer-stack";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import { EvidencePhotos, ReceiptRow } from "@/components/campaign/evidence";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { FieldError, FormError, FormSuccess, SubmitButton } from "@/components/ui/form-status";
@@ -724,30 +724,9 @@ function EvidenceDialog({ milestone, onClose }: { milestone: DetailMilestone; on
           {milestone.amount} · {milestone.meta}
         </span>
       </div>
-      {milestone.evidence.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 10 }}>
-          {milestone.evidence.map((caption, i) => (
-            <ImagePlaceholder key={`${caption}-${i}`} caption={caption} style={{ width: "100%", height: 120 }} />
-          ))}
-        </div>
-      )}
+      <EvidencePhotos photos={milestone.evidence} />
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{milestone.evidenceNote}</p>
-      {milestone.evidenceDocument && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "12px 14px",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "var(--radius-md)",
-            background: "hsl(var(--canvas))",
-          }}
-        >
-          <Icon name="file-text" size={16} style={{ width: 16, height: 16, color: "hsl(var(--muted-foreground))", flexShrink: 0 }} />
-          <span style={{ fontSize: 13, fontWeight: 500 }}>{milestone.evidenceDocument}</span>
-        </div>
-      )}
+      {milestone.receipt && <ReceiptRow receipt={milestone.receipt} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 12, borderTop: "1px solid hsl(var(--border))" }}>
         <span className="eyebrow" style={{ color: "hsl(var(--muted-foreground))" }}>
           Terms, as published
@@ -996,7 +975,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 36, minWidth: 0 }}>
-              <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", aspectRatio: "792 / 495", borderRadius: 12 }} />
+              <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} label={detail.title} style={{ width: "100%", aspectRatio: "792 / 495", borderRadius: 12 }} />
 
               <div
                 style={{
@@ -1242,7 +1221,7 @@ export function CampaignDetailView({ detail, viewer }: { detail: CampaignDetail;
           end={<ShareButton compact />}
         />
 
-        <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} style={{ width: "100%", height: 244 }} />
+        <CampaignArtwork imageUrl={detail.imageUrl} caption={detail.heroPlaceholder} label={detail.title} style={{ width: "100%", height: 244 }} />
 
         {/* Centred at a reading width once a tablet stretches the phone composition past it. */}
         <div style={{ padding: "20px 20px 176px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 760, margin: "0 auto" }}>

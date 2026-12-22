@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { all, get } from "../db";
+import { evidenceAccess, photosOf, receiptOf } from "../evidence";
 import { versioned } from "../files";
 import { donorPhotoUrl } from "../donor-photo";
 import {
@@ -14,7 +15,6 @@ import {
   campaignsWhere,
   disputeCountsByMilestone,
   displayStatus,
-  evidenceOf,
   milestonesByCampaign,
   openDisputesByMilestone,
   phaseOf,
@@ -178,7 +178,7 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
   if (!m) return null;
   const openDispute = (await openDisputesByMilestone([m.id])).get(m.id) ?? null;
   const phase = phaseOf(m, openDispute != null, now);
-  const evidence = evidenceOf(m);
+  const evidence = photosOf(m);
   const gross = Math.min(m.amount, available(c));
   const fee = Math.round(gross * PLATFORM_FEE);
   const disputes = (await disputeCountsByMilestone([m.id])).get(m.id) ?? 0;
@@ -207,9 +207,10 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
     dueLabel,
     note: m.evidence_note,
     evidence,
-    evidenceDocument: m.evidence_document,
+    receipt: receiptOf(m, true),
+    evidenceAccess: await evidenceAccess(m),
     requirements: [
-      { label: evidence.length ? `Evidence photos attached, ${evidence.length}` : "Evidence photos, none attached yet", met: evidence.length > 0 },
+      { label: evidence.length ? `Photos of the work, ${evidence.length}` : "Photos of the work, none yet", met: evidence.some((photo) => photo.url) },
       { label: "Note to donors written", met: m.evidence_note.trim().length >= 20 },
       { label: m.evidence_document ? `Receipt attached · ${m.evidence_document}` : "Receipt or document attached", met: m.evidence_document != null },
     ],

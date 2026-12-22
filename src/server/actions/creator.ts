@@ -7,9 +7,12 @@ import { after } from "next/server";
 import { all, get, run, tx } from "../db";
 import { getViewer } from "../auth";
 import { seal } from "../secret-box";
+import { evidenceAccess, photoId, readProof, storedPhotos } from "../evidence";
 import { removeFile, storeDataUrl, storeFile } from "../files";
 import { notifyStageSubmitted } from "../notify";
+import { reportError } from "../rollbar";
 import { head } from "@vercel/blob";
+import { EVIDENCE_PHOTOS } from "@/lib/evidence";
 import { IDENTITY_DOCUMENTS, IDENTITY_FILE_TYPES, IDENTITY_MAX_BYTES, identityFolder } from "@/lib/identity";
 import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type MilestoneRow } from "../domain";
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
@@ -46,14 +49,6 @@ async function guarded(fn: () => Promise<ActionState> | ActionState): Promise<Ac
   }
 }
 
-function evidenceList(m: MilestoneRow): string[] {
-  try {
-    return JSON.parse(m.evidence) as string[];
-  } catch {
-    return [];
-  }
-}
-
 function refreshCreator() {
   revalidatePath("/", "layout");
 }
@@ -70,36 +65,70 @@ export async function saveStageDraft(_prev: ActionState, formData: FormData): Pr
   });
 }
 
+/** One photo, or the receipt, for a stage. */
 export async function addEvidence(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return guarded(async () => {
     const viewer = await creatorViewer();
-    const m = await ownMilestone(viewer, Number(formData.get("milestone")));
-    if (m.state !== "current") return { error: "Evidence can only be added while the stage is in progress." };
-    const kind = formData.get("kind") === "document" ? "document" : "photo";
+    const { id } = await ownMilestone(viewer, Number(formData.get("milestone")));
+    const kind = formData.get("kind") === "receipt" ? "receipt" : "photo";
     const caption = text(formData.get("caption")).slice(0, 80);
-    if (caption.length < 3) return { fieldErrors: { caption: "Describe what it shows, e.g. “Pit 16, after”." } };
-    if (kind === "document") {
-      await run("UPDATE milestones SET evidence_document = ? WHERE id = ?", caption, m.id);
-    } else {
-      const list = evidenceList(m);
-      if (list.length >= 8) return { error: "Eight photos is the limit for one stage." };
-      await run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify([...list, caption]), m.id);
+    const file = await readProof(formData.get("file"), kind);
+    const fieldErrors: Record<string, string> = {};
+    if (!file) fieldErrors.file = kind === "receipt" ? "That file couldn't be used. Choose a picture, or a PDF smaller than 4 MB." : "That photo couldn't be used. Choose another.";
+    if (caption.length < 3) fieldErrors.caption = kind === "receipt" ? "Say what it is, e.g. “Materials receipt”." : "Say what it shows, e.g. “Pit 16, after”.";
+    if (!file || fieldErrors.caption) return { fieldErrors };
+
+    let path: string;
+    try {
+      path = await storeFile(`evidence/${id}`, file.bytes, file.type);
+    } catch (error) {
+      await reportError(error, { milestone: id });
+      return { error: "We couldn't save that file. Try again in a minute." };
+    }
+    // The file goes first and the stage is read afresh, so two tabs can't go over the limit or add to a stage that has just been submitted.
+    let saved = false;
+    try {
+      const refused = await tx(async () => {
+        const m = (await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", id))!;
+        if ((await evidenceAccess(m)) === "none") return "This stage isn't taking evidence right now.";
+        if (kind === "receipt") {
+          if (m.evidence_document) return "This stage already has a receipt.";
+          await run("UPDATE milestones SET evidence_document = ?, evidence_document_path = ? WHERE id = ?", caption, path, id);
+          return null;
+        }
+        const photos = storedPhotos(m);
+        if (photos.length >= EVIDENCE_PHOTOS) return `A stage takes up to ${EVIDENCE_PHOTOS} photos.`;
+        await run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify([...photos, { caption, path, at: Date.now() }]), id);
+        return null;
+      });
+      if (refused) return { error: refused };
+      saved = true;
+    } finally {
+      if (!saved) await removeFile(path);
     }
     refreshCreator();
     return { ok: true };
   });
 }
 
+/** Take back a photo (`photo` is its id) or, without one, the receipt. Only before the stage is submitted. */
 export async function removeEvidence(formData: FormData): Promise<void> {
   const viewer = await creatorViewer();
-  const m = await ownMilestone(viewer, Number(formData.get("milestone")));
-  if (m.state !== "current") return;
-  if (formData.get("kind") === "document") {
-    await run("UPDATE milestones SET evidence_document = NULL WHERE id = ?", m.id);
-  } else {
-    const index = Number(formData.get("index"));
-    await run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify(evidenceList(m).filter((_, i) => i !== index)), m.id);
-  }
+  const { id } = await ownMilestone(viewer, Number(formData.get("milestone")));
+  const photo = text(formData.get("photo"));
+  const gone = await tx(async () => {
+    const m = (await get<MilestoneRow>("SELECT * FROM milestones WHERE id = ?", id))!;
+    if ((await evidenceAccess(m)) !== "edit") return null;
+    if (!photo) {
+      await run("UPDATE milestones SET evidence_document = NULL, evidence_document_path = NULL WHERE id = ?", id);
+      return m.evidence_document_path;
+    }
+    const photos = storedPhotos(m);
+    const taken = photos.find((p, i) => photoId(p, i) === photo);
+    await run("UPDATE milestones SET evidence = ? WHERE id = ?", JSON.stringify(photos.filter((p) => p !== taken)), id);
+    return typeof taken === "object" ? taken.path : null;
+  });
+  await removeFile(gone);
   refreshCreator();
 }
 
@@ -111,7 +140,8 @@ export async function submitStage(_prev: ActionState, formData: FormData): Promi
     if (m.state !== "current") return { error: "This stage has already been submitted." };
     const note = text(formData.get("note")) || m.evidence_note;
     if (note.length < 20) return { fieldErrors: { note: "Write donors a note of at least a sentence about what was done." } };
-    if (evidenceList(m).length === 0) return { error: "Attach at least one evidence photo before submitting." };
+    // Demo records have captions with no photo behind them.
+    if (!storedPhotos(m).some((photo) => typeof photo === "object")) return { error: "Add at least one photo of the finished work before submitting." };
     const c = (await campaignById(m.campaign_id))!;
     const now = Date.now();
     await tx(async () => {
@@ -603,7 +633,7 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
       summary,
       summary.length > 140 ? `${summary.slice(0, 138).trimEnd()}…` : summary,
       JSON.stringify([summary]),
-      `${category} · 16:10`,
+      category,
       imagePath,
       escrow ? 1 : 0,
       currency,

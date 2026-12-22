@@ -1,12 +1,16 @@
+export interface JpegLimits {
+  maxSide: number;
+  maxBytes: number;
+  /** Keep only the middle square. */
+  square?: boolean;
+}
+
 /**
- * Redraws a picture someone picked as a JPEG small enough to send with a form,
- * and returns it as a data URL. Redrawing also leaves behind what the camera
- * wrote into the file, such as where the photo was taken. Browser only.
+ * Redraws a picture someone picked as a JPEG small enough to send with a form.
+ * Redrawing also leaves behind what the camera wrote into the file, such as
+ * where the photo was taken. Browser only.
  */
-export async function toJpegDataUrl(
-  file: File,
-  { maxSide, maxBytes, square = false }: { maxSide: number; maxBytes: number; /** Keep only the middle square. */ square?: boolean },
-): Promise<string> {
+export async function toJpeg(file: File, { maxSide, maxBytes, square = false }: JpegLimits): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error("Choose a JPG, PNG, or WebP image.");
   }
@@ -38,7 +42,12 @@ export async function toJpegDataUrl(
     );
   });
   if (blob.size > maxBytes) throw new Error("This image is still too large after resizing. Choose a smaller image.");
+  return blob;
+}
 
+/** The same, as a data URL for a hidden form field. */
+export async function toJpegDataUrl(file: File, limits: JpegLimits): Promise<string> {
+  const blob = await toJpeg(file, limits);
   return await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("This image could not be read."));

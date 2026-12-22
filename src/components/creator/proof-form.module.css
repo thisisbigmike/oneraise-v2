@@ -1,0 +1,90 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pick {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px dashed hsl(var(--input));
+  border-radius: var(--radius-md);
+  background: hsl(var(--canvas));
+}
+
+/* Out of sight but still there for the keyboard and screen readers; the label is its button. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.button {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.input:focus-visible + .button {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+.note {
+  flex: 1 1 200px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding: 12px;
+  border: 1px solid hsl(var(--primary));
+  border-radius: var(--radius-md);
+  background: hsl(var(--canvas));
+}
+
+.preview {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 132px;
+  height: 99px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: hsl(var(--secondary));
+  color: hsl(var(--muted-foreground));
+}
+
+.fields {
+  display: flex;
+  flex: 1 1 210px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fields label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.waiting {
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}

@@ -280,7 +280,8 @@ npm test          # unit tests: escrow maths, donation amounts, TOTP, encryption
 `npm run test:db` runs real releases and refunds against a freshly seeded
 Postgres and checks the ledger still balances. It also checks who gets which
 email, that a donor who hides their name or closes their account is off the
-public pages, picture included, and what a campaign without escrow does with
+public pages, picture included, who can open a stage's photos and receipt and
+when, and what a campaign without escrow does with
 donations. It wipes the database it's given, so it refuses anything but one
 on this machine and needs `ONERAISE_TEST_DB=1`:
 
@@ -326,6 +327,14 @@ src/lib/view-models.ts     the shapes components receive
   payout account on file.
 - Every Server Action re-checks who is signed in and what they may do; every
   moderator decision writes an audit-log entry.
+- To show a stage is done, its creator uploads up to eight photos and one
+  receipt (`src/server/evidence.ts`). The browser redraws photos, which drops
+  the location the camera saved. `/stage-proof` streams the files: photos to
+  anyone once the stage is submitted, the receipt only to the campaign's donors,
+  its creator and reviewers. Nothing can be taken back after that, and more can
+  be added only while a moderator is asking for it. Demo stages have captions
+  with no files behind them.
+- Pages send a desktop and a phone layout. `<Only>` (`src/components/ui/only.tsx`)
+  drops the one that isn't on screen, so no field id exists twice.
 - Pledges are recorded without taking payment — there is no payment processor
-  yet. Evidence photos and identity documents are recorded as captions and
-  checklists; there is no file storage yet.
+  yet.

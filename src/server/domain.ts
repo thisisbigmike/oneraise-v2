@@ -174,6 +174,7 @@ export interface MilestoneRow {
   evidence_note: string;
   evidence: string;
   evidence_document: string | null;
+  evidence_document_path: string | null;
   submitted_at: number | null;
   window_ends_at: number | null;
   held_by: number | null;
@@ -303,15 +304,6 @@ export function stageLabel(milestones: MilestoneRow[]): string {
   if (milestones.length === 0) return "No stages defined";
   const current = milestones.find((m) => m.state !== "released");
   return `Stage ${current ? current.position : milestones.length} of ${milestones.length}`;
-}
-
-export function evidenceOf(m: MilestoneRow): string[] {
-  try {
-    const parsed = JSON.parse(m.evidence);
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return [];
-  }
 }
 
 export function termsWithDate(m: MilestoneRow, launchedAt: number | null, format: (ms: number) => string): string {

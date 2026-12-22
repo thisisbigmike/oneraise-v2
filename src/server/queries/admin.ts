@@ -1,7 +1,8 @@
 import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
-import { versioned } from "../files";
+import { photosOf, receiptOf } from "../evidence";
+import { campaignImageUrl, versioned } from "../files";
 import { donorPhotoUrl } from "../donor-photo";
 import { unseal } from "../secret-box";
 import { lockedUntil } from "../account";
@@ -13,7 +14,6 @@ import {
   disputeCountsByMilestone,
   displayStatus,
   escrowBalance,
-  evidenceOf,
   milestonesByCampaign,
   openDisputesByMilestone,
   placeholders,
@@ -178,10 +178,10 @@ export async function getDisputeCase(slug: string): Promise<DisputeCaseDetail | 
     totalCampaignDonors: c.backers,
     submission: {
       date: m.submitted_at ? longDate(m.submitted_at) : "Not submitted",
-      evidence: evidenceOf(m),
+      evidence: photosOf(m),
       note: m.evidence_note,
       termsNote: termsWithDate(m, c.launched_at, longDate),
-      document: m.evidence_document ?? undefined,
+      receipt: receiptOf(m, true),
     },
     donorComplaints: shown.map((x) => ({
       initials: initialsOf(x.backer_name),
@@ -492,6 +492,7 @@ export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]
       campaignId: c.id,
       campaignSlug: c.slug,
       campaign: c.title,
+      imageUrl: campaignImageUrl(c),
       campaignMeta: `${verified ? "Verified creator" : "Unverified creator"} · ${!c.escrow ? "no escrow" : milestones ? plural(milestones, "milestone") : "no milestones defined"}`,
       topReason: reasons[0]?.reason ?? "Not available",
       reports: g.n,
