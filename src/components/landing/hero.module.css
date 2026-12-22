@@ -97,7 +97,8 @@
 }
 
 /*
- * Two scrims. This one only darkens the top edge, for the header. The one that
+ * Two scrims. This one darkens the top edge, for the header, which has no
+ * background of its own until the page scrolls. The one that
  * carries the text is on .content below, so it always starts where the text
  * does, whatever the height of the screen or the size of the type.
  *
@@ -108,7 +109,13 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, hsl(var(--shadow-color) / 0.42), transparent 150px);
+  background: linear-gradient(
+    180deg,
+    hsl(var(--shadow-color) / 0.7),
+    hsl(var(--shadow-color) / 0.62) 60px,
+    hsl(var(--shadow-color) / 0.28) 120px,
+    transparent 200px
+  );
 }
 
 /* --- Text ----------------------------------------------------------------- */

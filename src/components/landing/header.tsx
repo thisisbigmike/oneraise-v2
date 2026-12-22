@@ -19,9 +19,9 @@ const NAV_LINKS = [
 
 export interface HeaderProps {
   /**
-   * "overlay" floats the pill on the landing hero's photograph in cream and
-   * takes it out of the flow, so the hero starts at the viewport top. "solid"
-   * is the pill on the cream canvas, which is what every other page wants.
+   * "overlay" sits on the landing hero's photograph in cream, out of the flow
+   * so the hero starts at the viewport top, and becomes a pill on scroll.
+   * "solid" is the pill on the cream canvas, which every other page wants.
    */
   variant?: "overlay" | "solid";
 }

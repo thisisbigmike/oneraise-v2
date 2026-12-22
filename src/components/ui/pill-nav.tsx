@@ -6,8 +6,8 @@ import styles from "./pill-nav.module.css";
 export interface PillNavProps {
   /**
    * "solid" is the pill on the cream canvas, every page but the landing hero.
-   * "overlay" is glass with cream content, for floating on a dark photograph;
-   * the caller must switch back to "solid" once it scrolls off that photo.
+   * "overlay" is cream content with no pill, for the top of a dark photograph;
+   * the caller must switch to "solid" on scroll, when the pill appears.
    */
   tone?: "solid" | "overlay";
   /** "lg" is the desktop pill, "sm" the mobile one. */
