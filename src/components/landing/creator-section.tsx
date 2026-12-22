@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { creatorBullets, stagePlan } from "@/lib/landing-data";
+import { localMoney, type ShowMoney } from "@/server/money";
 import styles from "./responsive.module.css";
 
 const STAGE_GRID_DESKTOP = "32px 1fr 100px 60px";
 
-function StagePlanDesktop() {
+function StagePlanDesktop({ money }: { money: ShowMoney }) {
   return (
     <div
       style={{
@@ -110,7 +111,7 @@ function StagePlanDesktop() {
           </span>
           <span style={{ fontSize: 14, fontWeight: 500 }}>{stage.label}</span>
           <span className="numeric" style={{ fontSize: 14, fontWeight: 600 }}>
-            {stage.amount}
+            {money(stage.amount)}
           </span>
           <span
             className="numeric"
@@ -133,7 +134,7 @@ function StagePlanDesktop() {
         <span />
         <span style={{ fontSize: 14, fontWeight: 600 }}>Goal</span>
         <span className="numeric" style={{ fontSize: 14, fontWeight: 600 }}>
-          {stagePlan.goal.amount}
+          {money(stagePlan.goal.amount)}
         </span>
         <span
           className="numeric"
@@ -146,7 +147,7 @@ function StagePlanDesktop() {
   );
 }
 
-function StagePlanMobile() {
+function StagePlanMobile({ money }: { money: ShowMoney }) {
   return (
     <div
       style={{
@@ -209,7 +210,7 @@ function StagePlanMobile() {
             {stage.label}
           </span>
           <span className="numeric" style={{ fontSize: 14, fontWeight: 600 }}>
-            {stage.amount}
+            {money(stage.amount)}
           </span>
         </div>
       ))}
@@ -225,14 +226,15 @@ function StagePlanMobile() {
         <span style={{ width: 20, flexShrink: 0 }} />
         <span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>Goal</span>
         <span className="numeric" style={{ fontSize: 14, fontWeight: 600 }}>
-          {stagePlan.goal.amount}
+          {money(stagePlan.goal.amount)}
         </span>
       </div>
     </div>
   );
 }
 
-export function CreatorSection() {
+export async function CreatorSection() {
+  const money = await localMoney();
   return (
     <div id="for-creators">
       {/* Desktop */}
@@ -339,7 +341,7 @@ export function CreatorSection() {
             </div>
           </div>
 
-          <StagePlanDesktop />
+          <StagePlanDesktop money={money} />
         </div>
       </div>
 
@@ -387,7 +389,7 @@ export function CreatorSection() {
             each one, and say what you will show when it is done. Each stage
             pays out as you clear it.
           </p>
-          <StagePlanMobile />
+          <StagePlanMobile money={money} />
           <Link
             href="/create-campaign"
             className="ms-btn ms-btn--primary ms-btn--lg"

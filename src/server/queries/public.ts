@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
+import { localMoney, type ShowMoney } from "../money";
 import { isPublished, mayOpenReceipts, photosOf, receiptOf } from "../evidence";
 import { campaignImageUrl, versioned } from "../files";
 import { donorPhotoUrl } from "../donor-photo";
@@ -35,7 +36,6 @@ import {
   span,
   stageNumber,
   timeLeft,
-  usd,
 } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
 import type {
@@ -50,9 +50,9 @@ import type {
 } from "@/lib/view-models";
 
 const creatorLine = (c: CampaignRow) => `${c.creator_name} · ${c.location.split(",")[0]}`;
-const goalLabel = (c: CampaignRow) => `${percent(c.raised, c.goal)}% of ${usd(c.goal)}`;
+const goalLabel = (c: CampaignRow, money: ShowMoney) => `${percent(c.raised, c.goal)}% of ${money(c.goal)}`;
 
-export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number): CampaignCard {
+export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number, money: ShowMoney): CampaignCard {
   return {
     slug: c.slug,
     title: c.title,
@@ -62,8 +62,8 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
     creatorLine: creatorLine(c),
     status: displayStatus(c, now),
     stageLabel: c.escrow ? stageLabel(milestones) : "No escrow",
-    raised: usd(c.raised),
-    goalLabel: goalLabel(c),
+    raised: money(c.raised),
+    goalLabel: goalLabel(c, money),
     fillPct: percent(c.raised, c.goal),
     backerCount: c.backers,
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
@@ -74,8 +74,8 @@ export function toCard(c: CampaignRow, milestones: MilestoneRow[], now: number):
 }
 
 async function cardsFor(rows: CampaignRow[], now: number): Promise<CampaignCard[]> {
-  const milestones = await milestonesByCampaign(rows.map((c) => c.id));
-  return rows.map((c) => toCard(c, milestones.get(c.id) ?? [], now));
+  const [milestones, money] = await Promise.all([milestonesByCampaign(rows.map((c) => c.id)), localMoney()]);
+  return rows.map((c) => toCard(c, milestones.get(c.id) ?? [], now, money));
 }
 
 /** Start of the current month and year, in UTC, close enough for "this month" figures. */
@@ -108,22 +108,23 @@ export async function getLandingData(): Promise<{
     year,
   ))!.n;
   const monthName = monthOf(now);
+  const money = await localMoney();
 
   return {
     stats: {
-      escrow: `${usd(held)} held in escrow`,
+      escrow: `${money(held)} held in escrow`,
       liveCampaigns: plural(open.length, "live campaign"),
       donors: `${count(donors)} donors`,
       liveCount: open.length,
     },
     escrowFigures: [
-      { value: usd(held), label: "Held in escrow right now", mobileLabel: "Held in escrow" },
+      { value: money(held), label: "Held in escrow right now", mobileLabel: "Held in escrow" },
       {
-        value: usd(releasedThisMonth),
+        value: money(releasedThisMonth),
         label: `Released to creators in ${monthName}`,
         mobileLabel: `Released in ${monthName}`,
       },
-      { value: usd(refundedThisYear), label: "Refunded to donors this year", mobileLabel: "Refunded this year" },
+      { value: money(refundedThisYear), label: "Refunded to donors this year", mobileLabel: "Refunded this year" },
       { value: "5 days", label: "Deadline to resolve any dispute", mobileLabel: "To resolve a dispute" },
     ],
     live: await cardsFor(
@@ -173,6 +174,7 @@ export async function getCreatorProfile(id: number): Promise<{
 
   const rows = (await campaignsWhere("c.creator_id = ? AND c.status NOT IN ('draft', 'taken_down')", id))
     .sort((a, b) => b.created_at - a.created_at);
+  const money = await localMoney();
   return {
     id: creator.id,
     name: creator.name,
@@ -183,7 +185,7 @@ export async function getCreatorProfile(id: number): Promise<{
     coverImageUrl: versioned(`/creator-image/${id}/cover`, creator.cover_image_path),
     verified: creator.kyc_status === "verified",
     campaigns: await cardsFor(rows, Date.now()),
-    raised: usd(rows.reduce((sum, campaign) => sum + campaign.raised, 0)),
+    raised: money(rows.reduce((sum, campaign) => sum + campaign.raised, 0)),
   };
 }
 
@@ -200,14 +202,14 @@ function stagesPhrase(positions: number[]): string {
   return `Stages ${stageNumber(positions[0])} to ${stageNumber(positions[positions.length - 1])}`;
 }
 
-function detailMilestone(m: MilestoneRow, c: CampaignRow, hasDispute: boolean, receipts: boolean, now: number): DetailMilestone {
+function detailMilestone(m: MilestoneRow, c: CampaignRow, hasDispute: boolean, receipts: boolean, now: number, money: ShowMoney): DetailMilestone {
   const phase = phaseOf(m, hasDispute, now);
   // This page is public, so a draft's evidence doesn't even travel to the browser.
   const published = isPublished(m, c.status);
   const base = {
     stageNumber: stageNumber(m.position),
     label: m.label,
-    amount: usd(m.amount),
+    amount: money(m.amount),
     description: m.description,
     evidenceNote: published ? m.evidence_note : "",
     evidence: published ? photosOf(m) : [],
@@ -276,6 +278,7 @@ export async function getCampaignPage(
   const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
   const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
   const receipts = await mayOpenReceipts(viewer, c);
+  const money = await localMoney();
   const updates = await all<{ id: number; title: string; body: string; created_at: number }>(
     "SELECT id, title, body, created_at FROM updates WHERE campaign_id = ? ORDER BY created_at DESC",
     c.id,
@@ -327,38 +330,38 @@ export async function getCampaignPage(
       ? [
           {
             label: "Released to creator",
-            value: usd(c.released),
+            value: money(c.released),
             meta: released.length ? `${stagesPhrase(released.map((m) => m.position))}, signed off` : "Nothing released yet",
           },
           {
             label: "Held in escrow",
-            value: usd(available(c)),
-            meta: queued > 0 ? `${usd(queued)} queued for refund` : "Releases only on approval",
+            value: money(available(c)),
+            meta: queued > 0 ? `${money(queued)} queued for refund` : "Releases only on approval",
           },
           next
             ? {
                 label: "Next release",
-                value: usd(next.amount),
+                value: money(next.amount),
                 meta: `${next.label} · ${PHASE_LABEL[phaseOf(next, disputes.has(next.id), now)].toLowerCase()}`,
               }
             : { label: "Next release", value: "Not available", meta: "Every stage has settled" },
         ]
       : [
-          { label: "Paid to creator", value: usd(c.released), meta: "As each donation comes in" },
+          { label: "Paid to creator", value: money(c.released), meta: "As each donation comes in" },
           { label: "Held in escrow", value: "None", meta: "This campaign doesn't use escrow" },
           { label: "Refunds", value: "Ask the creator", meta: "OneRaise holds nothing to refund" },
         ],
-    raised: usd(c.raised),
-    goalLabel: goalLabel(c),
+    raised: money(c.raised),
+    goalLabel: goalLabel(c, money),
     fillPct: percent(c.raised, c.goal),
     backerCount: c.backers,
     daysLeft: c.ends_at ? daysUntil(c.ends_at, now) : 0,
     timeLeftLabel: timeLeft(c.ends_at, now),
-    milestoneSummary: `${released.length} of ${milestones.length} released · ${usd(c.released)} of ${usd(c.goal)}`,
-    milestones: milestones.map((m) => detailMilestone(m, c, disputes.has(m.id), receipts, now)),
+    milestoneSummary: `${released.length} of ${milestones.length} released · ${money(c.released)} of ${money(c.goal)}`,
+    milestones: milestones.map((m) => detailMilestone(m, c, disputes.has(m.id), receipts, now, money)),
     releasedCount: released.length,
-    releasedValue: usd(c.released),
-    heldValue: usd(available(c)),
+    releasedValue: money(c.released),
+    heldValue: money(available(c)),
     story: JSON.parse(c.story) as string[],
     updates: updates.map((u) => ({ id: u.id, date: shortDate(u.created_at), title: u.title, body: u.body })),
     backers: backers.map((b) => ({
@@ -367,13 +370,13 @@ export async function getCampaignPage(
       name: b.backer_name,
       anonymous: b.anonymous,
       photoUrl: donorPhotoUrl(b.photo_path),
-      amount: usd(b.amount),
+      amount: money(b.amount),
     })),
     tiers: tiers.map((t) => {
       const left = t.stock != null ? Math.max(0, t.stock - t.taken) : null;
       return {
         id: t.id,
-        amount: usd(t.amount),
+        amount: money(t.amount),
         amountValue: t.amount,
         label: t.label,
         meta: left != null ? (left === 0 ? "Sold out" : `${left} of ${t.stock} left`) : plural(t.taken, "backer"),
@@ -407,7 +410,7 @@ export async function getCampaignPage(
       photoUrl: viewer.photoUrl,
       homeHref: homeFor(viewer.role),
       following,
-      pledgedTotal: pledged.n ? usd(pledged.n) : null,
+      pledgedTotal: pledged.n ? money(pledged.n) : null,
       nameHidden: pledged.hidden === 1,
     };
   }
@@ -432,17 +435,18 @@ export async function getContextCampaign(slug?: string | null): Promise<ContextC
   if (!c) return null;
   const milestones = (await milestonesByCampaign([c.id])).get(c.id) ?? [];
   const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
+  const money = await localMoney();
   return {
     slug: c.slug,
     title: c.title,
     creatorLine: `${c.creator_name} · ${c.location}`,
-    raised: usd(c.raised),
-    goalLabel: goalLabel(c),
+    raised: money(c.raised),
+    goalLabel: goalLabel(c, money),
     fillPct: percent(c.raised, c.goal),
     donorsLabel: plural(c.backers, "donor"),
     timeLeftLabel: timeLeft(c.ends_at, now),
     escrow: c.escrow === 1,
     imageUrl: campaignImageUrl(c),
-    milestones: trackFor(milestones, disputes, now),
+    milestones: trackFor(milestones, disputes, now, money),
   };
 }

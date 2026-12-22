@@ -6,8 +6,8 @@ import { get, run, tx } from "../db";
 import { getViewer } from "../auth";
 import { acceptsPledges, campaignBySlug } from "../domain";
 import { guardForm } from "../guard";
+import { localMoney } from "../money";
 import { notifyPledge, notifySupportMessage } from "../notify";
-import { usd } from "@/lib/format";
 import { parseDonationAmount } from "@/lib/donation";
 import type { ActionState } from "@/lib/view-models";
 
@@ -79,7 +79,7 @@ export async function createPledge(_prev: ActionState, formData: FormData): Prom
   revalidatePath("/", "layout");
   return {
     ok: true,
-    message: `Your ${usd(amount)} donation to ${c.title} is in.${hideName ? " This page shows it as Anonymous." : ""} ${c.escrow ? "It's charged when funding closes and released one stage at a time." : "It goes straight to the creator."}`,
+    message: `Your ${(await localMoney())(amount)} donation to ${c.title} is in.${hideName ? " This page shows it as Anonymous." : ""} ${c.escrow ? "It's charged when funding closes and released one stage at a time." : "It goes straight to the creator."}`,
   };
 }
 

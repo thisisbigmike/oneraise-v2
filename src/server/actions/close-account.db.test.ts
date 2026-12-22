@@ -15,6 +15,7 @@ const GOOGLE_ID = "google-account-1";
 let viewer: { id: number; name: string; email: string; role: string };
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirected to ${to}`);

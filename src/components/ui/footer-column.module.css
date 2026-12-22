@@ -203,13 +203,18 @@
 
 .legal {
   display: flex;
-  flex-direction: column-reverse;
-  gap: 12px;
+  flex-direction: column;
+  gap: 16px;
   padding-top: 24px;
   border-top: 1px solid hsl(var(--border));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   letter-spacing: 0.02em;
+}
+
+/* Last on a phone. On a wide screen it shares the first line with the links. */
+.copyright {
+  order: 1;
 }
 
 .legalLinks {
@@ -271,9 +276,18 @@
   }
 
   .legal {
-    flex-direction: row;
+    flex-flow: row wrap;
+    align-items: center;
     justify-content: space-between;
     padding-top: 28px;
+  }
+
+  .copyright {
+    order: 0;
+  }
+
+  .currency {
+    flex-basis: 100%;
   }
 }
 

@@ -18,7 +18,8 @@ import { OPEN_DISPUTE, REVIEW_WINDOW, campaignById, launchCampaign, type Milesto
 import { ACTIVE_CAMPAIGN_COOKIE } from "../queries/creator";
 import { initialsOf, stageNumber, usd } from "@/lib/format";
 import type { ActionState, CampaignWizardDraft, Viewer } from "@/lib/view-models";
-import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, MAX_GOAL, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import { isCurrency } from "@/lib/currencies";
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -580,8 +581,9 @@ async function createCampaignUnguarded(_prev: ActionState, formData: FormData): 
   if (!CAMPAIGN_CATEGORIES.includes(category)) problems.push("a category");
   if (location.length < 2) problems.push("a location");
   if (summary.length < 20) problems.push("a summary of at least a sentence");
-  if (!(goal > 0 && goal <= 10_000_000)) problems.push("a funding goal");
-  if (!CAMPAIGN_CURRENCIES.includes(currency)) problems.push("a currency");
+  if (!(goal > 0 && goal <= MAX_GOAL)) problems.push("a funding goal");
+  // Which currency the amounts were typed in. The form has turned them into dollars.
+  if (!isCurrency(currency)) problems.push("a currency");
   if (!(duration >= 7 && duration <= 90)) problems.push("a funding period of 7–90 days");
   if (escrow && (milestones.length > 10 || milestones.some((m) => m.label.length < 2 || !(m.amount > 0)))) {
     problems.push("at most 10 stages, each with a name and an amount");

@@ -14,6 +14,9 @@ export const COUNTRIES: { code: string; name: string; currency: string }[] = [
 
 export const COUNTRY_NAMES = COUNTRIES.map((c) => c.name);
 
+/** The currencies of those countries: { NGN: "Nigerian naira", … }. */
+export const CURRENCY_NAMES: Record<string, string> = Object.fromEntries(COUNTRIES.map((c) => c.currency.split(" · ")));
+
 export function currencyFor(country: string): string {
   return COUNTRIES.find((c) => c.name === country)?.currency ?? "USD · US dollar";
 }

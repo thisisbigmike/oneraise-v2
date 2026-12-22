@@ -33,21 +33,21 @@ export const creatorBullets = [
   "A clean release history travels with your next campaign",
 ];
 
-/** An illustrative stage plan for the "For creators" section. */
+/** An illustrative stage plan for the "For creators" section, in dollars. */
 export const stagePlan = {
   campaignTitle: "Restoring the Cowdray kiln",
   stages: [
-    { number: "01", label: "Kiln survey", amount: "$12,000", share: "20%" },
-    { number: "02", label: "Kiln lining", amount: "$16,000", share: "27%" },
-    { number: "03", label: "Firing trials", amount: "$14,000", share: "23%" },
+    { number: "01", label: "Kiln survey", amount: 12_000, share: "20%" },
+    { number: "02", label: "Kiln lining", amount: 16_000, share: "27%" },
+    { number: "03", label: "Firing trials", amount: 14_000, share: "23%" },
     {
       number: "04",
       label: "First production run",
-      amount: "$18,000",
+      amount: 18_000,
       share: "30%",
     },
   ],
-  goal: { amount: "$60,000", share: "100%" },
+  goal: { amount: 60_000, share: "100%" },
 };
 
 const footerDonors = [

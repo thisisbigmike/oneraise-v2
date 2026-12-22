@@ -20,7 +20,7 @@ const sent: Mail[] = [];
 const afterwards: (() => unknown)[] = [];
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: slug }), set: (_: string, value: string) => void (slug = value) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: slug }), set: (_: string, value: string) => void (slug = value) }), headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirected to ${to}`);
@@ -200,7 +200,7 @@ describe.skipIf(!safe)("a campaign without escrow", () => {
     expect(await db.get("SELECT 1 FROM refund_batches WHERE campaign_id = ?", c.id)).toBeUndefined();
     expect(domain.displayStatus(await campaign())).toBe("closed");
     expect((await donate(amina, 20)).error).toBeTruthy();
-    expect((await getDonorPledges(amina)).find((p) => p.campaignSlug === direct)).toMatchObject({ status: "closed", refunded: "$0" });
+    expect((await getDonorPledges(amina)).find((p) => p.campaignSlug === direct)).toMatchObject({ status: "closed", refunded: null });
   });
 
   it("stays out of the escrow ledger and its download", async () => {

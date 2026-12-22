@@ -4,7 +4,7 @@
  * problem as you type; the server uses it as the one that actually decides,
  * because a hand-rolled request never runs the client half.
  */
-import { usd } from "./format";
+import { US_DOLLARS, show, signOf, toDollars, type Money } from "./currencies";
 
 /** The floor the landing page promises: "Donations start at $10". */
 export const MIN_DONATION = 10;
@@ -21,19 +21,23 @@ export type ParsedAmount = { ok: true; amount: number } | { ok: false; error: st
  * Whole dollars only. Everything the platform stores and releases is an
  * integer, tiers, milestones, refunds, so accepting cents here would put a
  * fraction into pro-rata splits that nothing else is built to carry.
+ *
+ * Someone who sees another currency types in that one, and gets the nearest
+ * whole number of dollars.
  */
-export function parseDonationAmount(raw: string): ParsedAmount {
-  const cleaned = raw.replace(/[$,\s]/g, "");
+export function parseDonationAmount(raw: string, money: Money = US_DOLLARS): ParsedAmount {
+  const cleaned = raw.replace(signOf(money.currency).trim(), "").replace(/[,\s]/g, "");
   if (!cleaned) return { ok: false, error: "Enter an amount." };
   if (!/^\d+$/.test(cleaned)) {
-    return { ok: false, error: "Enter a whole dollar amount, digits only, no cents." };
+    return { ok: false, error: `Enter a whole ${money.currency === "USD" ? "dollar amount, digits only, no cents" : "number, digits only"}.` };
   }
-  const amount = Number(cleaned);
-  if (!Number.isSafeInteger(amount) || amount > MAX_DONATION) {
-    return { ok: false, error: `The most you can donate in one go is ${usd(MAX_DONATION)}.` };
+  const typed = Number(cleaned);
+  const amount = toDollars(typed, money);
+  if (!Number.isSafeInteger(typed) || amount > MAX_DONATION) {
+    return { ok: false, error: `The most you can donate in one go is ${show(MAX_DONATION, money)}.` };
   }
   if (amount < MIN_DONATION) {
-    return { ok: false, error: `The smallest donation is ${usd(MIN_DONATION)}.` };
+    return { ok: false, error: `The smallest donation is ${show(MIN_DONATION, money)}.` };
   }
   return { ok: true, amount };
 }

@@ -17,11 +17,6 @@ export function usd(n: number): string {
   return `${sign}$${Math.abs(rounded).toLocaleString("en-US")}`;
 }
 
-/** A fee or deduction, always shown with a leading minus. */
-export function negativeUsd(n: number): string {
-  return `−$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
-}
-
 export function count(n: number): string {
   return n.toLocaleString("en-US");
 }

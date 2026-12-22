@@ -6,6 +6,7 @@ import { campaignImageUrl, versioned } from "../files";
 import { donorPhotoUrl } from "../donor-photo";
 import { unseal } from "../secret-box";
 import { lockedUntil } from "../account";
+import { moneyIn } from "../money";
 import {
   OPEN_DISPUTE,
   available,
@@ -40,6 +41,7 @@ import {
   usd,
 } from "@/lib/format";
 import { currencyFor } from "@/lib/countries";
+import { signOf } from "@/lib/currencies";
 import type {
   AdminCounts,
   AdminOverviewData,
@@ -528,13 +530,6 @@ export async function getModerationQueue(): Promise<{ rows: ModerationCampaign[]
 /* Escrow                                                              */
 /* ------------------------------------------------------------------ */
 
-const FX: Record<string, { symbol: string; perUsd: number }> = {
-  USD: { symbol: "$", perUsd: 1 },
-  GBP: { symbol: "£", perUsd: 0.79 },
-  EUR: { symbol: "€", perUsd: 0.92 },
-  NGN: { symbol: "₦", perUsd: 1520 },
-};
-
 async function heldBreakdown(rows: CampaignRow[], now: number) {
   const milestones = await milestonesByCampaign(rows.map((c) => c.id));
   const disputes = await openDisputesByMilestone([...milestones.values()].flat().map((m) => m.id));
@@ -592,15 +587,17 @@ export async function getEscrowLedger(): Promise<EscrowLedgerData> {
       { label: "Queued for refund", value: usd(queued), pct: pct(queued), color: "warning" },
       { label: "Overdue stages", value: usd(overdue), pct: pct(overdue), color: "warning" },
     ],
-    byCurrency: currencies.map(([currency, v]) => {
-      const fx = FX[currency] ?? FX.USD;
-      return {
-        currency,
-        held: `${fx.symbol}${Math.round(v.held * fx.perUsd).toLocaleString("en-US")}`,
-        usd: usd(v.held),
-        campaigns: v.campaigns,
-      };
-    }),
+    byCurrency: await Promise.all(
+      currencies.map(async ([currency, v]) => {
+        const rate = await moneyIn(currency);
+        return {
+          currency,
+          held: rate ? `${signOf(currency)}${Math.round(v.held * rate.perUsd).toLocaleString("en-US")}` : "No rate right now",
+          usd: usd(v.held),
+          campaigns: v.campaigns,
+        };
+      }),
+    ),
     currencyTotal: {
       currencies: currencies.length,
       usd: usd(total),

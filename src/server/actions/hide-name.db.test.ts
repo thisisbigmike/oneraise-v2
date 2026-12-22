@@ -19,7 +19,7 @@ const sent: Mail[] = [];
 const afterwards: (() => unknown)[] = [];
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: slug }) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: slug }) }), headers: async () => new Headers() }));
 vi.mock("next/server", async (actual) => ({
   ...(await actual<object>()),
   connection: async () => {},

@@ -187,6 +187,51 @@ Vercel the check always says human), then counts attempts per form and client
 IP in `rate_limits`. The limits are in `guard.ts`, for example five password
 resets an hour from one connection.
 
+### Money and currencies
+
+The books are in whole US dollars. What visitors see is that amount in their own
+currency at a recent rate, rounded to three figures, so it's an estimate
+(`src/lib/currencies.ts`). `visitorMoney` (`src/server/money.ts`) settles the
+currency once per request:
+
+1. The one they picked, in the picker in the footer, on campaign pages and in
+   the donor and creator dashboards. The `or_currency` cookie keeps it for a year.
+2. The one of the country their connection is in, which Vercel looks up from the
+   IP address (`x-vercel-ip-country`).
+3. Dollars, when that country is unknown or there's no rate.
+
+The rate (`src/server/rates.ts`) is the middle of what sellers on Binance P2P ask
+for one USDT, a coin that holds at a dollar. The naira and the cedi aren't traded
+there, so they use Bybit P2P's. If neither has at least four sellers, or their
+price is nowhere near the bank market's, it's the bank market's rate, from a file
+published once a day.
+
+Rates are kept in `exchange_rates`. One older than 15 minutes is still used while
+a new one is fetched after the response, one older than 48 hours isn't used at
+all, and a currency is asked about at most every two minutes. Only the first
+visitor in a currency waits, for up to 2.5 seconds. While neither exchange
+answers, the last P2P rate stays until it's 48 hours old: the bank market's can
+be 5 to 10% away, and every amount would jump.
+
+Neither exchange has an official feed of P2P prices. These are the addresses
+their own websites read, so they can change or stop answering without notice;
+the server log then says `No KES rate from Binance`.
+
+Admin pages, emails, CSV exports, share cards and the policies stay in dollars.
+The one exception is **By currency** in the escrow ledger, which shows both.
+
+A custom donation, or a campaign's goal and stages, can be typed in another
+currency. The form turns it into whole dollars, and stages still add up to
+exactly the goal. Only the dollars are stored, plus the currency a campaign was
+typed in (`campaigns.currency`).
+
+Off Vercel nothing looks up the country, so local pages are in dollars until you
+pick a currency or send the header yourself:
+
+```bash
+curl -s -H "x-vercel-ip-country: NG" http://localhost:3000/ | grep -o "₦[0-9.,]*[MB]*" | head
+```
+
 ### Email
 
 Email goes through Resend (`src/server/mail.ts`), from
@@ -282,15 +327,16 @@ those names.
 ### Tests
 
 ```bash
-npm test          # unit tests: escrow maths, donation amounts, TOTP, encryption, passwords
+npm test          # unit tests: escrow maths, donation amounts, currencies and rates, TOTP, encryption, passwords
 ```
 
 `npm run test:db` runs real releases and refunds against a freshly seeded
 Postgres and checks the ledger still balances. It also checks who gets which
 email, that a donor who hides their name or closes their account is off the
 public pages, picture included, who can open a stage's photos and receipt and
-when, and what a campaign without escrow does with
-donations. It wipes the database it's given, so it refuses anything but one
+when, what a campaign without escrow does with donations, and that whatever
+currency people see, dollars are what's stored. The exchanges are stood in for,
+so no test asks them for a rate. It wipes the database it's given, so it refuses anything but one
 on this machine and needs `ONERAISE_TEST_DB=1`:
 
 ```bash
@@ -319,6 +365,7 @@ src/server/db.ts           Postgres pool, schema, first-run seeding, tx() helper
 src/server/seed.ts         the starting world (campaigns, people, disputes, refunds)
 src/server/domain.ts       escrow maths, milestone phases, release / refund operations
 src/server/auth.ts         database sessions (httpOnly cookie, hashed token)
+src/server/money.ts        the currency each visitor sees, at the rate from rates.ts
 src/server/queries/*       read side: turns rows into the view models pages render
 src/server/actions/*       write side: Server Actions for every form and button
 src/lib/view-models.ts     the shapes components receive
@@ -326,7 +373,9 @@ src/lib/view-models.ts     the shapes components receive
 
 - Figures are never stored: raised, backers, escrow held, refunds and payouts
   are computed from pledges, payouts and refunds on every request.
-- Money is whole US dollars; timestamps are epoch milliseconds.
+- Money is stored in whole US dollars and shown in the visitor's currency (see
+  [Money and currencies](#money-and-currencies)); timestamps are epoch
+  milliseconds.
 - Escrow is the creator's choice, made in step 3 of the campaign form and fixed
   once it's saved (`campaigns.escrow`). Without it there are no milestones, and
   everything raised counts as released, so nothing is ever held or refunded.

@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { all, get } from "../db";
+import { localMoney } from "../money";
 import { evidenceAccess, photosOf, receiptOf } from "../evidence";
 import { versioned } from "../files";
 import { donorPhotoUrl } from "../donor-photo";
@@ -30,13 +31,11 @@ import {
   dateTime,
   initialsOf,
   longDate,
-  negativeUsd,
   percent,
   plural,
   span,
   stageNumber,
   timeLeft,
-  usd,
 } from "@/lib/format";
 import type {
   CampaignWizardDraft,
@@ -124,9 +123,10 @@ export async function getCreatorShell(viewer: Viewer): Promise<CreatorShellData>
 
 async function ladderFor(c: CampaignRow, milestones: MilestoneRow[], now: number): Promise<LadderStage[]> {
   const disputes = await openDisputesByMilestone(milestones.map((m) => m.id));
+  const money = await localMoney();
   return milestones.map((m) => {
     const phase = phaseOf(m, disputes.has(m.id), now);
-    const base = { number: stageNumber(m.position), label: m.label, amount: usd(m.amount) };
+    const base = { number: stageNumber(m.position), label: m.label, amount: money(m.amount) };
     switch (phase) {
       case "released":
         return {
@@ -178,6 +178,7 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
   if (!m) return null;
   const openDispute = (await openDisputesByMilestone([m.id])).get(m.id) ?? null;
   const phase = phaseOf(m, openDispute != null, now);
+  const money = await localMoney();
   const evidence = photosOf(m);
   const gross = Math.min(m.amount, available(c));
   const fee = Math.round(gross * PLATFORM_FEE);
@@ -202,7 +203,7 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
     stageNumber: stageNumber(m.position),
     totalStages: stageNumber(milestones.length),
     label: m.label,
-    amount: usd(m.amount),
+    amount: money(m.amount),
     phase: phase === "current" ? "draft" : phase === "review" ? "review" : phase === "disputed" ? "disputed" : "awaiting",
     dueLabel,
     note: m.evidence_note,
@@ -228,9 +229,9 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
     elapsedPct: windowLength ? percent(now - m.submitted_at!, windowLength) : 0,
     disputesNote: `${count(c.backers)} donors notified · ${plural(disputes, "dispute")} raised`,
     donorCount: c.backers,
-    releasesTo: usd(gross),
-    platformFee: negativeUsd(fee),
-    landsIn: usd(gross - fee),
+    releasesTo: money(gross),
+    platformFee: money(-fee),
+    landsIn: money(gross - fee),
     payoutNote: c.payout_account
       ? `Paid to ${c.payout_account}, two working days after release.`
       : "Add a payout account in settings before this stage can release.",
@@ -252,6 +253,7 @@ async function currentStage(c: CampaignRow, milestones: MilestoneRow[], now: num
 }
 
 async function donorEntries(campaignId: number, limit: number): Promise<DonorEntry[]> {
+  const money = await localMoney();
   return (await all<{ id: number; backer_name: string; backer_location: string; photo_path: string | null; hide_name: number; amount: number; created_at: number; position: number | null }>(
     `SELECT p.id, ${DONOR_NAME}, ${DONOR_PLACE}, ${DONOR_PHOTO}, p.hide_name, p.amount, p.created_at, t.position
      FROM pledges p LEFT JOIN tiers t ON t.id = p.tier_id ${CLOSED_DONOR}
@@ -264,7 +266,7 @@ async function donorEntries(campaignId: number, limit: number): Promise<DonorEnt
     name: p.backer_name,
     photoUrl: donorPhotoUrl(p.photo_path),
     nameHidden: p.hide_name === 1,
-    amount: usd(p.amount),
+    amount: money(p.amount),
     meta: [longDate(p.created_at), p.backer_location].filter(Boolean).join(" · "),
     tier: p.position != null ? `Tier ${p.position}` : "Custom",
   }));
@@ -296,6 +298,7 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
     identityNote = `Your identity documents are more than a year old. ${c.escrow ? "Releases" : "New donations"} are on hold until you re-verify.`;
   }
 
+  const money = await localMoney();
   return {
     campaign: summary(c, now),
     launched,
@@ -303,14 +306,14 @@ export async function getCreatorOverview(viewer: Viewer): Promise<CreatorOvervie
     kycStatus: c.kyc_status,
     payoutReady: Boolean(c.payout_account),
     figures: [
-      { label: "Raised", value: usd(c.raised), meta: `${percent(c.raised, c.goal)}% of ${usd(c.goal)}` },
+      { label: "Raised", value: money(c.raised), meta: `${percent(c.raised, c.goal)}% of ${money(c.goal)}` },
       ...(c.escrow
         ? [
-            { label: "Drawn down", value: usd(c.released), meta: `${plural(releasedCount, "milestone")} released` },
-            { label: "Held in escrow", value: usd(available(c)), meta: `${plural(remaining, "stage")} remaining` },
+            { label: "Drawn down", value: money(c.released), meta: `${plural(releasedCount, "milestone")} released` },
+            { label: "Held in escrow", value: money(available(c)), meta: `${plural(remaining, "stage")} remaining` },
           ]
         : [
-            { label: "Paid to you", value: usd(c.released), meta: "Before the 2.5% fee" },
+            { label: "Paid to you", value: money(c.released), meta: "Before the 2.5% fee" },
             { label: "Held in escrow", value: "None", meta: "You chose to go without it" },
           ]),
       { label: "Donors", value: count(c.backers), meta: launched ? timeLeft(c.ends_at, now) : "Not launched" },
@@ -340,6 +343,7 @@ export async function getCreatorDonors(viewer: Viewer): Promise<{ donors: DonorE
 
 /** Without escrow every donation is a payout, listed by the day it was made. */
 async function directHistory(c: CampaignRow, now: number): Promise<PayoutEntry[]> {
+  const money = await localMoney();
   const gifts = await all<{ amount: number; created_at: number }>("SELECT amount, created_at FROM pledges WHERE campaign_id = ? ORDER BY created_at", c.id);
   const latest = new Map(gifts.map((g) => [longDate(g.created_at), g.created_at]));
   return directPayouts(gifts.map((g) => ({ day: longDate(g.created_at), amount: g.amount })))
@@ -347,9 +351,9 @@ async function directHistory(c: CampaignRow, now: number): Promise<PayoutEntry[]
       id: i,
       stage: plural(d.donations, "donation"),
       when: `Donated ${d.day}`,
-      gross: usd(d.gross),
-      fee: negativeUsd(d.fee),
-      net: usd(d.net),
+      gross: money(d.gross),
+      fee: money(-d.fee),
+      net: money(d.net),
       account: c.payout_account ?? "Payout account on file",
       status: (latest.get(d.day)! + 2 * DAY <= now ? "Paid" : "Pending") as PayoutEntry["status"],
     }))
@@ -362,6 +366,7 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
   const { active: c } = await activeCampaign(viewer);
   if (!c) return null;
   if (!c.escrow) return { history: await directHistory(c, now), next: null, escrow: false };
+  const money = await localMoney();
   const history = (await all<{ id: number; position: number; label: string; gross: number; fee: number; net: number; account: string; released_at: number; paid_at: number }>(
     `SELECT po.id, m.position, m.label, po.gross, po.fee, po.net, po.account, po.released_at, po.paid_at
      FROM payouts po JOIN milestones m ON m.id = po.milestone_id
@@ -371,9 +376,9 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
     id: p.id,
     stage: `${stageNumber(p.position)} · ${p.label}`,
     when: `Released ${longDate(p.released_at)}`,
-    gross: usd(p.gross),
-    fee: negativeUsd(p.fee),
-    net: usd(p.net),
+    gross: money(p.gross),
+    fee: money(-p.fee),
+    net: money(p.net),
     account: p.account,
     status: (p.paid_at <= now ? "Paid" : "Pending") as PayoutEntry["status"],
   }));
@@ -387,9 +392,9 @@ export async function getCreatorPayouts(viewer: Viewer): Promise<{ history: Payo
     const fee = Math.round(gross * PLATFORM_FEE);
     next = {
       stage: `${stageNumber(m.position)} · ${m.label}`,
-      gross: usd(gross),
-      fee: negativeUsd(fee),
-      net: usd(gross - fee),
+      gross: money(gross),
+      fee: money(-fee),
+      net: money(gross - fee),
       note:
         phase === "current"
           ? "Submit this stage's evidence to open the 72-hour window."
