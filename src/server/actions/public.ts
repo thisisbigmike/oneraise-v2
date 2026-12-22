@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { get, run } from "../db";
+import { get, run, tx } from "../db";
 import { getViewer } from "../auth";
 import { acceptsPledges, campaignBySlug } from "../domain";
 import { guardForm } from "../guard";
@@ -53,23 +53,33 @@ export async function createPledge(_prev: ActionState, formData: FormData): Prom
     "SELECT name, country, card_label FROM users WHERE id = ?",
     viewer.id,
   ))!;
-  const pledge = await run(
-    `INSERT INTO pledges (campaign_id, user_id, tier_id, backer_name, backer_location, amount, card_label, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-    c.id,
-    viewer.id,
-    tierId,
-    user.name,
-    user.country,
-    amount,
-    user.card_label,
-    Date.now(),
-  );
+  /*
+   * The box says "Don't show my name on the campaign page", so ticking it also
+   * hides what they gave to this campaign before. Leaving it unticked never
+   * shows an earlier donation they had hidden.
+   */
+  const hideName = formData.get("hideName") != null;
+  const pledge = await tx(async () => {
+    if (hideName) await run("UPDATE pledges SET hide_name = 1 WHERE user_id = ? AND campaign_id = ?", viewer.id, c.id);
+    return run(
+      `INSERT INTO pledges (campaign_id, user_id, tier_id, backer_name, backer_location, amount, card_label, created_at, hide_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      c.id,
+      viewer.id,
+      tierId,
+      user.name,
+      user.country,
+      amount,
+      user.card_label,
+      Date.now(),
+      hideName ? 1 : 0,
+    );
+  });
   after(() => notifyPledge(pledge.lastId!));
   revalidatePath("/", "layout");
   return {
     ok: true,
-    message: `Your ${usd(amount)} donation to ${c.title} is in. It's charged when funding closes and released one stage at a time.`,
+    message: `Your ${usd(amount)} donation to ${c.title} is in.${hideName ? " This page shows it as Anonymous." : ""} It's charged when funding closes and released one stage at a time.`,
   };
 }
 

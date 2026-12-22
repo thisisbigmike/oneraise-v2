@@ -24,7 +24,9 @@ function ProfileCard({ data }: { data: DonorSettingsData }) {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <Avatar initials={data.initials} size={56} fontSize={17} />
             <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-              Your name and what you give show on a campaign&apos;s page. Its creator also sees your country. Nobody there sees your email.
+              Your name and what you give show on a campaign&apos;s page, unless you hide your name in{" "}
+              <Link href="/donor/donations">Your donations</Link>. Its creator always sees your name and country. Nobody there sees your
+              email.
             </span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>

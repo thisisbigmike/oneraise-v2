@@ -122,6 +122,8 @@ export interface Backer {
   id: number;
   initials: string;
   name: string;
+  /** The donor hid their name or closed their account, so `name` isn't theirs. */
+  anonymous: boolean;
   amount: string;
 }
 
@@ -180,6 +182,8 @@ export interface CampaignViewerState {
   homeHref: string;
   following: boolean;
   pledgedTotal: string | null;
+  /** They have donated here, and the page shows every one of those as Anonymous. */
+  nameHidden: boolean;
 }
 
 /** The campaign card the auth screens carry through sign in and sign up. */
@@ -238,6 +242,8 @@ export interface DonorPledge {
   released: string;
   refunded: string;
   stageNote: string;
+  /** The campaign's page shows everything they gave to it as Anonymous. */
+  nameHidden: boolean;
 }
 
 export interface DonorFigures {
@@ -381,6 +387,8 @@ export interface DonorEntry {
   id: number;
   initials: string;
   name: string;
+  /** Only the creator sees `name`; the campaign's page says Anonymous. */
+  nameHidden: boolean;
   amount: string;
   meta: string;
   tier: string;

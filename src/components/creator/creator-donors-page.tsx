@@ -104,6 +104,9 @@ function Body({ donors, total, compact }: { donors: DonorEntry[]; total: number;
               <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
                 {d.meta}
               </span>
+              {d.nameHidden && (
+                <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>Name hidden from the public</span>
+              )}
             </div>
             <span className="numeric" style={{ fontSize: 14, fontWeight: 600, flexShrink: 0 }}>
               {d.amount}

@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useActionState, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { FieldError, SubmitButton } from "@/components/ui/form-status";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MilestoneTrack } from "@/components/campaign/milestone-track";
 import { MilestoneListMobile } from "@/components/campaign/milestone-list-mobile";
 import { DonorShell, type ShellAccount } from "@/components/donor/donor-shell";
+import { setNameHidden } from "@/server/actions/donor";
 import type { DonorPledge } from "@/lib/view-models";
 
 type Filter = "all" | "live" | "funded" | "refunded";
@@ -22,6 +24,27 @@ function matches(filter: Filter, p: DonorPledge) {
   if (filter === "live") return p.status === "live" || p.status === "expiring" || p.status === "paused";
   if (filter === "refunded") return p.status === "refunded" || p.status === "failed";
   return p.status === filter;
+}
+
+/** Whether the campaign's page shows the donor's name, and the button to change that. */
+function NameOnPage({ pledge, compact, style }: { pledge: DonorPledge; compact?: boolean; style: CSSProperties }) {
+  const [state, action] = useActionState(setNameHidden, {});
+  return (
+    <form action={action} style={style}>
+      <input type="hidden" name="campaign" value={pledge.id} />
+      <input type="hidden" name="visibility" value={pledge.nameHidden ? "show" : "hide"} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: compact ? "space-between" : undefined, gap: 8 }}>
+        <span role="status" style={{ fontSize: 13, lineHeight: 1.45, color: "hsl(var(--muted-foreground))" }}>
+          {pledge.nameHidden ? "The campaign page shows you as Anonymous." : "Your name shows on the campaign page."}
+        </span>
+        <SubmitButton className="ms-btn ms-btn--ghost ms-btn--sm" style={{ flexShrink: 0 }} pendingLabel="Saving…">
+          {pledge.nameHidden ? "Show my name" : "Hide my name"}
+          <span className="sr-only"> on {pledge.campaign}</span>
+        </SubmitButton>
+      </div>
+      <FieldError message={state.error} />
+    </form>
+  );
 }
 
 function Body({ pledges, compact }: { pledges: DonorPledge[]; compact?: boolean }) {
@@ -86,69 +109,62 @@ function Body({ pledges, compact }: { pledges: DonorPledge[]; compact?: boolean 
         )}
         {rows.map((p, i) =>
           compact ? (
-            <Link
+            <div
               key={p.id}
-              href={`/campaigns/${p.campaignSlug}`}
               style={{
                 border: "1px solid hsl(var(--border))",
                 borderRadius: "var(--radius-lg)",
                 background: "hsl(var(--surface))",
-                padding: 16,
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                color: "inherit",
-                textDecoration: "none",
               }}
             >
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-                <span className="font-display" style={{ fontSize: 17, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em" }}>
-                  {p.campaign}
+              <Link
+                href={`/campaigns/${p.campaignSlug}`}
+                style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12, color: "inherit", textDecoration: "none" }}
+              >
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                  <span className="font-display" style={{ fontSize: 17, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em" }}>
+                    {p.campaign}
+                  </span>
+                  <StatusBadge status={p.status} />
+                </div>
+                <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+                  {p.creator} · {p.location}
                 </span>
-                <StatusBadge status={p.status} />
-              </div>
-              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                {p.creator} · {p.location}
-              </span>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <MilestoneListMobile milestones={p.milestones} />
-              </div>
-              <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                {p.pledgedLabel} · {p.stageNote}
-              </span>
-            </Link>
-          ) : (
-            <Link
-              key={p.id}
-              href={`/campaigns/${p.campaignSlug}`}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 20,
-                padding: "18px 20px",
-                borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))",
-                color: "inherit",
-                textDecoration: "none",
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: "0 1 300px", minWidth: 200 }}>
-                <span style={{ fontSize: 15, fontWeight: 600 }}>{p.campaign}</span>
-                <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-                  {p.pledgedLabel}
-                </span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <MilestoneListMobile milestones={p.milestones} />
+                </div>
                 <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                  {p.inEscrow} in escrow · {p.released} released
+                  {p.pledgedLabel} · {p.stageNote}
                 </span>
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                {p.milestones.length > 0 ? (
-                  <MilestoneTrack milestones={p.milestones} />
-                ) : (
-                  <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>No stages defined</span>
-                )}
-              </div>
-              <StatusBadge status={p.status} />
-            </Link>
+              </Link>
+              <NameOnPage compact pledge={p} style={{ padding: "8px 4px 8px 16px", borderTop: "1px solid hsl(var(--border))" }} />
+            </div>
+          ) : (
+            <div key={p.id} style={{ borderBottom: i === rows.length - 1 ? undefined : "1px solid hsl(var(--border))" }}>
+              <Link
+                href={`/campaigns/${p.campaignSlug}`}
+                style={{ display: "flex", alignItems: "center", gap: 20, padding: "18px 20px 8px", color: "inherit", textDecoration: "none" }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: "0 1 300px", minWidth: 200 }}>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>{p.campaign}</span>
+                  <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
+                    {p.pledgedLabel}
+                  </span>
+                  <span className="numeric" style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+                    {p.inEscrow} in escrow · {p.released} released
+                  </span>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {p.milestones.length > 0 ? (
+                    <MilestoneTrack milestones={p.milestones} />
+                  ) : (
+                    <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>No stages defined</span>
+                  )}
+                </div>
+                <StatusBadge status={p.status} />
+              </Link>
+              <NameOnPage pledge={p} style={{ padding: "0 20px 12px" }} />
+            </div>
           ),
         )}
       </div>

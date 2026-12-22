@@ -470,6 +470,8 @@ const MIGRATIONS = [
   // Sign in with Google: the Google account's stable id (src/server/google.ts).
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT",
   "CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub)",
+  // The donor asked to be "Anonymous" on the campaign page (PUBLIC_DONOR in src/server/domain.ts).
+  "ALTER TABLE pledges ADD COLUMN IF NOT EXISTS hide_name BIGINT NOT NULL DEFAULT 0",
 ];
 
 /**

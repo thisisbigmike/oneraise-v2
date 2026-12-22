@@ -726,7 +726,14 @@ export function CreatorWorkbench({
           {data.recentDonors.map((d) => (
             <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 20px", borderBottom: "1px solid hsl(var(--border))" }}>
               <Avatar initials={d.initials} size={32} fontSize={12} />
-              <span style={{ fontSize: 14, fontWeight: 500, width: 200, flexShrink: 0 }}>{d.name}</span>
+              <span style={{ fontSize: 14, fontWeight: 500, width: 200, flexShrink: 0 }}>
+                {d.name}
+                {d.nameHidden && (
+                  <span style={{ display: "block", fontSize: 12, fontWeight: 400, color: "hsl(var(--muted-foreground))" }}>
+                    Name hidden from the public
+                  </span>
+                )}
+              </span>
               <span className="numeric" style={{ fontSize: 14, fontWeight: 600, width: 80, flexShrink: 0 }}>
                 {d.amount}
               </span>
