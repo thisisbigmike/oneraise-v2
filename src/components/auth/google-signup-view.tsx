@@ -4,10 +4,10 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { CampaignContextPanel } from "@/components/auth/context-panel";
+import { CountryField } from "@/components/auth/country-field";
+import { PhotoPicker } from "@/components/account/photo-picker";
 import { RoleFork, type Role } from "@/components/auth/signup-view";
 import { FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
-import { Select } from "@/components/ui/select";
-import { COUNTRY_NAMES } from "@/lib/countries";
 import { finishGoogleSignUp } from "@/server/actions/auth";
 import type { ContextCampaign } from "@/lib/view-models";
 
@@ -17,6 +17,7 @@ export function GoogleSignUpView({
   firstName,
   lastName,
   initialRole,
+  country,
   campaign,
   viewing,
 }: {
@@ -24,6 +25,8 @@ export function GoogleSignUpView({
   firstName: string;
   lastName: string;
   initialRole: Role;
+  /** Where the visitor seems to be, when accounts can be opened there. */
+  country: string | null;
   campaign: ContextCampaign | null;
   /** They started from a campaign page, which `campaign` is. */
   viewing: boolean;
@@ -71,6 +74,14 @@ export function GoogleSignUpView({
       <form action={action} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <input type="hidden" name="role" value={role} />
         <RoleFork role={role} setRole={setRole} />
+        {role === "donor" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <span style={{ fontSize: 14, fontWeight: 500 }}>
+              Profile picture <span style={{ fontWeight: 400, color: "hsl(var(--muted-foreground))" }}>(optional)</span>
+            </span>
+            <PhotoPicker id="gs-photo" saved={null} note="Shows beside your name on campaigns you donate to." error={errors.photo} />
+          </div>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <label htmlFor="gs-first-name" style={{ fontSize: 14, fontWeight: 500 }}>
@@ -107,23 +118,7 @@ export function GoogleSignUpView({
             <FieldError message={errors.lastName} />
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <label htmlFor="gs-country" style={{ fontSize: 14, fontWeight: 500 }}>
-            Country of residence
-          </label>
-          <Select
-            id="gs-country"
-            name="country"
-            options={COUNTRY_NAMES}
-            defaultValue={state.values?.country ?? COUNTRY_NAMES[0]}
-            aria-describedby="gs-country-note"
-            style={{ height: "var(--control-h-lg)" }}
-          />
-          <span id="gs-country-note" style={{ fontSize: 12, lineHeight: 1.5, color: "hsl(var(--muted-foreground))" }}>
-            Sets the currency you donate in and the campaigns you are eligible to fund. Raising funds later needs this to match your payout account.
-          </span>
-          <FieldError message={errors.country} />
-        </div>
+        <CountryField id="gs-country" detected={country} chosen={state.values?.country} error={errors.country} />
 
         <label htmlFor="gs-terms" style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", marginTop: 4 }}>
           <input id="gs-terms" name="terms" type="checkbox" required style={{ marginTop: 3, flexShrink: 0 }} />

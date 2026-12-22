@@ -1,0 +1,26 @@
+.controls {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.button {
+  cursor: pointer;
+}
+
+.input:focus-visible + .button {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}

@@ -12,14 +12,14 @@ import { guardForm } from "../guard";
 import { sendResetEmail, sendUnlockEmail, sendVerifyEmail } from "../notify";
 import { isTrustedDevice, startChallenge, twoFactorUser } from "../two-factor";
 import { clearPendingSignUp, pendingSignUp } from "../google";
+import { readPhoto, setDonorPhoto } from "../donor-photo";
 import { HOUR, MINUTE, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
+import { COUNTRY_NAMES } from "@/lib/countries";
+import { PHOTO_PROBLEM } from "@/lib/donor-photo";
 import type { ActionState } from "@/lib/view-models";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const COUNTRIES = [
-  "Nigeria", "Ghana", "Kenya", "South Africa", "United Kingdom", "Ireland", "United States", "Canada", "Germany", "India",
-];
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -78,13 +78,15 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const country = text(formData.get("country"));
   const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
   const role = formData.get("role") === "creator" ? "creator" : "donor";
+  const photo = role === "donor" ? readPhoto(formData.get("photo")) : null;
   const next = safeNext(formData.get("next"));
 
   const fieldErrors: Record<string, string> = {};
   if (!firstName) fieldErrors.firstName = "Enter your first name.";
   if (!lastName) fieldErrors.lastName = "Enter your last name.";
   if (!EMAIL.test(email)) fieldErrors.email = "Enter a valid email address.";
-  if (!COUNTRIES.includes(country)) fieldErrors.country = "Choose your country of residence.";
+  if (!COUNTRY_NAMES.includes(country)) fieldErrors.country = "Choose your country of residence.";
+  if (photo?.kind === "invalid") fieldErrors.photo = PHOTO_PROBLEM;
   const problem = passwordProblem(password);
   if (problem) fieldErrors.password = problem;
   if (formData.get("terms") !== "on") fieldErrors.terms = "Agree to the terms to create an account.";
@@ -97,6 +99,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   if (Object.keys(fieldErrors).length) return { fieldErrors, values: { firstName, lastName, email, country } };
 
   const userId = await createAccount({ email, passwordHash: hashPassword(password), name, country, role, googleSub: null });
+  if (photo?.kind === "new") await addFirstPhoto(userId, photo.bytes);
   const verifyToken = await issueToken(userId, "verify", 30 * MINUTE);
   after(() => sendVerifyEmail({ name, email }, verifyToken));
   await createSession(userId);
@@ -141,6 +144,11 @@ async function createAccount(a: { email: string; passwordHash: string; name: str
   });
 }
 
+/** The account exists by now, so a failed upload costs them the picture, not the sign-up. */
+async function addFirstPhoto(userId: number, bytes: Buffer) {
+  await setDonorPhoto(userId, bytes).catch((error) => console.error("Saving a sign-up picture failed", error));
+}
+
 /**
  * The rest of a sign-up that started with Google (/signup/google): Google has
  * verified the email; this asks for country, role and the terms. The account
@@ -154,11 +162,13 @@ export async function finishGoogleSignUp(_prev: ActionState, formData: FormData)
   const name = `${firstName} ${lastName}`;
   const country = text(formData.get("country"));
   const role = formData.get("role") === "creator" ? "creator" : "donor";
+  const photo = role === "donor" ? readPhoto(formData.get("photo")) : null;
 
   const fieldErrors: Record<string, string> = {};
   if (!firstName) fieldErrors.firstName = "Enter your first name.";
   if (!lastName) fieldErrors.lastName = "Enter your last name.";
-  if (!COUNTRIES.includes(country)) fieldErrors.country = "Choose your country of residence.";
+  if (!COUNTRY_NAMES.includes(country)) fieldErrors.country = "Choose your country of residence.";
+  if (photo?.kind === "invalid") fieldErrors.photo = PHOTO_PROBLEM;
   if (formData.get("terms") !== "on") fieldErrors.terms = "Agree to the terms to create an account.";
   const values = { firstName, lastName, country, role };
   const blocked = await guardForm("sign-up");
@@ -178,6 +188,7 @@ export async function finishGoogleSignUp(_prev: ActionState, formData: FormData)
     role,
     googleSub: pending.sub,
   });
+  if (photo?.kind === "new") await addFirstPhoto(userId, photo.bytes);
   await clearPendingSignUp();
   await createSession(userId);
   revalidatePath("/", "layout");

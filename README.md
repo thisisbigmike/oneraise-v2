@@ -147,13 +147,20 @@ DELETE FROM recovery_codes WHERE user_id = (SELECT id FROM users WHERE email = '
 
 ### Files
 
-Uploaded images (campaign photos, creator profile and cover pictures) are kept
-in a private Vercel Blob store, not in the database: `oneraise-files` for
-Production, `oneraise-files-dev` for Preview and Development, chosen by
-`BLOB_READ_WRITE_TOKEN`. Rows store only the file's pathname
+Uploaded images (campaign photos, creator profile and cover pictures, donors'
+profile pictures) are kept in a private Vercel Blob store, not in the database:
+`oneraise-files` for Production, `oneraise-files-dev` for Preview and
+Development, chosen by `BLOB_READ_WRITE_TOKEN`. Rows store only the file's pathname
 (`src/server/files.ts`). `/campaign-image/…` and `/creator-image/…` stream them,
 with a version in the URL so browsers can cache each one for good. Images saved
 before this change are moved to Blob at startup.
+
+A donor can add a picture when they sign up, and change or remove it in Account
+settings (`src/server/donor-photo.ts`). The browser crops it to a 256-pixel
+square first, which also drops the location a phone writes into its photos.
+`/donor-image/…` serves it by the file's random name, only while it's the
+account's current picture. It shows wherever the donor's name does, so hiding
+their name hides it too. Admins can take one down in Admin → Users.
 
 Identity documents (photo ID, address proof, bank statement) go from the
 creator's browser straight into the same private store, under
@@ -272,7 +279,7 @@ npm test          # unit tests: escrow maths, donation amounts, TOTP, encryption
 `npm run test:db` runs real releases and refunds against a freshly seeded
 Postgres and checks the ledger still balances. It also checks who gets which
 email, and that a donor who hides their name or closes their account is off the
-public pages. It wipes the database it's given, so it refuses anything but one
+public pages, picture included. It wipes the database it's given, so it refuses anything but one
 on this machine and needs `ONERAISE_TEST_DB=1`:
 
 ```bash

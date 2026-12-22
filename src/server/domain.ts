@@ -193,14 +193,17 @@ export const OPEN_DISPUTE = "status IN ('new', 'in_review', 'awaiting_creator')"
  * For queries over `pledges p` whose donors are shown to anyone but staff.
  * Closing an account takes the donor's name and country off every page; the
  * donation record itself keeps them. A donor can also hide their name
- * (`hide_name`), which only changes what the public sees: DONOR_NAME and
- * DONOR_PLACE are for the campaign's creator, PUBLIC_DONOR for everyone else.
+ * (`hide_name`), which only changes what the public sees: DONOR_NAME,
+ * DONOR_PLACE and DONOR_PHOTO are for the campaign's creator, PUBLIC_DONOR for
+ * everyone else. A donor's picture goes wherever their name does.
  */
 export const CLOSED_DONOR = "LEFT JOIN users closed ON closed.id = p.user_id AND closed.email LIKE '%@deleted.invalid'";
 export const DONOR_NAME = "COALESCE(closed.name, p.backer_name) AS backer_name";
 export const DONOR_PLACE = "CASE WHEN closed.id IS NULL THEN p.backer_location ELSE '' END AS backer_location";
+export const DONOR_PHOTO = "(SELECT photo_path FROM users WHERE id = p.user_id) AS photo_path";
 export const PUBLIC_DONOR = `CASE WHEN p.hide_name = 1 THEN 'Anonymous' ELSE COALESCE(closed.name, p.backer_name) END AS backer_name,
-  (p.hide_name = 1 OR closed.id IS NOT NULL) AS anonymous`;
+  (p.hide_name = 1 OR closed.id IS NOT NULL) AS anonymous,
+  (SELECT photo_path FROM users WHERE id = p.user_id AND p.hide_name = 0) AS photo_path`;
 
 export const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 

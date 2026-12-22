@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { LocationAutocomplete } from "@/components/ui/location-autocomplete";
 import { CampaignArtwork } from "@/components/campaign/campaign-artwork";
 import { CAMPAIGN_CATEGORIES, CAMPAIGN_CURRENCIES, WHOLE_PROJECT_STAGE } from "@/lib/campaign-options";
+import { toJpegDataUrl } from "@/lib/image-file";
 import type { CampaignWizardDraft } from "@/lib/view-models";
 import uploadStyles from "./campaign-image-upload.module.css";
 
@@ -67,44 +68,6 @@ function Field({
       {children}
     </div>
   );
-}
-
-async function prepareCampaignImage(file: File): Promise<string> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("Choose a JPG, PNG, or WebP image.");
-  }
-  if (file.size > 12 * 1024 * 1024) throw new Error("Choose an image smaller than 12 MB.");
-
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) {
-    bitmap.close();
-    throw new Error("This image could not be prepared. Try another image.");
-  }
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (result) => result ? resolve(result) : reject(new Error("This image could not be prepared. Try another image.")),
-      "image/jpeg",
-      0.82,
-    );
-  });
-  if (blob.size > 800 * 1024) throw new Error("This image is still too large after resizing. Choose a smaller image.");
-
-  return await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("This image could not be read."));
-    reader.onerror = () => reject(new Error("This image could not be read."));
-    reader.readAsDataURL(blob);
-  });
 }
 
 export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWizardDraft | null }) {
@@ -382,7 +345,7 @@ export function CreateCampaignPage({ initialDraft }: { initialDraft: CampaignWiz
                       }
                       setImageFileName(file.name);
                       try {
-                        setImageData(await prepareCampaignImage(file));
+                        setImageData(await toJpegDataUrl(file, { maxSide: 1600, maxBytes: 800 * 1024 }));
                       } catch (error) {
                         setImageData("");
                         setImageError(error instanceof Error ? error.message : "This image could not be prepared.");

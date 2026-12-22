@@ -10,7 +10,7 @@ export default async function DonorRefunds() {
   const [{ figure, refunds }, reviewCount] = await Promise.all([getDonorRefunds(viewer), getReviewCount(viewer)]);
   return (
     <DonorRefundsPage
-      account={{ initials: viewer.initials, name: viewer.displayName, roleLabel: viewer.roleLabel }}
+      account={{ initials: viewer.initials, photoUrl: viewer.photoUrl, name: viewer.displayName, roleLabel: viewer.roleLabel }}
       figure={figure}
       refunds={refunds}
       reviewCount={reviewCount}

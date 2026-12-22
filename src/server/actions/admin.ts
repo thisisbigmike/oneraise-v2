@@ -6,6 +6,7 @@ import { all, get, run, tx } from "../db";
 import { clientIp, getViewer } from "../auth";
 import { PREVIEW_LINKS, issueToken, lockedUntil } from "../account";
 import { clearTwoFactor } from "../two-factor";
+import { setDonorPhoto } from "../donor-photo";
 import { notifyPayoutCleared, notifyRefund, notifyStageReleased, sendResetEmail } from "../notify";
 import {
   DISPUTE_DEADLINE,
@@ -431,6 +432,17 @@ export async function setSuspended(_prev: ActionState, formData: FormData): Prom
       await audit(actor, "Account", `${user.name} · ${suspend ? "suspended" : "reinstated"}`, suspend ? "Sign-in blocked. Escrow unaffected." : "Suspension lifted.", null);
     });
     return { ok: true, message: suspend ? `${user.name} is suspended and signed out everywhere.` : `${user.name} can sign in again.` };
+  });
+}
+
+/** For a picture that shouldn't be on the site: it comes off every page straight away. */
+export async function removePhoto(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return guarded(async () => {
+    const actor = await staff("users");
+    const user = await targetUser(formData, actor);
+    await setDonorPhoto(user.id, null);
+    await audit(actor, "Account", `${user.name} · profile picture removed`, "Removed from every page by support.", null);
+    return { ok: true, message: `${user.name}'s profile picture is off the site.` };
   });
 }
 

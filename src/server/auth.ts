@@ -4,8 +4,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { get, run } from "./db";
+import { donorPhotoUrl } from "./donor-photo";
 import { DAY, initialsOf } from "@/lib/format";
 import { homeFor } from "@/lib/roles";
+import { countryFromCode } from "@/lib/countries";
 import type { Role, Viewer } from "@/lib/view-models";
 import { ALL_PERMISSIONS, parsePermissions, type AdminPermission } from "@/lib/admin-permissions";
 
@@ -26,6 +28,11 @@ export async function clientIp(): Promise<string> {
   const h = await headers();
   const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || h.get("x-real-ip") || "local";
+}
+
+/** The country this visitor's connection is in, which Vercel looks up from its IP address. Null off Vercel, and where accounts can't be opened. */
+export async function visitorCountry(): Promise<string | null> {
+  return countryFromCode((await headers()).get("x-vercel-ip-country"));
 }
 
 export async function createSession(userId: number): Promise<void> {
@@ -75,6 +82,7 @@ interface SessionRow {
   two_factor: number;
   email_verified_at: number | null;
   suspended_at: number | null;
+  photo_path: string | null;
   expires_at: number;
   creator_id: number | null;
   creator_name: string | null;
@@ -85,7 +93,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const row = await get<SessionRow>(
-    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.admin_permissions, u.two_factor, u.email_verified_at, u.suspended_at, s.expires_at,
+    `SELECT u.id, u.email, u.name, u.role, u.staff_title, u.manages_admins, u.admin_permissions, u.two_factor, u.email_verified_at, u.suspended_at, u.photo_path, s.expires_at,
             c.id AS creator_id, c.name AS creator_name, c.initials AS creator_initials
      FROM sessions s
      JOIN users u ON u.id = s.user_id
@@ -104,6 +112,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     creatorId: row.creator_id,
     displayName: isCreator ? row.creator_name! : row.name,
     initials: isCreator ? row.creator_initials! : initialsOf(row.name),
+    photoUrl: row.role === "donor" ? donorPhotoUrl(row.photo_path) : null,
     emailVerified: row.email_verified_at != null,
     managesAdmins: row.role === "admin" && row.manages_admins === 1,
     twoFactor: row.two_factor === 1,

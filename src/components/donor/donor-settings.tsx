@@ -3,9 +3,9 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { Avatar } from "@/components/ui/avatar";
 import { ActionMessage, FieldError, FormError, SubmitButton } from "@/components/ui/form-status";
 import { Card, NotificationsForm, SecurityCard } from "@/components/account/account-forms";
+import { PhotoPicker } from "@/components/account/photo-picker";
 import { DonorShell, type ShellAccount } from "@/components/donor/donor-shell";
 import { COUNTRIES, COUNTRY_NAMES } from "@/lib/countries";
 import { closeAccount, updateDonorProfile } from "@/server/actions/donor";
@@ -16,19 +16,26 @@ import { Select } from "@/components/ui/select";
 function ProfileCard({ data }: { data: DonorSettingsData }) {
   const [state, action] = useActionState(updateDonorProfile, {});
   const [country, setCountry] = useState(data.country);
+  const [discards, setDiscards] = useState(0);
   const currency = COUNTRIES.find((c) => c.name === country)?.currency ?? data.currencyLabel;
   return (
     <Card title="Profile">
       <form action={action}>
         <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <Avatar initials={data.initials} size={56} fontSize={17} />
-            <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-              Your name and what you give show on a campaign&apos;s page, unless you hide your name in{" "}
-              <Link href="/donor/donations">Your donations</Link>. Its creator always sees your name and country. Nobody there sees your
-              email.
-            </span>
-          </div>
+          <PhotoPicker
+            // Saving or discarding starts it afresh from the picture on file.
+            key={`${data.photoUrl}:${discards}`}
+            id="st-photo"
+            saved={data.photoUrl}
+            initials={data.initials}
+            note="A JPG, PNG or WebP. We keep the middle square."
+            error={state.fieldErrors?.photo}
+          />
+          <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
+            Your name, picture and what you give show on a campaign&apos;s page, unless you hide your name in{" "}
+            <Link href="/donor/donations">Your donations</Link>. Its creator always sees your name, picture and country. Nobody there sees
+            your email.
+          </span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label htmlFor="st-name" style={{ fontSize: 14, fontWeight: 500 }}>
@@ -98,7 +105,11 @@ function ProfileCard({ data }: { data: DonorSettingsData }) {
             <SubmitButton className="ms-btn ms-btn--primary ms-btn--md" pendingLabel="Saving…">
               Save changes
             </SubmitButton>
-            <button type="reset" className="ms-btn ms-btn--ghost ms-btn--md" onClick={() => setCountry(data.country)}>
+            <button type="reset" className="ms-btn ms-btn--ghost ms-btn--md" onClick={() => {
+                setCountry(data.country);
+                setDiscards((n) => n + 1);
+              }}
+            >
               Discard
             </button>
           </div>
@@ -161,7 +172,7 @@ function CloseCard({ data }: { data: DonorSettingsData }) {
           <span style={{ fontSize: 14, fontWeight: 500 }}>Close your account</span>
           <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
             {data.canClose
-              ? "Nothing you donated is still held. Closing removes your email, takes your name off every page and signs you out."
+              ? "Nothing you donated is still held. Closing removes your email and picture, takes your name off every page and signs you out."
               : `Blocked while ${data.escrowHeld} sits in escrow. Available once every milestone you fund has settled.`}
           </span>
         </div>

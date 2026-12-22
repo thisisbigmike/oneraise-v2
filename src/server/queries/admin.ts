@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { all, get } from "../db";
 import { versioned } from "../files";
+import { donorPhotoUrl } from "../donor-photo";
 import { unseal } from "../secret-box";
 import { lockedUntil } from "../account";
 import {
@@ -644,8 +645,9 @@ export async function searchUsers(q: string, role: UserRoleFilter = "all"): Prom
     created_at: number;
     last_sign_in_at: number | null;
     suspended_at: number | null;
+    photo_path: string | null;
   }>(
-    `SELECT id, name, email, role, manages_admins, created_at, last_sign_in_at, suspended_at FROM users
+    `SELECT id, name, email, role, manages_admins, created_at, last_sign_in_at, suspended_at, photo_path FROM users
      WHERE ${match}${role === "all" ? "" : " AND role = ?"}
      ORDER BY ${term ? "(email = ?) DESC, " : ""}created_at DESC LIMIT ?`,
     ...matchParams,
@@ -667,6 +669,7 @@ export async function searchUsers(q: string, role: UserRoleFilter = "all"): Prom
       id: u.id,
       name: u.name,
       initials: initialsOf(u.name),
+      photoUrl: donorPhotoUrl(u.photo_path),
       email: u.email,
       role: u.role[0].toUpperCase() + u.role.slice(1),
       managesAdmins: u.role === "admin" && u.manages_admins === 1,
@@ -695,6 +698,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
     manages_admins: number;
     admin_permissions: string | null;
     google_sub: string | null;
+    photo_path: string | null;
     last_sign_in_at: number | null;
   }>("SELECT * FROM users WHERE id = ?", userId);
   if (!u) return null;
@@ -743,6 +747,7 @@ export async function getUserProfile(userId: number): Promise<UserProfileData | 
   return {
     id: u.id,
     initials: initialsOf(u.name),
+    photoUrl: donorPhotoUrl(u.photo_path),
     name: u.name,
     email: u.email,
     joined: longDate(u.created_at),

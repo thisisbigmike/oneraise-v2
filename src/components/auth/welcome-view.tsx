@@ -20,6 +20,7 @@ const CREATOR_STEPS = [
 export function WelcomeView({
   firstName,
   initials,
+  photoUrl,
   role,
   next,
   campaign,
@@ -28,6 +29,7 @@ export function WelcomeView({
 }: {
   firstName: string;
   initials: string;
+  photoUrl: string | null;
   role: "donor" | "creator" | "admin";
   next: string | null;
   campaign: ContextCampaign | null;
@@ -56,10 +58,10 @@ export function WelcomeView({
               Verify your email
             </Link>
           )}
-          <Avatar initials={initials} size={36} fontSize={13} />
+          <Avatar initials={initials} photoUrl={photoUrl} size={36} fontSize={13} />
         </div>
       }
-      mobileTopBarRight={<Avatar initials={initials} size={32} fontSize={12} />}
+      mobileTopBarRight={<Avatar initials={initials} photoUrl={photoUrl} size={32} fontSize={12} />}
       contextPanel={
         <CampaignContextPanel
           eyebrow={next ? "Waiting for you" : "Open now"}

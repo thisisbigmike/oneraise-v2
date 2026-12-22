@@ -1,22 +1,24 @@
+import Image from "next/image";
+
 export function BackerStack({
-  initials,
+  backers,
   totalCount,
   max = 5,
   size = "md",
 }: {
-  initials: string[];
+  backers: { id: number; initials: string; photoUrl: string | null }[];
   totalCount: number;
   max?: number;
   size?: "sm" | "md";
 }) {
-  const shown = initials.slice(0, max);
+  const shown = backers.slice(0, max);
   const extra = totalCount - shown.length;
   return (
     <div className={`ms-backers ms-backers--${size}`}>
       <div className="ms-backers__list">
-        {shown.map((initial, i) => (
-          <span key={i} className="ms-backers__face">
-            {initial}
+        {shown.map((b) => (
+          <span key={b.id} className="ms-backers__face">
+            {b.photoUrl ? <Image src={b.photoUrl} alt="" width={32} height={32} unoptimized /> : b.initials}
           </span>
         ))}
         {extra > 0 && <span className="ms-backers__more">+{extra}</span>}

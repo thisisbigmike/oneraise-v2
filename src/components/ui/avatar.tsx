@@ -1,14 +1,20 @@
 import type { CSSProperties } from "react";
+import Image from "next/image";
+import { Icon } from "@/components/ui/icon";
 
-/** Sage-fill initials circle, the system's stand-in for a photo, used for
- *  donors, creators and account chips throughout. */
+/** A person's picture, or a sage circle with their initials when there isn't
+ *  one. Used for donors, creators and account chips throughout. The name is
+ *  always written beside it, so the picture itself is decorative. */
 export function Avatar({
   initials,
+  photoUrl,
   size = 32,
   fontSize,
   style,
 }: {
-  initials: string;
+  /** Without them, or a picture, it's a plain outline of a person. */
+  initials?: string;
+  photoUrl?: string | null;
   size?: number;
   fontSize?: number;
   style?: CSSProperties;
@@ -27,10 +33,15 @@ export function Avatar({
         fontWeight: 600,
         color: "hsl(var(--primary-hover))",
         flexShrink: 0,
+        overflow: "hidden",
         ...style,
       }}
     >
-      {initials}
+      {photoUrl ? (
+        <Image src={photoUrl} alt="" width={size} height={size} unoptimized style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      ) : (
+        (initials ?? <Icon name="user" size={Math.round(size * 0.45)} />)
+      )}
     </span>
   );
 }

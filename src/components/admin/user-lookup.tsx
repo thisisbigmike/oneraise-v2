@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionMessage, FieldError, SubmitButton } from "@/components/ui/form-status";
-import { clearPayoutAccount, resetTwoFactor, sendResetFor, setAdmin, setAdminAccess, setSuspended, unlockSignIn } from "@/server/actions/admin";
+import { clearPayoutAccount, removePhoto, resetTwoFactor, sendResetFor, setAdmin, setAdminAccess, setSuspended, unlockSignIn } from "@/server/actions/admin";
 import { AdminAccessPanel, GrantAdminForm } from "./admin-access";
 import type { UserProfileData, UserRoleFilter, UserSearchData } from "@/lib/view-models";
 import dash from "@/styles/dashboard.module.css";
@@ -60,7 +60,8 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
   const [accessState, saveAccess] = useActionState(setAdminAccess, {});
   const [unlockState, unlock] = useActionState(unlockSignIn, {});
   const [payoutState, clearPayout] = useActionState(clearPayoutAccount, {});
-  const last = [resetState, twoFactorState, suspendState, adminState, accessState, unlockState, payoutState].find((s) => s.ok || s.error);
+  const [photoState, clearPhoto] = useActionState(removePhoto, {});
+  const last = [resetState, twoFactorState, suspendState, adminState, accessState, unlockState, payoutState, photoState].find((s) => s.ok || s.error);
   const isAdmin = profile.role === "Admin";
   // The server refuses these too; this only stops offering them.
   const otherAdmin = isAdmin && !canManageAdmins;
@@ -90,6 +91,14 @@ function Actions({ profile, isSelf, canManageAdmins }: { profile: UserProfileDat
         <a href={`/admin/users/${profile.id}/export`} className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }}>
           Export their data
         </a>
+        {profile.photoUrl && (
+          <form action={clearPhoto}>
+            <input type="hidden" name="user" value={profile.id} />
+            <SubmitButton className="ms-btn ms-btn--secondary ms-btn--md" style={{ width: "100%" }} disabled={locked} pendingLabel="Removing…">
+              Remove profile picture
+            </SubmitButton>
+          </form>
+        )}
         {profile.lockedUntil && (
           <form action={unlock} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <input type="hidden" name="user" value={profile.id} />
@@ -205,7 +214,7 @@ function UserTable({ list, query, role }: { list: UserSearchData; query: string;
               <li key={u.id}>
                 <Link href={usersHref({ q: query, role, user: u.id })} className={styles.row}>
                   <span className={styles.user}>
-                    <Avatar initials={u.initials} size={36} fontSize={12} />
+                    <Avatar initials={u.initials} photoUrl={u.photoUrl} size={36} fontSize={12} />
                     <span className={styles.identity}>
                       <span className={styles.name}>{u.name}</span>
                       <span className={`${styles.email} numeric`}>{u.email}</span>
@@ -342,7 +351,7 @@ export function UserLookup({
                 }}
               >
                 <div style={{ padding: 20, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, borderBottom: "1px solid hsl(var(--border))" }}>
-                  {profile.creatorProfile?.profileImageUrl ? <Image src={profile.creatorProfile.profileImageUrl} alt="Creator profile" width={52} height={52} unoptimized style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <Avatar initials={profile.initials} size={52} fontSize={16} />}
+                  {profile.creatorProfile?.profileImageUrl ? <Image src={profile.creatorProfile.profileImageUrl} alt="Creator profile" width={52} height={52} unoptimized style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <Avatar initials={profile.initials} photoUrl={profile.photoUrl} size={52} fontSize={16} />}
                   <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
                     <span className="font-display" style={{ fontSize: 21, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.010em" }}>
                       {profile.name}

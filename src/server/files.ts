@@ -9,8 +9,8 @@ import { del, get, put } from "@vercel/blob";
  * each file's pathname.
  *
  * Nothing in the store has a public URL. Campaign and creator images are
- * streamed by /campaign-image and /creator-image; identity documents only to
- * admins. Every pathname is new, so image URLs carry it as a version and can
+ * streamed by /campaign-image and /creator-image, donors' profile pictures by
+ * /donor-image; identity documents only to admins. Every pathname is new, so image URLs carry it as a version and can
  * be cached for good.
  */
 
@@ -39,16 +39,24 @@ export async function removeFile(pathname: string | null): Promise<void> {
   await del(pathname).catch((error) => console.error("Blob delete failed", pathname, error));
 }
 
+const CACHE = {
+  // Identity documents.
+  never: "private, no-store",
+  // Donors' pictures: only in the browser that asked, so removing one doesn't leave it out there for long.
+  day: "private, max-age=86400",
+  // Campaign and creator images: their URL changes whenever the image does.
+  forever: "public, max-age=31536000, immutable",
+};
+
 /** The file as a response, or null when it's gone. */
-export async function fileResponse(pathname: string, { cacheForever = false, download }: { cacheForever?: boolean; download?: string } = {}) {
+export async function fileResponse(pathname: string, { cache = "never", download }: { cache?: keyof typeof CACHE; download?: string } = {}) {
   const file = await get(pathname, { access: "private" });
   if (!file || file.statusCode !== 200) return null;
   return new Response(file.stream, {
     headers: {
       "Content-Type": file.blob.contentType,
       "X-Content-Type-Options": "nosniff",
-      // Image URLs change whenever the image does, so they can be cached for good. Documents never are.
-      "Cache-Control": cacheForever ? "public, max-age=31536000, immutable" : "private, no-store",
+      "Cache-Control": CACHE[cache],
       ...(download && { "Content-Disposition": `inline; filename="${download.replace(/[^\w.-]/g, "_")}"` }),
     },
   });

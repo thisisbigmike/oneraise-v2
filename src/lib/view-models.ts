@@ -20,6 +20,8 @@ export interface Viewer {
   creatorId: number | null;
   /** The name shown on the account chip, the studio name for creators. */
   displayName: string;
+  /** A donor's own picture. Creators have a studio picture instead. */
+  photoUrl: string | null;
   emailVerified: boolean;
   /** An admin who can make other accounts admins, and remove them. */
   managesAdmins: boolean;
@@ -124,6 +126,7 @@ export interface Backer {
   name: string;
   /** The donor hid their name or closed their account, so `name` isn't theirs. */
   anonymous: boolean;
+  photoUrl: string | null;
   amount: string;
 }
 
@@ -179,6 +182,7 @@ export interface CampaignDetail {
 export interface CampaignViewerState {
   signedIn: boolean;
   initials: string | null;
+  photoUrl: string | null;
   homeHref: string;
   following: boolean;
   pledgedTotal: string | null;
@@ -285,6 +289,7 @@ export interface NotificationPref {
 export interface DonorSettingsData {
   name: string;
   initials: string;
+  photoUrl: string | null;
   email: string;
   emailVerified: boolean;
   country: string;
@@ -387,7 +392,8 @@ export interface DonorEntry {
   id: number;
   initials: string;
   name: string;
-  /** Only the creator sees `name`; the campaign's page says Anonymous. */
+  photoUrl: string | null;
+  /** Only the creator sees `name` and the picture; the campaign's page says Anonymous. */
   nameHidden: boolean;
   amount: string;
   meta: string;
@@ -669,6 +675,8 @@ export interface EscrowLedgerData {
 export interface UserProfileData {
   id: number;
   initials: string;
+  /** Their picture as a donor. */
+  photoUrl: string | null;
   name: string;
   email: string;
   joined: string;
@@ -745,6 +753,7 @@ export interface UserSearchResult {
   id: number;
   name: string;
   initials: string;
+  photoUrl: string | null;
   email: string;
   role: string;
   managesAdmins: boolean;

@@ -11,7 +11,7 @@ export async function GET(
     slug,
   );
   if (campaign?.image_path) {
-    return (await fileResponse(campaign.image_path, { cacheForever: true })) ?? new Response(null, { status: 404 });
+    return (await fileResponse(campaign.image_path, { cache: "forever" })) ?? new Response(null, { status: 404 });
   }
   // Until startup has moved it to Blob storage (db.ts), an older image may still be in the row.
   const encoded = campaign?.image_data?.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/)?.[1];
