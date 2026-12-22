@@ -24,7 +24,7 @@ function ProfileCard({ data }: { data: DonorSettingsData }) {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <Avatar initials={data.initials} size={56} fontSize={17} />
             <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
-              Creators see your display name and initials, never your email.
+              Your name and what you give show on a campaign&apos;s page. Its creator also sees your country. Nobody there sees your email.
             </span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
@@ -159,7 +159,7 @@ function CloseCard({ data }: { data: DonorSettingsData }) {
           <span style={{ fontSize: 14, fontWeight: 500 }}>Close your account</span>
           <span className="numeric" style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>
             {data.canClose
-              ? "Nothing you donated is still held. Closing removes your name and email and signs you out."
+              ? "Nothing you donated is still held. Closing removes your email, takes your name off every page and signs you out."
               : `Blocked while ${data.escrowHeld} sits in escrow. Available once every milestone you fund has settled.`}
           </span>
         </div>

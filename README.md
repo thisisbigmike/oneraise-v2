@@ -218,18 +218,24 @@ PKCE, state and nonce, and keeps the site's own sessions:
 - **Two-factor still applies.** Google replaces the password, not the code.
 - **Suspended accounts** are refused. So is a Google account whose email Google hasn't verified.
 
-Setting it up, in [Google Cloud console](https://console.cloud.google.com):
+Setting it up, in [Google Cloud console](https://console.cloud.google.com) (the account needs 2-Step Verification):
 
 1. Create a project, then open **Google Auth Platform**.
-2. In **Branding**, set the app name, support email and authorized domain `oneraiseapp.com`. In **Audience**, choose
-   External and publish the app. The scopes used (`openid email profile`) need no Google review.
-3. In **Clients**, create a **Web application** client.
-   - Redirect URIs: `https://www.oneraiseapp.com/auth/google/callback`, plus
-     `http://localhost:3000/auth/google/callback` for local work.
-   - JavaScript origins: the same two origins.
+2. In **Branding**, set the app name, support email, home, privacy and terms links, and the authorized domain
+   `oneraiseapp.com`. In **Audience**, choose External and publish the app. The scopes used (`openid email profile`)
+   need no Google review.
+3. In **Clients**, create a **Web application** client with the redirect URI
+   `https://www.oneraiseapp.com/auth/google/callback`. It needs no JavaScript origins: the exchange happens on the
+   server. Google shows the secret only once.
 4. Add the client ID and secret to Vercel (Production), then redeploy:
    - `vercel env add GOOGLE_CLIENT_ID production`
    - `vercel env add GOOGLE_CLIENT_SECRET production`, marked Sensitive.
+
+Until Google verifies the brand, its screen says "oneraiseapp.com" instead of the OneRaise name and logo. For that, the
+same Google account proves the domain in Search Console (a Domain property, with a TXT record at the registrar), uploads
+`brand/png/google-consent-logo-120.png` in **Branding** and presses **Verify branding**. Google also reads the home page
+and `/privacy`, which has to say what we take from Google and what happens to it. Changing the name, logo or links means
+verifying again.
 
 Previews have no fixed address to register with Google, so leave the variables out of Preview: the buttons stay hidden
 there.

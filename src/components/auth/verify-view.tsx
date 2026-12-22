@@ -124,7 +124,7 @@ export function VerifyView({
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: 13, fontWeight: 500 }}>Nothing arrived?</span>
         <span style={{ fontSize: 13, lineHeight: 1.55, color: "hsl(var(--muted-foreground))", maxWidth: "46ch" }}>
-          Check the spam folder, then confirm the address above is the one you typed. Mail from OneRaise comes from notifications@oneraise.org.
+          Check the spam folder, then confirm the address above is the one you typed. Mail from OneRaise comes from no-reply@oneraiseapp.com.
         </span>
       </div>
     </AuthShell>
